@@ -709,14 +709,14 @@ const pmLights = [];
     scene.add(m);
   });
   // statues
-  pm('GodAnubis_Art.glb', CEM.x - 5.5, CEM.z - 6.5, .35, 2.4);
+  pm('GodAnubis_Art.glb', CEM.x + 2.5, CEM.z, .35, 2.6);
   pm('GodBastet_Art.glb', KHA.x - 4.5, KHA.z - 3, -.5, 1.9);
   // canopic jars
-  pm('Jar01_Art.glb', CEM.x + 5, CEM.z + 6, .3, .9);
-  pm('Jar01_Art.glb', CEM.x + 6.3, CEM.z + 7.1, 1.1, .8);
+  pm('Jar01_Art.glb', CEM.x - 3, CEM.z + 4.2, .3, .9);
+  pm('Jar01_Art.glb', CEM.x - 2.1, CEM.z + 5.3, 1.1, .8);
   pm('Jar01_Art.glb', KHA.x + 2.5, KHA.z + 4.5, .7, .85);
   // torches + flickering light
-  for (const [tx, tz] of [[CEM.x - 7.5, CEM.z + 7], [CEM.x + 7.5, CEM.z - 7], [KHA.x + 5, KHA.z + 5.5]]) {
+  for (const [tx, tz] of [[CEM.x - 7.5, CEM.z + 7], [CEM.x + 8, CEM.z - 4], [KHA.x + 5, KHA.z + 5.5]]) {
     pm('FireTorch01_Art.glb', tx, tz, 0, 1.5);
     const L = new THREE.PointLight(0xff7a2a, 5, 11, 2); L.position.set(tx, 1.5, tz); scene.add(L); pmLights.push(L);
   }
