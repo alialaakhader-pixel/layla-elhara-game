@@ -699,6 +699,29 @@ for (const [x, z] of tPositions) {
   const l = new THREE.PointLight(0x66ffd8, 14, 14, 2); m.add(l); scene.add(m); talismans.push({ m, got: false });
 }
 
+// ---------- CC0 props: Polygonal Mind Egyptian pack (tomb-chaser-1) ----------
+const pmLights = [];
+{ const pm = (f, x, z, ry, targetH) => new GLTFLoader().load('pmind/' + f, g => {
+    const m = g.scene; const bb = new THREE.Box3().setFromObject(m);
+    const h = Math.max(.01, bb.max.y - bb.min.y); const sc = targetH / h;
+    m.scale.setScalar(sc); m.position.set(x, -bb.min.y * sc, z); m.rotation.y = ry || 0;
+    m.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    scene.add(m);
+  });
+  // statues
+  pm('GodAnubis_Art.glb', CEM.x - 5.5, CEM.z - 6.5, .35, 2.4);
+  pm('GodBastet_Art.glb', KHA.x - 4.5, KHA.z - 3, -.5, 1.9);
+  // canopic jars
+  pm('Jar01_Art.glb', CEM.x + 5, CEM.z + 6, .3, .9);
+  pm('Jar01_Art.glb', CEM.x + 6.3, CEM.z + 7.1, 1.1, .8);
+  pm('Jar01_Art.glb', KHA.x + 2.5, KHA.z + 4.5, .7, .85);
+  // torches + flickering light
+  for (const [tx, tz] of [[CEM.x - 7.5, CEM.z + 7], [CEM.x + 7.5, CEM.z - 7], [KHA.x + 5, KHA.z + 5.5]]) {
+    pm('FireTorch01_Art.glb', tx, tz, 0, 1.5);
+    const L = new THREE.PointLight(0xff7a2a, 5, 11, 2); L.position.set(tx, 1.5, tz); scene.add(L); pmLights.push(L);
+  }
+}
+
 // ---------- CC0 props: KayKit Halloween Bits (kaylousberg.com) ----------
 { const put = (n, x, z, ry, sc) => new GLTFLoader().load('skel/' + n + '.gltf', g => {
     const m = g.scene; m.position.set(x, 0, z); m.rotation.y = ry || 0; m.scale.setScalar(sc || 1); scene.add(m);
@@ -1074,6 +1097,7 @@ function update(dt) {
   } }
   if (ghost.userData.arms) for (const ga of ghost.userData.arms) ga.rotation.x = -.25 - reach * 1.1 + Math.sin(S.t * 3) * .08;
   { const gl2 = ghost.children.find(c => c.isPointLight); if (gl2) gl2.intensity = 2 + reach * 4 + Math.random() * reach * 3; }
+  for (let i = 0; i < pmLights.length; i++) pmLights[i].intensity = 4.4 + Math.sin(S.t * 6.5 + i * 2.1) * 1.1 + Math.random() * .7;
   gtimer += dt;
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = Math.max(-69, Math.min(69, ghost.position.x)); ghost.position.z = Math.max(-69, Math.min(69, ghost.position.z)); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
@@ -1209,7 +1233,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 13;
+const GAME_VERSION = 14;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
