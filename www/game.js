@@ -423,7 +423,7 @@ function jumperTick(dt) {
 }
 
 // ---------- graveyard rise scene (\u0623\u0628\u0648 \u0639\u0645\u0627\u0645\u0629 \u0637\u0627\u0644\u0639 \u0645\u0646 \u0627\u0644\u0642\u0628\u0631) ----------
-const RISE = { st: 0, t: 0, spot: new THREE.Vector3(CEM.x - 3, 0, CEM.z + 3.5) };
+const RISE = { st: 0, t: 0, spot: new THREE.Vector3(CEM.x - 3, 0, CEM.z + 1) };
 let riseG = null, risePts = null, crackM = null, moundM = null;
 {
   const [cc, cx2] = cv(256, 256); cx2.clearRect(0, 0, 256, 256);
