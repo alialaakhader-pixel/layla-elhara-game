@@ -159,7 +159,7 @@ function mosque(cx, cz) {
 }
 
 const blockCenters = []; for (let i = 0; i < 7; i++) blockCenters.push((i - 3) * STEP);
-const lotSpots = []; const mosqueAt = [2, 4]; const SPECIAL = new Set(['1,2', '0,5', '4,1', '5,4']);
+const lotSpots = []; const mhSpots = []; const mosqueAt = [2, 4]; const SPECIAL = new Set(['1,2', '0,5', '4,1', '5,4']);
 for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
   const cx = blockCenters[i], cz = blockCenters[j];
   if (i === mosqueAt[0] && j === mosqueAt[1]) { mosque(cx, cz); continue; }
@@ -170,7 +170,7 @@ for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
     for (let k = 0; k < 4; k++) crate(cx + rr(-6, 6), cz + rr(-6, 6));
     barrel(cx + 3, cz - 2); continue;
   }
-  if (r < .55) building(cx, cz, 18, 18);
+  if (r < .55) { if (rnd() < .3) mhSpots.push([cx, cz, rr(0, 6.28)]); else building(cx, cz, 18, 18); }
   else if (r < .8) { building(cx - 4.6, cz, 8.8, 18); building(cx + 4.6, cz, 8.8, 18); }
   else { building(cx, cz - 4.6, 18, 8.8); building(cx, cz + 4.6, 18, 8.8); }
 }
@@ -281,7 +281,7 @@ function placeGLB(url, target, spots, collideHW) {
       const inst = proto.clone(); inner.add(inst);
       inst.scale.setScalar(sc);
       const b3 = new THREE.Box3().setFromObject(inner); const c0 = b3.getCenter(new THREE.Vector3());
-      inst.position.x -= c0.x; inst.position.z -= c0.z; inst.position.y -= b3.min.y;
+      inst.position.x -= c0.x; inst.position.z -= c0.z; inst.position.y -= b3.min.y + .04;
       w.add(inner); w.position.set(sp[0], 0, sp[1]); w.rotation.y = sp[2] || 0;
       scene.add(w);
       if (collideHW) { const hw = collideHW[0], hd = collideHW[1]; colliders.push({ x0: sp[0] - hw, x1: sp[0] + hw, z0: sp[1] - hd, z1: sp[1] + hd }); }
@@ -296,7 +296,9 @@ function loadProps2() {
   // abandoned brick room + Moroccan house on empty junk lots
   const lots = lotSpots.length ? lotSpots : [[-52, -78]];
   placeGLB('room/scene.gltf', 10, [[lots[lots.length - 1][0], lots[lots.length - 1][1], 0]], null);
-  placeGLB('mhouse/scene.gltf', 14, [[lots[0][0], lots[0][1], .4]], [6, 5.5]);
+  const mhAll = mhSpots.slice();
+  if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
+  placeGLB('mhouse/scene.gltf', 14, mhAll, [6, 5.5]);
 }
 
 // ---------- KayKit CC0 props: graveyard dressing + house/school furniture ----------
@@ -920,7 +922,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 7;
+const GAME_VERSION = 8;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {

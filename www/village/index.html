@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Layla El Hara — Horror Village</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070d;color:#fff;font-family:Cairo,Arial}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#brand{position:absolute;top:16px;right:18px;background:#07101acc;border:1px solid #ffffff22;padding:8px 14px;border-radius:12px;font-weight:900;letter-spacing:.5px}
+#hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#050912cc;border:1px solid #ffffff25;border-radius:12px;padding:9px 15px;font-size:13px;white-space:nowrap;text-align:center}
+#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #ffffffaa;border-radius:50%;transform:translate(-50%,-50%)}
+#start{position:fixed;inset:0;background:linear-gradient(#050914bb,#050914eF),radial-gradient(circle at 50% 40%,#27364c,#05070d 70%);display:flex;align-items:center;justify-content:center;z-index:5;padding:20px}
+.panel{max-width:520px;text-align:center;background:#0a111de8;border:1px solid #ffffff25;border-radius:22px;padding:28px;box-shadow:0 20px 80px #000}
+.panel h1{margin:0 0 8px;font-size:30px;color:#e8b879}.panel p{color:#c3cad5;line-height:1.9}
+button{font-family:inherit;border:0;border-radius:12px;padding:12px 22px;background:#b97937;color:#fff;font-weight:900;font-size:16px}
+#mobile{display:none;position:fixed;inset:auto 0 20px 0;height:140px;pointer-events:none;z-index:4}
+#stick{position:absolute;left:22px;bottom:0;width:116px;height:116px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff55;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#ffffff55}
+#actions{position:absolute;right:20px;bottom:15px;display:flex;gap:10px;pointer-events:auto}
+#actions button{font-size:12px;padding:12px;background:#101c2ddd;border:1px solid #ffffff55}
+#look{position:fixed;inset:0 0 155px 42%;z-index:2;touch-action:none;display:none}
+@media(pointer:coarse){#mobile{display:block}#look{display:block}#hint{bottom:165px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div id="brand">LAYLA EL HARA <span style="color:#d79a57">| HORROR VILLAGE</span></div><div id="cross"></div><div id="hint">W A S D للحركة · الماوس للنظر · E لفتح الباب · Shift للجري</div></div>
+<div id="look"></div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">جري</button><button id="open">فتح / إغلاق</button></div></div>
+<div id="start"><div class="panel"><h1>ليلة في الحارة</h1><p>قرية مصرية مهجورة تحت ضوء القمر. استكشف الأزقة، اقترب من الأبواب وافتحها، وادخل البيوت بحذر.<br>المشهد مولّد إجرائياً ويمكن تطويره وإضافة أصول واقعية إليه.</p><button id="play">ابدأ الاستكشاف</button><p style="font-size:12px">الكمبيوتر: WASD + الماوس · الموبايل: عصا الحركة واسحب يمين الشاشة للنظر</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x080e1b); scene.fog=new THREE.FogExp2(0x111a29,0.021);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,220); camera.position.set(0,1.7,12);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9eaccb,0x25170f,1.15));
+const moon=new THREE.DirectionalLight(0x9eb9ef,2.0); moon.position.set(-22,35,-18); moon.castShadow=true; moon.shadow.mapSize.set(1024,1024); moon.shadow.camera.left=-45;moon.shadow.camera.right=45;moon.shadow.camera.top=45;moon.shadow.camera.bottom=-45;scene.add(moon);
+const mat=(c,r=.95,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mud=mat(0x665044),mud2=mat(0x79604a),dark=mat(0x171717),wood=mat(0x38271d),wood2=mat(0x63452e),stone=mat(0x383a3a),dirt=mat(0x302b27),sand=mat(0x62513d),glass=new THREE.MeshStandardMaterial({color:0x120f0b,roughness:.3,emissive:0x3a1d08,emissiveIntensity:.35});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),dirt);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+// uneven village lane
+function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,7),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+for(let i=0;i<95;i++){let x=(Math.random()-.5)*48,z=(Math.random()-.5)*65;if(Math.abs(x)<3)continue;let s=.2+Math.random()*.65;let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),Math.random()>.5?stone:sand);rock.position.set(x,s*.4,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock)}
+// houses: modular shells with open doorway, hinged door, interior details
+const doors=[];
+function makeHouse(x,z,w=6,d=5,h=4,rot=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ // floor and four walls; front wall split around door
+ box(w,.22,d,sand,0,.02,0,g);
+ box(w,h,d*.12,mud,0,h/2,-d/2,g);
+ box(d*.12,h,d,mud,-w/2,h/2,0,g);box(d*.12,h,d,mud,w/2,h/2,0,g);
+ const doorW=1.25,doorH=2.35,side=(w-doorW)/2;
+ box(side,h,d*.12,mud,-(doorW+side)/2,h/2,d/2,g);box(side,h,d*.12,mud,(doorW+side)/2,h/2,d/2,g);
+ box(doorW,h-doorH,d*.12,mud,0,doorH+(h-doorH)/2,d/2,g);
+ // roof slabs and beams
+ const roof=box(w+.5,.28,d+.5,wood,0,h+.1,0,g);roof.rotation.z=(Math.random()-.5)*.06;
+ for(let k=-1;k<=1;k++){let beam=box(.16,.2,d+.7,wood2,k*w*.32,h+.28,0,g);beam.rotation.z=(Math.random()-.5)*.04}
+ // door pivot
+ const pivot=new THREE.Group();pivot.position.set(-doorW/2,0,d/2+.08);g.add(pivot);
+ const leaf=box(doorW,doorH,.16,wood,doorW/2,doorH/2,0,pivot);
+ for(let q=0;q<5;q++)box(.035,doorH-.12,.025,wood2,.18+q*.22,doorH/2,.095,pivot);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),mat(0xb28a43,.35,.7));knob.position.set(doorW-.16,1.05,.15);pivot.add(knob);
+ doors.push({pivot,open:false,leaf,group:g,doorW,doorH});
+ // interior furniture and gloomy window
+ box(1.7,.48,.65,wood2,-w*.23,.42,-d*.12,g);box(1.75,.12,.72,wood,-w*.23,.72,-d*.12,g);
+ box(.12,1.3,.12,wood2,w*.22,.65,-d*.2,g);box(.8,.12,.8,wood2,w*.22,1.25,-d*.2,g);
+ // dark window inset on rear wall
+ box(1.05,1.15,.04,dark,w*.23,2.1,-d/2-.08,g);
+ // roof broken patches
+ for(let n=0;n<5;n++){let patch=box(.8,.08,.65,mud2,(Math.random()-.5)*w,h+.28,(Math.random()-.5)*d,g);patch.rotation.y=Math.random()}
+ return g;
+}
+const houseSpots=[[-7,-8,6,5],[-8,1,5,5],[-7,11,6,5],[-8,21,5,5],[-14,15,6,6],[-15,-1,6,5],[7,-9,6,5],[8,1,5,5],[8,11,6,5],[8,21,5,5],[15,15,6,6],[15,-1,6,5],[-20,29,7,6],[20,29,7,6],[-20,-18,7,6],[20,-18,7,6]];
+houseSpots.forEach((p,i)=>makeHouse(p[0],p[1],p[2],p[3],3.7+(i%3)*.25,(i%4===0)?Math.PI*.04:0));
+// rubble walls / fences
+for(let side of [-1,1])for(let i=0;i<13;i++){let z=-25+i*4.3;box(2.8,.8,.25, i%3?mud2:stone,side*(11.2+Math.random()),.4,z,scene)}
+// dead trees with branching limbs
+function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cylinder(.16*s,.32*s,3.8*s,wood2,0,1.9*s,0,g);
+ for(let i=0;i<6;i++){let b=box(.13*s,2.1*s,.13*s,wood2,(Math.random()-.5)*1.2*s,2.9*s,(Math.random()-.5)*.6*s,g);b.rotation.z=(Math.random()-.5)*1.2;b.rotation.x=(Math.random()-.5)*.6}
+ for(let i=0;i<5;i++){let root=box(.14*s,1.1*s,.14*s,wood2,(Math.random()-.5)*1.4*s,.45*s,(Math.random()-.5)*.8*s,g);root.rotation.z=(Math.random()-.5)*1.2}
+}
+[[-12,-15],[12,-16],[-13,8],[13,17],[-23,5],[23,7],[-24,28],[24,27]].forEach(p=>tree(p[0],p[1],.8+Math.random()*.7));
+// lanterns, warm pools
+function lantern(x,y,z){const grp=new THREE.Group();grp.position.set(x,y,z);scene.add(grp);box(.34,.48,.34,wood,x,y,z,grp);let glow=new THREE.Mesh(new THREE.SphereGeometry(.13,10,10),new THREE.MeshBasicMaterial({color:0xffb34f}));glow.position.set(0,-.02,0);grp.add(glow);let l=new THREE.PointLight(0xffa34d,3.2,9,2);l.position.set(0,-.05,0);grp.add(l);let top=box(.48,.09,.48,dark,0,.28,0,grp);return grp}
+[[-5,3,-7],[5,3,-5],[-5,3,8],[5,3,13],[-10,3,22],[10,3,23]].forEach(p=>lantern(...p));
+// well in central square
+cylinder(1.15,1.35,.65,stone,0,.35,-18);cylinder(.95,.95,.08,dark,0,.72,-18);for(let i=0;i<8;i++){let a=i*Math.PI/4;box(.18,1.6,.2,wood2,Math.cos(a)*1.05,1.35,-18+Math.sin(a)*1.05)}
+// cart and barrels
+const cart=new THREE.Group();cart.position.set(5,0,17);scene.add(cart);box(2,.22,1.2,wood2,0,.8,0,cart);for(let x of [-.85,.85]){let wh=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,8,16),wood);wh.position.set(x,.55,0);wh.rotation.y=Math.PI/2;cart.add(wh)}
+for(let i=0;i<5;i++)cylinder(.35,.4,.8,wood2,-4+i*1.5,.4,18);
+// distant minaret silhouette
+cylinder(.65,.9,7,stone,0,3.5,-34);cylinder(.9,.9,.25,wood2,0,7,-34);cylinder(.34,.45,3,stone,0,8.5,-34);cylinder(.55,.55,.2,wood2,0,10,-34);cylinder(.04,.04,1.2,wood2,0,11,-34);
+// moon
+const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(3.4,24,24),new THREE.MeshBasicMaterial({color:0xd7e2f6}));moonMesh.position.set(-20,25,-45);scene.add(moonMesh);
+// stars
+const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<550;i++)starPos.push((Math.random()-.5)*130,10+Math.random()*55,-55-Math.random()*45);starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb8c9ed,size:.12})));
+let yaw=0,pitch=0,keys={},moving=0,run=false;const player={x:0,z:12,y:1.7};const ray=new THREE.Raycaster();
+function nearestDoor(){let best=null,dist=2.7;for(const d of doors){const wp=new THREE.Vector3();d.group.getWorldPosition(wp);const front=new THREE.Vector3(0,0,1).applyQuaternion(d.group.quaternion);wp.add(front.multiplyScalar(2.2));let q=Math.hypot(player.x-wp.x,player.z-wp.z);if(q<dist){dist=q;best=d}}return best}
+function toggleDoor(){const d=nearestDoor();if(d){d.open=!d.open;d.pivot.rotation.y=d.open?-Math.PI*.46:0;document.querySelector('#hint').textContent=d.open?'الباب مفتوح — ادخل بحذر':'تم إغلاق الباب';}}
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleDoor();if(e.key==='Shift')run=true});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')run=false});
+document.querySelector('#open').onclick=toggleDoor;document.querySelector('#run').onpointerdown=()=>run=true;document.querySelector('#run').onpointerup=()=>run=false;
+let locked=false;renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer:coarse)').matches&&!locked)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pitch=Math.max(-1.1,Math.min(1.1,pitch-e.movementY*.002))}});
+let stick={x:0,y:0};const base=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickOn=false;
+base.addEventListener('pointerdown',e=>{stickOn=true;base.setPointerCapture(e.pointerId);moveStick(e)});
+base.addEventListener('pointermove',e=>{if(stickOn)moveStick(e)});base.addEventListener('pointerup',()=>{stickOn=false;stick={x:0,y:0};nub.style.transform='translate(0,0)'});
+function moveStick(e){let r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(38,len);stick={x:dx/(len||1)*m/38,y:dy/(len||1)*m/38};nub.style.transform=`translate(${stick.x*34}px,${stick.y*34}px)`}
+let lookTouch=null;const look=document.querySelector('#look');look.addEventListener('pointerdown',e=>{lookTouch={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(lookTouch){yaw-=(e.clientX-lookTouch.x)*.006;pitch=Math.max(-1.1,Math.min(1.1,pitch-(e.clientY-lookTouch.y)*.005));lookTouch={x:e.clientX,y:e.clientY}}});look.addEventListener('pointerup',()=>lookTouch=null);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+ let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-stick.y;
+ let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;
+ let speed=(run||keys.shift?7.2:3.7)*dt;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ player.x+= (forward.x*f+right.x*side)*speed;player.z+=(forward.z*f+right.z*side)*speed;
+ player.x=THREE.MathUtils.clamp(player.x,-27,27);player.z=THREE.MathUtils.clamp(player.z,-39,35);
+ camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ const d=nearestDoor();document.querySelector('#hint').textContent=d?'اضغط E أو زر فتح / إغلاق للدخول':'W A S D للحركة · E لفتح الباب · Shift للجري';
+ // subtle fog drift
+ scene.fog.density=.020+Math.sin(performance.now()*.00018)*.0015;
+ renderer.render(scene,camera);
+}
+document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.();animate()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script></body></html>
