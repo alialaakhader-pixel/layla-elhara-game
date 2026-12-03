@@ -30,6 +30,11 @@ button.go:active{background:#a01c15}
 #act{position:fixed;right:24px;bottom:132px;min-width:84px;height:52px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(20,60,30,.55);color:#fff;display:none;align-items:center;justify-content:center;font-size:17px;z-index:3}
 #hideov{position:fixed;inset:0;pointer-events:none;display:none;background:repeating-linear-gradient(90deg,rgba(0,0,0,.93) 0 26px,rgba(0,0,0,.25) 26px 34px);z-index:2}
 #sleepov{position:fixed;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity 1.2s;z-index:4}
+#pauseBtn{position:fixed;top:64px;right:8px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 14px;font-size:16px;cursor:pointer;font-family:inherit}
+#pauseov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000000d8;z-index:6}
+#pauseov .panel{background:#0d0d14;border:1px solid #ffffff22;border-radius:16px;padding:26px 34px;text-align:center}
+#pauseov h2{margin:0 0 14px;color:#b3261e}
+#pauseov button{display:block;width:180px;margin:8px auto;padding:10px;font-size:16px;border-radius:10px;border:1px solid #555;background:#181820;color:#fff;cursor:pointer;font-family:inherit}
 #joy{position:fixed;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);display:none;touch-action:none}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.28)}
 #run{position:fixed;right:24px;bottom:34px;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;display:none;align-items:center;justify-content:center;font-size:16px}
@@ -39,7 +44,7 @@ button.go:active{background:#a01c15}
 <canvas id="c"></canvas><div id="vig"></div><div id="vigr"></div><canvas id="grain" width="256" height="256"></canvas><div id="flash"></div>
 <div id="hud"><div class="box" id="hTal"></div><div class="box"><span id="arrow">⬆</span> <span id="hDist"></span></div></div>
 <div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;top:64px;left:8px;border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div><div id="hpw"><i id="hpb"></i></div>
-<div id="joy"><i></i></div><div id="run">جري</div><div id="act"></div><div id="hideov"></div><div id="sleepov"></div>
+<div id="joy"><i></i></div><div id="run">جري</div><div id="act"></div><div id="hideov"></div><div id="sleepov"></div><button id="pauseBtn">⏸</button><div id="pauseov"><div class="panel"><h2>وقفة</h2><button id="pResume">استكمال</button><button id="pRestart">من الأول</button></div></div>
 <div class="screen" id="title">
 <h1>ليلة الحارة</h1>
 <p>الحارة القديمة اتقفلت عليك بعد نص الليل. الكهربا بتفصل وتيجي، والضباب نازل، والحاجة اللي ساكنة هنا صاحية.</p>

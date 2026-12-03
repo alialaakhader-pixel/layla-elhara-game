@@ -296,7 +296,7 @@ function loadProps2() {
   // abandoned brick room + Moroccan house on empty junk lots
   const lots = lotSpots.length ? lotSpots : [[-52, -78]];
   placeGLB('room/scene.gltf', 10, [[lots[lots.length - 1][0], lots[lots.length - 1][1], 0]], null);
-  const mhAll = mhSpots.slice();
+  const mhAll = mhSpots.slice(0, 6);
   if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
   placeGLB('mhouse/scene.gltf', 14, mhAll, [6, 5.5]);
 }
@@ -702,10 +702,22 @@ function resetGame() {
   RISE.st = 0; RISE.t = 0; if (riseG) { scene.remove(riseG); riseG = null; } crackM.visible = false; moundM.scale.set(1, 0, 1); risePts.userData.life.fill(0); risePts.visible = false;
   gateCol.x0 = HALF; gateMesh.position.y = 4; gateLight.color.set(0xff3322);
   const far = tPositions.reduce((a, p) => Math.hypot(p[0] - START.x, p[1] - START.z) > Math.hypot(a[0] - START.x, a[1] - START.z) ? p : a);
-  ghost.position.set(streetC[3], 0, streetC[4]); ghostSpeed = 2.6; updHud();
+  ghost.position.set(streetC[3], 0, streetC[4]); ghostSpeed = 2.1; S.gState = 'patrol'; S.roamT = 0; S.loseT = 0; updHud();
 }
 let ghostSpeed = 2.6;
 
+function segBlocked(ax, az, bx, bz) {
+  for (const c of colliders) {
+    const dx = bx - ax, dz = bz - az;
+    let t0 = 0, t1 = 1;
+    if (Math.abs(dx) < 1e-9) { if (ax < c.x0 || ax > c.x1) continue; }
+    else { let ta = (c.x0 - ax) / dx, tb = (c.x1 - ax) / dx; if (ta > tb) { const tt = ta; ta = tb; tb = tt; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) continue; }
+    if (Math.abs(dz) < 1e-9) { if (az < c.z0 || az > c.z1) continue; }
+    else { let ta = (c.z0 - az) / dz, tb = (c.z1 - az) / dz; if (ta > tb) { const tt = ta; ta = tb; tb = tt; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) continue; }
+    return true;
+  }
+  return false;
+}
 function collide(p, r) {
   for (let it = 0; it < 2; it++) for (const c of colliders) {
     const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1));
@@ -727,7 +739,7 @@ function endGame(win, fromNet) {
 }
 
 // ---------- input ----------
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') flashOn = !flashOn; if (e.code === 'KeyE') actTrigger(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') flashOn = !flashOn; if (e.code === 'KeyE') actTrigger(); if ((e.code === 'KeyP' || e.code === 'Escape') && S.run && !S.over) doPause(); });
 addEventListener('keyup', e => keys[e.code] = false);
 document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && S.run) { S.yaw -= e.movementX * .0022; S.pitch = Math.max(-1.4, Math.min(1.4, S.pitch - e.movementY * .0022)); } });
 canvas.addEventListener('click', () => { if (S.run && !isTouch && !document.pointerLockElement) canvas.requestPointerLock?.(); });
@@ -779,7 +791,8 @@ function drawMini() { mctx.drawImage(mapBase, 0, 0); for (const t of talismans) 
 // ---------- quality presets ----------
 const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5 } };
 let Q = QUAL.high;
-function applyQuality(name) { Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
+let curQual = 'high';
+function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
 { let sv = null; try { sv = localStorage.getItem('hara-q'); } catch (e) { } const d = params.get('q') || sv || (isTouch ? 'medium' : 'high'); $('qual').value = QUAL[d] ? d : 'high'; applyQuality($('qual').value); }
 $('qual').addEventListener('change', e => applyQuality(e.target.value));
 let fpsAcc = 0, fpsN = 0; window.__fps = 0;
@@ -816,10 +829,21 @@ function update(dt) {
   // ghost AI
   const dx = S.pos.x - ghost.position.x, dz = S.pos.z - ghost.position.z; const dist = Math.hypot(dx, dz);
   let mdx = dx, mdz = dz, mdist = dist;
-  if (S.hidden && !S.seenHide) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(5, 9); const aa = rnd() * 6.28; S.roamX = Math.max(-90, Math.min(90, ghost.position.x + Math.sin(aa) * 30)); S.roamZ = Math.max(-90, Math.min(90, ghost.position.z + Math.cos(aa) * 30)); }
+  // --- ghost AI: patrol <-> chase with line-of-sight and hearing ---
+  S.gState = S.gState || 'chase';
+  S.loseT = S.loseT || 0;
+  S.gThink = (S.gThink || 0) - dt;
+  if (S.gThink <= 0) {
+    S.gThink = .25;
+    const blocked = segBlocked(ghost.position.x, ghost.position.z, S.pos.x, S.pos.z);
+    const hearR = 12 + ((keys.ShiftLeft || keys.ShiftRight || sprintBtn) ? 10 : 0) + S.got * 1.2;
+    if (S.gState === 'patrol') { if ((!S.hidden && !blocked && dist < 30) || dist < hearR) { S.gState = 'chase'; S.scare = Math.max(S.scare, .45); burst(.5, .5, 1800, 'highpass'); say('حسّ بيك!'); } }
+    else { if ((!blocked && !S.hidden) || dist < 8) S.loseT = 0; else S.loseT += .25; if (S.loseT > 6 && dist > 20) { S.gState = 'patrol'; S.roamT = 0; } }
+  }
+  if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); const aa = rnd() * 6.28; S.roamX = Math.max(-90, Math.min(90, ghost.position.x + Math.sin(aa) * 35)); S.roamZ = Math.max(-90, Math.min(90, ghost.position.z + Math.cos(aa) * 35)); }
     mdx = S.roamX - ghost.position.x; mdz = S.roamZ - ghost.position.z; mdist = Math.hypot(mdx, mdz); }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = 2.6 + S.got * .45; const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = S.gState === 'patrol' ? 2.1 : 2.6 + S.got * .45; const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
@@ -861,8 +885,13 @@ function update(dt) {
   if (((update.n = (update.n || 0) + 1) % 4) === 0) drawMini();
   $('stam').firstElementChild.style.width = (S.stam * 100) + '%';
 }
+function doPause() { if (!S.run || S.over) return; S.run = false; S.hold = true; $('pauseov').style.display = 'flex'; try { document.exitPointerLock(); } catch (e) { } }
+function doResume() { $('pauseov').style.display = 'none'; S.hold = false; S.run = true; clock.getDelta(); }
+if ($('pauseBtn')) { $('pauseBtn').addEventListener('click', () => { if (S.run && !S.over) doPause(); }); $('pResume').addEventListener('click', doResume); $('pRestart').addEventListener('click', () => location.reload()); }
+
 function frame() {
   const dt = Math.min(clock.getDelta(), .05);
+  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run) update(dt);
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); mirrorTick(dt); }
@@ -922,7 +951,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 8;
+const GAME_VERSION = 9;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
