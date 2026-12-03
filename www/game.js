@@ -434,6 +434,8 @@ function speak(t) { if (!voiceOK) return; try { const u = new SpeechSynthesisUtt
 
 const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... والبواب قفل الباب من بره». لقيت أول حتة من حجاب ستك.','في الخرابة لقيت دفتر ستك: «ابني راح يدور على اللي ولّع المدرسة... ماجاش».','في أوضة ستك لقيت حتة الحجاب وصورتها مقلوبة... حد دخل هنا قبلك.','عند الضريح اتكتب اسمك على الشاهد! الحجاب قالك: «هي اللي بتتبعك من يومها».','آخر حتة. الحجاب اتكمل. البوابة الشرقية لازم تتفتح دلوقتي!'];
 // ---------- state ----------
+
+const NET = { on: false, host: false, conn: null, rp: null, gp: null, acc: 0, send(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (e) { } }, tick(dt) { this.acc += dt; if (this.acc < .1) return; this.acc = 0; this.send({ t: 'p', x: S.pos.x, z: S.pos.z, y: S.yaw }); if (this.host) this.send({ t: 'g', x: ghost.position.x, z: ghost.position.z }); } };
 const S = { run: false, over: false, yaw: 0, pitch: 0, pos: new THREE.Vector3(START.x, 1.65, START.z), vel: new THREE.Vector3(), got: 0, stam: 1, bob: 0, stepT: 0, gOpen: false, scare: 0, t: 0, danger: 0, whisperT: 20 };
 const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
@@ -460,7 +462,8 @@ function collide(p, r) {
   }
 }
 
-function endGame(win) {
+function endGame(win, fromNet) {
+  if (!fromNet) NET.send({ t: 'end', win });
   S.over = true; S.run = false; if (document.pointerLockElement) document.exitPointerLock();
   $('over').style.display = 'flex'; $('hud').style.display = 'none'; $('stam').style.display = 'none'; $('mini').style.display = 'none'; $('joy').style.display = $('run').style.display = 'none';
   $('oT').textContent = win ? 'نجيت... المرة دي' : 'خلصت عليك'; $('oT').style.color = win ? '#c9b27a' : '#b3261e';
@@ -517,9 +520,22 @@ function drawMini() { mctx.drawImage(mapBase, 0, 0); for (const t of talismans) 
   if (S.danger > .4) { mctx.fillStyle = '#f33'; mctx.beginPath(); mctx.arc((ghost.position.x + 105) * MS, (ghost.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate((S.pos.x + 105) * MS, (S.pos.z + 105) * MS); mctx.rotate(-S.yaw + Math.PI); mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(4, 5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.fill(); mctx.restore(); }
 
+
+// ---------- quality presets ----------
+const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5 } };
+let Q = QUAL.high;
+function applyQuality(name) { Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
+{ let sv = null; try { sv = localStorage.getItem('hara-q'); } catch (e) { } const d = params.get('q') || sv || (isTouch ? 'medium' : 'high'); $('qual').value = QUAL[d] ? d : 'high'; applyQuality($('qual').value); }
+$('qual').addEventListener('change', e => applyQuality(e.target.value));
+let fpsAcc = 0, fpsN = 0; window.__fps = 0;
+
 // ---------- loop ----------
 const clock = new THREE.Clock(); let gtimer = 0;
 const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), tmp = new THREE.Vector3();
+
+function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); tone(660, .8, 'sine', .35); tone(990, 1.2, 'sine', .25); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx });
+  if (S.got === 5) { S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88); say('الخمسة اتجمعوا! البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري'); }
+  else say(STORY[idx] + `  (فاضل ${5 - S.got})`, 8000); }
 function update(dt) {
   S.t += dt;
   // movement
@@ -539,14 +555,15 @@ function update(dt) {
   camera.rotation.set(S.pitch, S.yaw, Math.sin(S.bob) * .006 * Math.min(1, speed / 3));
   // ghost AI
   const dx = S.pos.x - ghost.position.x, dz = S.pos.z - ghost.position.z; const dist = Math.hypot(dx, dz);
-  ghostSpeed = 2.6 + S.got * .45; const gs = dist < 55 ? ghostSpeed : ghostSpeed * .6;
-  if (dist > 1.1) { tmp.set(dx / dist, 0, dz / dist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
-    if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { // blocked: slide around buildings
-      const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
+  let mdx = dx, mdz = dz, mdist = dist; if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
+  ghostSpeed = 2.6 + S.got * .45; const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
+  else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
+    if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
     ghost.position.x = gp.x; ghost.position.z = gp.z; }
   ghost.rotation.y = Math.atan2(dx, dz); ghost.position.y = Math.sin(S.t * 2) * .08;
   gtimer += dt;
-  if (dist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = Math.max(-95, Math.min(95, ghost.position.x)); ghost.position.z = Math.max(-95, Math.min(95, ghost.position.z)); }
+  if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = Math.max(-95, Math.min(95, ghost.position.x)); ghost.position.z = Math.max(-95, Math.min(95, ghost.position.z)); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
   // heartbeat
   S.hbT = (S.hbT || 0) - dt; if (S.hbT <= 0 && S.danger > .12) { thump(.4 + S.danger * .8); S.hbT = 1.15 - S.danger * .7; }
@@ -562,15 +579,14 @@ function update(dt) {
   S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
   // talismans
   let near = null, nd = 1e9;
-  for (const [idx, t] of talismans.entries()) { if (t.got) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; } if (d < 1.8) { t.got = true; t.m.visible = false; S.got++; updHud(); tone(660, .8, 'sine', .35); tone(990, 1.2, 'sine', .25); S.scare = .15;
-      if (S.got === 5) { S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88); say('الأربعة... لا الخمسة! البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري'); }
-      else say(STORY[idx] + `  (فاضل ${5 - S.got})`, 8000); } }
+  for (const [idx, t] of talismans.entries()) { if (t.got) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; } if (d < 1.8) { pickup(idx); } }
   const tgt = S.gOpen ? { x: GATE.x, z: GATE.z } : near ? { x: near.m.position.x, z: near.m.position.z } : { x: GATE.x, z: GATE.z };
   const d2g = Math.hypot(tgt.x - S.pos.x, tgt.z - S.pos.z);
   const ang = Math.atan2(tgt.x - S.pos.x, tgt.z - S.pos.z) - (S.yaw + Math.PI);
   $('arrow').style.transform = `rotate(${ -((Math.atan2(-(tgt.x - S.pos.x), -(tgt.z - S.pos.z)) - S.yaw)) }rad)`;
   $('hDist').textContent = `${S.gOpen ? 'البوابة' : 'أقرب تعويذة'}: ${Math.round(d2g)}م`;
   if (S.gOpen && S.pos.x > HALF - 1.5 && Math.abs(S.pos.z - GATE.z) < 4) { endGame(true); return; }
+  NET.tick(dt);
   if (((update.n = (update.n || 0) + 1) % 4) === 0) drawMini();
   $('stam').firstElementChild.style.width = (S.stam * 100) + '%';
 }
@@ -582,16 +598,49 @@ function frame() {
   // lights
   flash.intensity = flashOn ? (110 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1)) : 0;
   const px = camera.position.x, pz = camera.position.z;
+  fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   const near = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5);
-  near.forEach((n, i) => { const L = pool[i], l = n.l; L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 28 * fl : 0; });
+  near.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 28 * fl : 0; });
   lamps.forEach(l => l.bulb.visible = l.on);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
   renderer.render(scene, camera);
-  if (((frame.n = (frame.n || 0) + 1) % 3) === 0) grain();
+  if (Q.grain && ((frame.n = (frame.n || 0) + 1) % 3) === 0) grain();
   requestAnimationFrame(frame);
 }
 resetGame(); frame();
+
+// ---------- online 2 players (WebRTC via PeerJS free signaling) ----------
+const remoteAv = avatar.clone(); remoteAv.visible = false; remoteAv.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x221100); } }); scene.add(remoteAv);
+const remoteLight = new THREE.PointLight(0xffd08a, 0, 7, 2); remoteAv.add(remoteLight); remoteLight.position.set(0, 1.8, .5);
+const netStat = $('netStat'); const setStat = t => { netStat.textContent = t; };
+function onConn(c) {
+  NET.conn = c; NET.on = true;
+  c.on('open', () => { setStat(NET.host ? 'صاحبك دخل! دوس ابدأ' : 'اتوصلت بالغرفة. استنى المضيف يبدأ...'); if (NET.host) { $('start').textContent = 'ابدأ اللعب (أونلاين)'; } });
+  c.on('data', m => {
+    if (m.t === 'p') { NET.rp = { x: m.x, z: m.z, y: m.y }; remoteAv.visible = true; remoteAv.position.set(m.x, 0, m.z); remoteAv.rotation.y = m.y + Math.PI; remoteLight.intensity = 6; }
+    else if (m.t === 'g') NET.gp = { x: m.x, z: m.z };
+    else if (m.t === 'got') pickup(m.i, true);
+    else if (m.t === 'end') { if (S.run) endGame(m.win, true); }
+    else if (m.t === 'start') { $('title').style.display = 'flex'; $('start').style.display = 'inline-block'; $('start').textContent = 'صاحبك بدأ، ادخل!'; setStat('جاهز'); }
+  });
+  c.on('close', () => { setStat('صاحبك فصل'); remoteAv.visible = false; NET.rp = null; NET.on = false; NET.conn = null; });
+}
+function loadPeer() { return new Promise((res, rej) => { if (window.Peer) return res(); const sc = document.createElement('script'); sc.src = 'peerjs.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+$('mkRoom').addEventListener('click', async () => {
+  try { await loadPeer(); } catch (e) { return setStat('مفيش نت'); }
+  const code = String((Math.random() * 9000 + 1000) | 0); const peer = new Peer('hara-' + code); NET.host = true; NET.peer = peer;
+  setStat('بعمل الغرفة...'); peer.on('open', () => setStat('كود الغرفة: ' + code + '  (ابعته لصاحبك)')); peer.on('connection', onConn); peer.on('error', e => setStat('خطأ: ' + e.type));
+});
+$('joRoom').addEventListener('click', async () => {
+  const code = $('roomCode').value.trim(); if (!code) return setStat('اكتب الكود');
+  try { await loadPeer(); } catch (e) { return setStat('مفيش نت'); }
+  const peer = new Peer(); NET.host = false; NET.peer = peer; setStat('بتوصل...');
+  peer.on('open', () => onConn(peer.connect('hara-' + code, { reliable: true }))); peer.on('error', e => setStat('خطأ: ' + e.type));
+});
+const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
+$('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
+
 window.__game = { S, camera, ghost, talismans, begin, tPositions };
 if (params.has('auto')) { begin(); }
 if (params.has('jump')) J.next = .2;
