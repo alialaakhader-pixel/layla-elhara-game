@@ -21,7 +21,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(0x120c14);
 scene.background = FOG;
-scene.fog = new THREE.FogExp2(0x120c14, 0.032);
+scene.fog = new THREE.FogExp2(0x0d0a12, 0.037);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
@@ -206,8 +206,8 @@ for (let n = 0; n < 26; n++) {
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
-const moonLight = new THREE.DirectionalLight(0x6f8fd0, .35); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
-scene.add(new THREE.HemisphereLight(0x2a3a55, 0x120d0a, .38));
+const moonLight = new THREE.DirectionalLight(0x6f8fd0, .3); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
+scene.add(new THREE.HemisphereLight(0x2a3a55, 0x120d0a, .34));
 
 // lamp light pool
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xdbe6ff, 0, 26, 2); scene.add(l); pool.push(l); }
@@ -235,7 +235,7 @@ const ghost = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.35, .6, 2.6, 10), skin); body.position.y = 1.5; ghost.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 10), skin); head.position.y = 3.05; head.scale.y = 1.3; ghost.add(head);
   for (const s of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, 2.4, 6), skin); arm.position.set(s * .55, 1.7, .15); arm.rotation.z = s * .12; arm.rotation.x = -.25; ghost.add(arm);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, 2.4, 6), skin); arm.position.set(s * .55, 1.7, .15); arm.rotation.z = s * .12; arm.rotation.x = -.25; ghost.add(arm); (ghost.userData.arms = ghost.userData.arms || []).push(arm);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); eye.position.set(s * .13, 3.1, .3); ghost.add(eye);
   }
   const el = new THREE.PointLight(0xff2010, 3, 9, 2); el.position.set(0, 3.1, .6); ghost.add(el);
@@ -791,6 +791,10 @@ function update(dt) {
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
     ghost.position.x = gp.x; ghost.position.z = gp.z; }
   ghost.rotation.y = Math.atan2(dx, dz); ghost.position.y = Math.sin(S.t * 2) * .08;
+  ghost.rotation.z = Math.sin(S.t * 1.3) * .05;
+  const reach = Math.max(0, 1 - dist / 12);
+  if (ghost.userData.arms) for (const ga of ghost.userData.arms) ga.rotation.x = -.25 - reach * 1.1 + Math.sin(S.t * 3) * .08;
+  { const gl2 = ghost.children.find(c => c.isPointLight); if (gl2) gl2.intensity = 2 + reach * 4 + Math.random() * reach * 3; }
   gtimer += dt;
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = Math.max(-95, Math.min(95, ghost.position.x)); ghost.position.z = Math.max(-95, Math.min(95, ghost.position.z)); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
@@ -799,6 +803,9 @@ function update(dt) {
   if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
   // looking at ghost close = scare shake
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
+  S.spotCd = (S.spotCd || 0) - dt;
+  if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
+  { const vo = $('vigr'); if (vo) vo.style.opacity = (S.danger * .55).toFixed(2); }
   const shake = S.danger > .5 && look > .6 ? (S.danger - .5) * .02 : 0; camera.rotation.x += (Math.random() - .5) * shake; camera.rotation.y += (Math.random() - .5) * shake;
   $('flash').style.opacity = Math.max(0, S.scare -= dt * 2) * .6;
   if (S.danger > .6 && Math.random() < dt * 2) S.scare = .25;
@@ -881,7 +888,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 5;
+const GAME_VERSION = 6;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
