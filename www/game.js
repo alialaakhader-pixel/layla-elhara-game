@@ -696,6 +696,62 @@ for (const [x, z] of tPositions) {
   const l = new THREE.PointLight(0x66ffd8, 14, 14, 2); m.add(l); scene.add(m); talismans.push({ m, got: false });
 }
 
+// ---------- CC0 props: KayKit Halloween Bits (kaylousberg.com) ----------
+{ const put = (n, x, z, ry, sc) => new GLTFLoader().load('skel/' + n + '.gltf', g => {
+    const m = g.scene; m.position.set(x, 0, z); m.rotation.y = ry || 0; m.scale.setScalar(sc || 1); scene.add(m);
+  });
+  const P = [
+    ['gravestone', 45.5, 19.5, .3, .55], ['gravestone', 47.5, 32, -.4, .55], ['gravestone', 58.5, 19, .8, .55], ['gravestone', 59.5, 33, -.2, .55],
+    ['gravemarker_A', 43.5, 27.5, .5, .6], ['gravemarker_A', 61, 23, -.7, .6],
+    ['bone_A', 50, 24, .9, .8], ['bone_A', 55.5, 30.5, 2.1, .8], ['bone_A', 48.5, 34, .2, .8],
+    ['lantern_standing', 42.5, 23, 0, .7], ['lantern_standing', 61.5, 30, 0, .7],
+    ['tree_dead_small', 42, 34, .4, .8], ['tree_dead_small', 62, 36, 1.2, .8]
+  ];
+  for (const [n, x, z, r2, sc] of P) put(n, x, z, r2, sc);
+}
+
+// ---------- second enemy: عظام المقابر (KayKit Skeleton, CC0) ----------
+const skel = new THREE.Group(); skel.position.set(CEM.x - 4.5, -1.5, CEM.z + 4.5); scene.add(skel);
+window.__skel = skel;
+window.__skelSize = () => { const b = new THREE.Box3().setFromObject(skel); return JSON.stringify({ h: +(b.max.y - b.min.y).toFixed(2), minY: +b.min.y.toFixed(2) }); };
+window.__skelPose = (n, t) => { playSkel(n, 0); skelMixer.update(t || .4); };
+window.__skelDbg = () => JSON.stringify({ cur: skelCur && skelCur.getClip().name, w: skelCur && +skelCur.getEffectiveWeight().toFixed(2), t: skelCur && +skelCur.time.toFixed(2), st: skelState, y: +skel.position.y.toFixed(2) });
+window.__skelForce = (st) => { skelState = st; skel.position.y = 0; if (st === 'chase') playSkel('Running_A', .2); };
+let skelMixer = null, skelActions = {}, skelCur = null, skelReady = false, skelState = 'buried', skelAtkCd = 0, skelRiseT = 0, skelHomeCd = 0;
+const SKEL_HOME = { x: CEM.x - 4.5, z: CEM.z + 4.5 };
+new GLTFLoader().load('skel/skeleton.glb', g => {
+  const m = g.scene;
+  const bb = new THREE.Box3().setFromObject(m); const hh = Math.max(.01, bb.max.y - bb.min.y);
+  const sc = 1.75 / hh; m.scale.setScalar(sc); m.position.y = -bb.min.y * sc;
+  m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  skel.add(m);
+  skelMixer = new THREE.AnimationMixer(m);
+  for (const c of g.animations) skelActions[c.name] = skelMixer.clipAction(c);
+  skelMixer.addEventListener('finished', () => { if (skelState === 'chase') playSkel('Walking_A', .2); });
+  playSkel('Skeletons_Inactive_Floor_Pose', 0);
+  skelReady = true;
+});
+function playSkel(name, fade, once) {
+  const a = skelActions[name]; if (!a || a === skelCur) return;
+  a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+  a.clampWhenFinished = !!once; a.enabled = true; a.setEffectiveWeight(1);
+  if (skelCur) a.crossFadeFrom(skelCur, fade === undefined ? .3 : fade, false);
+  a.play(); skelCur = a;
+}
+function skelHit(d) {
+  if (S.inv > 0 || S.over) return;
+  S.hp -= d; updHp(); S.inv = 2.6; S.scare = 1; S.shake = 1; $('flash').style.opacity = 1;
+  burst(.7, .6, 2400, 'bandpass'); tone(420, .7, 'sawtooth', .35, 90);
+  if (S.hp <= 0) { endGame(false); return; }
+  say('العضم ضربك! ابعد عنه...', 3000);
+}
+function skelAwake() {
+  if (!skelReady || skelState !== 'buried' || skelHomeCd > 0) return;
+  skelState = 'rise'; skelRiseT = 1.7; skel.position.y = -1.5;
+  playSkel('Skeletons_Awaken_Floor', .1, true); scream(); burst(.8, .7, 1400, 'lowpass');
+  S.scare = Math.max(S.scare, .85); say('حاجة بتطلع من التراب!', 3500);
+}
+
 // ---------- health / hide / sleep ----------
 function updHp() { const b = $('hpb'); if (!b) return; b.style.width = Math.max(0, S.hp) + '%'; b.style.background = S.hp > 55 ? '#4caf50' : S.hp > 25 ? '#d8a022' : '#c0392b'; }
 function ghostFlee(dist) { const a = S.yaw + Math.PI + rr(-.8, .8); ghost.position.set(Math.max(-69, Math.min(69, S.pos.x + Math.sin(a) * dist)), 0, Math.max(-69, Math.min(69, S.pos.z + Math.cos(a) * dist))); }
@@ -970,6 +1026,35 @@ function update(dt) {
   // battery drain + pickups
   if (flashOn) { S.bat = Math.max(0, S.bat - dt * .45); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
   for (const b2 of batItems) { if (b2.got) continue; b2.m.rotation.y += dt * 2; b2.m.position.y = .6 + Math.sin(S.t * 2.4 + b2.m.position.x) * .1; if (Math.hypot(b2.m.position.x - S.pos.x, b2.m.position.z - S.pos.z) < 1.7) { b2.got = true; scene.remove(b2.m); S.bat = Math.min(100, S.bat + 60); tone(740, .18, 'sine', .35, 1180); say('بطارية! الكشاف اشتغل تاني'); updBat(); } }
+  // skeleton guardian AI
+  if (skelReady && skelMixer) {
+    skelMixer.update(dt); skel.userData.st = skelState;
+    skelHomeCd = Math.max(0, skelHomeCd - dt);
+    const sdx = S.pos.x - skel.position.x, sdz = S.pos.z - skel.position.z, sdist = Math.hypot(sdx, sdz);
+    const homeD = Math.hypot(S.pos.x - CEM.x, S.pos.z - CEM.z);
+    if (skelState === 'buried') { if (!S.over && S.run && homeD < 15 && (S.got >= 3 || S.danger > .3)) skelAwake(); }
+    else if (skelState === 'rise') {
+      skelRiseT -= dt; skel.position.y = -1.5 + (1 - Math.max(0, skelRiseT) / 1.7) * 1.5;
+      if (skelRiseT <= 0) { skelState = 'chase'; playSkel('Walking_A', .4); }
+    } else if (skelState === 'chase' || skelState === 'return') {
+      if (S.over) { skelState = 'wait'; playSkel('Idle', .3); }
+      else if (skelState === 'chase' && homeD > 42) { skelState = 'return'; playSkel('Walking_A', .3); }
+      if (skelState === 'return') {
+        const hdx = SKEL_HOME.x - skel.position.x, hdz = SKEL_HOME.z - skel.position.z, hd = Math.hypot(hdx, hdz);
+        if (hd < 1.5) { skelState = 'buried'; skel.position.y = -1.5; skelHomeCd = 12; playSkel('Skeletons_Inactive_Floor_Pose', .3); }
+        else { const v = new THREE.Vector3(skel.position.x + hdx / hd * 2.2 * dt, 0, skel.position.z + hdz / hd * 2.2 * dt); collide(v, .45); skel.position.x = v.x; skel.position.z = v.z; skel.rotation.y = Math.atan2(hdx, hdz); }
+      } else if (sdist > 1.7) {
+        const sp = sdist < 9 ? 3.05 : 2.15;
+        playSkel(sdist < 9 ? 'Running_A' : 'Walking_A', .3);
+        const v = new THREE.Vector3(skel.position.x + sdx / sdist * sp * dt, 0, skel.position.z + sdz / sdist * sp * dt);
+        collide(v, .45); skel.position.x = v.x; skel.position.z = v.z; skel.rotation.y = Math.atan2(sdx, sdz);
+      } else {
+        skelAtkCd -= dt;
+        if (skelAtkCd <= 0 && !S.hidden) { skelAtkCd = 1.9; playSkel('1H_Melee_Attack_Chop', .12, true); skelHit(16); }
+        else if (skelAtkCd <= 0) { skelAtkCd = 1.9; playSkel('Taunt', .2, true); }
+      }
+    }
+  }
   // heartbeat
   S.hbT = (S.hbT || 0) - dt; if (S.hbT <= 0 && S.danger > .12) { thump(.4 + S.danger * .8); S.hbT = 1.15 - S.danger * .7; }
   if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
@@ -1067,7 +1152,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 11;
+const GAME_VERSION = 12;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
