@@ -159,13 +159,14 @@ function mosque(cx, cz) {
 }
 
 const blockCenters = []; for (let i = 0; i < 7; i++) blockCenters.push((i - 3) * STEP);
-const mosqueAt = [2, 4]; const SPECIAL = new Set(['1,2', '0,5', '4,1', '5,4']);
+const lotSpots = []; const mosqueAt = [2, 4]; const SPECIAL = new Set(['1,2', '0,5', '4,1', '5,4']);
 for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
   const cx = blockCenters[i], cz = blockCenters[j];
   if (i === mosqueAt[0] && j === mosqueAt[1]) { mosque(cx, cz); continue; }
   if (SPECIAL.has(i + ',' + j)) continue;
   const r = rnd();
   if (r < .09) { // empty lot with junk
+    lotSpots.push([cx, cz]);
     for (let k = 0; k < 4; k++) crate(cx + rr(-6, 6), cz + rr(-6, 6));
     barrel(cx + 3, cz - 2); continue;
   }
@@ -266,6 +267,37 @@ new GLTFLoader().load('car/car.gltf', g => {
   for (const g2 of procCars) g2.visible = false;
 }, undefined, e => console.log('car gltf failed', e));
 kkProps();
+loadProps2();
+
+// ---------- user-sent Sketchfab props (CC-BY): room, dumpster, kiosk, Moroccan house ----------
+function placeGLB(url, target, spots, collideHW) {
+  new GLTFLoader().load(url, g => {
+    const proto = g.scene;
+    proto.traverse(m => { if (m.isMesh && m.material) { m.material.metalness = Math.min(m.material.metalness || 0, .3); m.castShadow = true; } });
+    const box = new THREE.Box3().setFromObject(proto); const size = box.getSize(new THREE.Vector3());
+    const sc = target / Math.max(size.x, size.z);
+    for (const sp of spots) {
+      const w = new THREE.Group(); const inner = new THREE.Group();
+      const inst = proto.clone(); inner.add(inst);
+      inst.scale.setScalar(sc);
+      const b3 = new THREE.Box3().setFromObject(inner); const c0 = b3.getCenter(new THREE.Vector3());
+      inst.position.x -= c0.x; inst.position.z -= c0.z; inst.position.y -= b3.min.y;
+      w.add(inner); w.position.set(sp[0], 0, sp[1]); w.rotation.y = sp[2] || 0;
+      scene.add(w);
+      if (collideHW) { const hw = collideHW[0], hd = collideHW[1]; colliders.push({ x0: sp[0] - hw, x1: sp[0] + hw, z0: sp[1] - hd, z1: sp[1] + hd }); }
+    }
+  }, undefined, e => console.log('prop2 failed', url));
+}
+function loadProps2() {
+  // dumpsters on street edges
+  placeGLB('dumpster/scene.gltf', 2.5, [[-10, -30, 1.57], [36, 8, 0], [62, 62, 0], [-62, 20, 1.57]], [1.2, 1.2]);
+  // coffee kiosks: near start crossing and outside the cemetery gate
+  placeGLB('kiosk/scene.gltf', 3, [[-62, -61.5, .8], [46, 42.5, 2.6]], [1.5, .9]);
+  // abandoned brick room + Moroccan house on empty junk lots
+  const lots = lotSpots.length ? lotSpots : [[-52, -78]];
+  placeGLB('room/scene.gltf', 10, [[lots[lots.length - 1][0], lots[lots.length - 1][1], 0]], null);
+  placeGLB('mhouse/scene.gltf', 14, [[lots[0][0], lots[0][1], .4]], [6, 5.5]);
+}
 
 // ---------- KayKit CC0 props: graveyard dressing + house/school furniture ----------
 function kkProps() {
@@ -878,7 +910,7 @@ $('joRoom').addEventListener('click', async () => {
 const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
 $('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
 
-window.__game = { S, camera, ghost, talismans, begin, tPositions, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger };
+window.__game = { S, camera, ghost, talismans, begin, tPositions, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots };
 if (params.has('auto')) { begin(); }
 if (params.has('jump')) J.next = .2;
 if (params.has('rise')) setTimeout(() => riseStart(), 600);
@@ -888,7 +920,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 6;
+const GAME_VERSION = 7;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
