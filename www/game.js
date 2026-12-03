@@ -394,6 +394,68 @@ const avatar = new THREE.Group(); { const sk = new THREE.MeshStandardMaterial({ 
 const mGhost = ghost.clone(); mGhost.traverse(o => { if (o.isLight) o.intensity = 0; }); const _lights = []; mGhost.traverse(o => { if (o.isLight) _lights.push(o); }); _lights.forEach(o => o.parent.remove(o)); mGhost.visible = false; scene.add(mGhost);
 
 // ---------- user-provided ghost model (ghost.glb) ----------
+function autoRig(root) {
+  root.updateMatrixWorld(true);
+  let src = null;
+  root.traverse(m => { if (m.isMesh && !src) src = m; });
+  if (!src) return null;
+  const geo = src.geometry.clone();
+  geo.applyMatrix4(src.matrixWorld);
+  const posA = geo.attributes.position;
+  const n = posA.count;
+  // joints in raw model space (bbox y -0.5..0.5)
+  const J = {
+    hips: [0, -0.05, 0], legL: [-0.09, -0.05, 0], legR: [0.09, -0.05, 0],
+    spine: [0, 0.14, 0], head: [0, 0.36, 0], armL: [-0.15, 0.24, 0.04], armR: [0.15, 0.24, 0.04]
+  };
+  const SEG = [
+    [0, [0, -0.12, 0], [0, 0.02, 0]],
+    [1, [-0.09, -0.05, 0], [-0.10, -0.5, -0.02]],
+    [2, [0.09, -0.05, 0], [0.10, -0.5, -0.02]],
+    [3, [0, 0.02, 0], [0, 0.28, 0]],
+    [4, [0, 0.30, 0], [0, 0.5, 0]],
+    [5, [-0.15, 0.24, 0.04], [-0.24, 0.06, 0.32]],
+    [6, [0.15, 0.24, 0.04], [0.24, 0.06, 0.32]],
+  ];
+  function dSeg(px, py, pz, a, b) {
+    const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
+    const l2 = abx * abx + aby * aby + abz * abz || 1e-9;
+    let t = ((px - a[0]) * abx + (py - a[1]) * aby + (pz - a[2]) * abz) / l2;
+    t = Math.max(0, Math.min(1, t));
+    const dx = px - (a[0] + abx * t), dy = py - (a[1] + aby * t), dz = pz - (a[2] + abz * t);
+    return dx * dx + dy * dy + dz * dz;
+  }
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  const ws = new Float64Array(SEG.length);
+  for (let i = 0; i < n; i++) {
+    const px = posA.getX(i), py = posA.getY(i), pz = posA.getZ(i);
+    let b1 = -1, b2 = -1, w1 = 0, w2 = 0;
+    for (const [bi, a, b] of SEG) {
+      const d2 = dSeg(px, py, pz, a, b);
+      const w = 1 / Math.pow(d2 + 1e-4, 3);
+      if (w > w1) { w2 = w1; b2 = b1; w1 = w; b1 = bi; }
+      else if (w > w2) { w2 = w; b2 = bi; }
+    }
+    const tot = w1 + w2 || 1;
+    si[i * 4] = b1; si[i * 4 + 1] = b2 < 0 ? b1 : b2;
+    sw[i * 4] = w1 / tot; sw[i * 4 + 1] = b2 < 0 ? 0 : w2 / tot;
+  }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mk = (name, par) => { const b = new THREE.Bone(); b.name = name; const jp = J[name]; const pp = par ? J[par.name] : [0, 0, 0]; b.position.set(jp[0] - pp[0], jp[1] - pp[1], jp[2] - pp[2]); if (par) par.add(b); return b; };
+  const hips = mk('hips', null);
+  const legL = mk('legL', hips), legR = mk('legR', hips), spine = mk('spine', hips);
+  const head = mk('head', spine), armL = mk('armL', spine), armR = mk('armR', spine);
+  const sm = new THREE.SkinnedMesh(geo, src.material);
+  sm.castShadow = true; sm.frustumCulled = false;
+  sm.add(hips);
+  sm.updateMatrixWorld(true);
+  sm.bind(new THREE.Skeleton([hips, legL, legR, spine, head, armL, armR]));
+  const G = new THREE.Group();
+  G.add(sm);
+  G.userData.bones = { hips, legL, legR, spine, head, armL, armR };
+  return G;
+}
 let ghostModel = null;
 function prepGhostModel(o) {
   o.traverse(m => { if (m.isMesh && m.material) { m.castShadow = true; m.material.metalness = 0; m.material.roughness = .95; m.material.emissive = new THREE.Color(0x0a0806); } });
@@ -406,7 +468,10 @@ new GLTFLoader().load('ghost.glb', g => {
   ghostModel = g.scene;
   [...ghost.children].forEach(c => { if (!c.isLight) ghost.remove(c); });
   ghost.traverse(o => { if (o.isLight) o.position.set(0, 2.35, .7); });
-  ghost.add(prepGhostModel(ghostModel)); addGhostEyes(ghost);
+  let rigged = null;
+  try { rigged = autoRig(ghostModel); } catch (e) { console.log('autorig failed', e); }
+  ghost.add(prepGhostModel(rigged || ghostModel)); addGhostEyes(ghost);
+  if (rigged) ghost.userData.bones = rigged.userData.bones;
   [...mGhost.children].forEach(c => { if (!c.isLight) mGhost.remove(c); });
   mGhost.add(prepGhostModel(ghostModel.clone())); addGhostEyes(mGhost);
 }, undefined, e => console.log('ghost.glb failed, procedural fallback', e));
@@ -851,6 +916,18 @@ function update(dt) {
   ghost.rotation.y = Math.atan2(dx, dz); ghost.position.y = Math.sin(S.t * 2) * .08;
   ghost.rotation.z = Math.sin(S.t * 1.3) * .05;
   const reach = Math.max(0, 1 - dist / 12);
+  S.gPhase = (S.gPhase || 0) + (S.gState === 'patrol' ? 2.1 : gs) * dt * 2.2;
+  { const B = ghost.userData.bones; if (B) {
+    const ph = S.gPhase;
+    B.legL.rotation.x = Math.sin(ph) * .55;
+    B.legR.rotation.x = -Math.sin(ph) * .55;
+    B.armL.rotation.x = Math.sin(ph) * .12 - reach * .25;
+    B.armR.rotation.x = -Math.sin(ph) * .12 - reach * .25;
+    B.armL.rotation.z = .06 + Math.sin(ph) * .05;
+    B.armR.rotation.z = -.06 - Math.sin(ph) * .05;
+    B.spine.rotation.z = Math.sin(ph) * .05;
+    B.head.rotation.x = .1 + Math.sin(ph * 2) * .04;
+  } }
   if (ghost.userData.arms) for (const ga of ghost.userData.arms) ga.rotation.x = -.25 - reach * 1.1 + Math.sin(S.t * 3) * .08;
   { const gl2 = ghost.children.find(c => c.isPointLight); if (gl2) gl2.intensity = 2 + reach * 4 + Math.random() * reach * 3; }
   gtimer += dt;
@@ -951,7 +1028,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 9;
+const GAME_VERSION = 10;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
