@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"><title>ليلة الحارة | لعبة رعب</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Tahoma,"Segoe UI",Arial,sans-serif;color:#e8e2d4;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%)}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.09;mix-blend-mode:overlay}
+#flash{position:fixed;inset:0;pointer-events:none;background:#a00;opacity:0}
+#hud{position:fixed;top:10px;left:0;right:0;display:none;padding:0 14px;pointer-events:none;justify-content:space-between;align-items:flex-start;text-shadow:0 0 6px #000}
+#hud .box{background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;font-size:15px}
+#msg{position:fixed;bottom:22%;left:0;right:0;text-align:center;font-size:20px;color:#f0d9a0;text-shadow:0 0 8px #000,0 0 14px #000;opacity:0;transition:opacity .6s;pointer-events:none;padding:0 20px}
+#stam{position:fixed;bottom:166px;left:50%;transform:translateX(-50%);width:140px;height:5px;background:rgba(255,255,255,.15);display:none;border-radius:3px}
+#stam i{display:block;height:100%;background:#c9b27a;width:100%;border-radius:3px}
+#arrow{display:inline-block;transition:transform .1s;font-size:20px}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(20,10,8,.82),rgba(0,0,0,.97));z-index:5}
+.screen h1{font-size:clamp(38px,9vw,72px);margin:0 0 6px;color:#b3261e;text-shadow:0 0 22px #5a0000,0 0 4px #000;letter-spacing:1px}
+.screen p{max-width:520px;line-height:1.9;font-size:17px;color:#cfc7b4;margin:6px 0}
+.screen small{color:#8a8372;display:block;margin-top:10px;line-height:1.7}
+button.go{margin-top:18px;background:#7d1510;color:#fff;border:1px solid #c0392b;font-size:22px;padding:12px 44px;border-radius:10px;font-family:inherit;box-shadow:0 0 24px #4a0000}
+button.go:active{background:#a01c15}
+#joy{position:fixed;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);display:none;touch-action:none}
+#joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.28)}
+#run{position:fixed;right:24px;bottom:34px;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;display:none;align-items:center;justify-content:center;font-size:16px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="vig"></div><canvas id="grain" width="256" height="256"></canvas><div id="flash"></div>
+<div id="hud"><div class="box" id="hTal"></div><div class="box"><span id="arrow">⬆</span> <span id="hDist"></span></div></div>
+<div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div>
+<div id="joy"><i></i></div><div id="run">جري</div>
+<div class="screen" id="title">
+<h1>ليلة الحارة</h1>
+<p>الحارة القديمة اتقفلت عليك بعد نص الليل. الكهربا بتفصل وتيجي، والضباب نازل، والحاجة اللي ساكنة هنا صاحية.</p>
+<p>إنت يوسف. رجعت الحارة عشان تدور على ستك أم السيد اللي اختفت. سابتلك حجاب متقطع ٥ حتت، مدفونين في: <b>المدرسة المهجورة، الخرابة، بيت ستك، المقابر</b>، وحتة في الشارع.</p><p>هات <b>٥ تعاويذ</b> منورة في الحارة، وبعدين اجري على <b>البوابة الشرقية</b> وانفد بجلدك.<br>لو سمعت دقات قلبك بتعلى... يبقى هي قريبة. ماتبصلهاش كتير.</p>
+<button class="go" id="start">ابدأ</button>
+<small id="help">كمبيوتر: WASD للحركة، الماوس للنظر، Shift للجري، F للكشاف<br>موبايل: العصا الشمال للحركة، اسحب يمين للنظر، زرار "جري"<br>🎧 يفضل سماعات</small>
+</div>
+<div class="screen" id="over" style="display:none"><h1 id="oT">خلصت عليك</h1><p id="oP"></p><button class="go" id="again">حاول تاني</button></div>
+<script type="module" src="game.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
+</html>
