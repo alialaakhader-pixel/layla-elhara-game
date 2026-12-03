@@ -581,6 +581,9 @@ const rocker = new THREE.Group(); { const sm = wood; const seat = new THREE.Mesh
 // grandma house: second bedroom items + rocker + sconces + windows
 wardrobe(GRA.x + 6.4, GRA.z + 1, -Math.PI / 2); nightstand(GRA.x + 4.5, GRA.z - 2.3); nightstand(GRA.x + 4.5, GRA.z + -4.7 + .0);
 sconce(GRA.x - 6.7, 1.9, GRA.z + 3.2, 0); windowPane(GRA.x - 2, 1.8, GRA.z + 6 - .22, Math.PI, 1.2, 1.6); windowPane(GRA.x + 3, 1.8, GRA.z + 6 - .22, Math.PI, 1.2, 1.6);
+// extra hiding spots around the map (one near every level objective)
+wardrobe(-43.5, -33, 0); wardrobe(33.5, -43, Math.PI / 2); wardrobe(43.5, 33.5, 0);
+wardrobe(-43, 45.5, Math.PI / 2); wardrobe(57.5, -57.5, 0); wardrobe(-6.5, 6.5, Math.PI / 2);
 // kharaba bedroom + school windows/sconces
 nightstand(KHA.x - 3.2, KHA.z + 4.2); wardrobe(KHA.x + 6.6, KHA.z + 3, -Math.PI / 2); sconce(KHA.x - 6.8, 1.9, KHA.z, Math.PI / 2);
 windowPane(SCH.x + 5, 2.2, SCH.z - 8 + .22, 0, 1.6, 1.4); windowPane(SCH.x - 3, 2.2, SCH.z - 8 + .22, 0, 1.6, 1.4);
@@ -714,7 +717,7 @@ for (const [x, z] of tPositions) {
 const skel = new THREE.Group(); skel.position.set(CEM.x - 4.5, -1.5, CEM.z + 4.5); scene.add(skel);
 window.__skel = skel;
 window.__skelSize = () => { const b = new THREE.Box3().setFromObject(skel); return JSON.stringify({ h: +(b.max.y - b.min.y).toFixed(2), minY: +b.min.y.toFixed(2) }); };
-window.__skelPose = (n, t) => { playSkel(n, 0); skelMixer.update(t || .4); };
+window.__skelPose = (n, t) => { if (!skelMixer) return; playSkel(n, 0); skelMixer.update(t || .4); };
 window.__skelDbg = () => JSON.stringify({ cur: skelCur && skelCur.getClip().name, w: skelCur && +skelCur.getEffectiveWeight().toFixed(2), t: skelCur && +skelCur.time.toFixed(2), st: skelState, y: +skel.position.y.toFixed(2) });
 window.__skelForce = (st) => { skelState = st; skel.position.y = 0; if (st === 'chase') playSkel('Running_A', .2); };
 let skelMixer = null, skelActions = {}, skelCur = null, skelReady = false, skelState = 'buried', skelAtkCd = 0, skelRiseT = 0, skelHomeCd = 0;
@@ -800,7 +803,7 @@ $('act').addEventListener('touchstart', e => { e.preventDefault(); actTrigger();
 $('act').addEventListener('click', actTrigger);
 
 // ---------- audio ----------
-let AC, master, droneG, windG, heart = { next: 0 }, voiceOK = 'speechSynthesis' in window;
+let AC, master, droneG, windG, breathG, heart = { next: 0 }, voiceOK = 'speechSynthesis' in window;
 function initAudio() {
   if (AC) { AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination);
@@ -810,6 +813,11 @@ function initAudio() {
   const lfo = AC.createOscillator(); lfo.frequency.value = .13; const lg = AC.createGain(); lg.gain.value = 220; lfo.connect(lg).connect(wf.frequency); lfo.start();
   droneG = AC.createGain(); droneG.gain.value = .12; droneG.connect(master);
   for (const f of [41, 55.2, 82.8]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const of = AC.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 160; o.connect(of).connect(droneG); o.start(); }
+  breathG = AC.createGain(); breathG.gain.value = 0; breathG.connect(master);
+  const bs = AC.createBufferSource(); bs.buffer = nb; bs.loop = true;
+  const bf = AC.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 520; bf.Q.value = 1.2;
+  bs.connect(bf).connect(breathG); bs.start();
+  const blfo = AC.createOscillator(); blfo.frequency.value = .6; const blg = AC.createGain(); blg.gain.value = .1; blfo.connect(blg).connect(breathG.gain); blfo.start();
   window._noise = nb;
 }
 function tone(f, dur, type = 'sine', vol = .3, f2) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + dur); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + dur); }
@@ -827,7 +835,7 @@ const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
 function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? '#d33' : S.bat < 50 ? '#da3' : '#4c5'; } }
-function updHud() { $('hTal').textContent = `التعاويذ: ${S.got} / 5`; }
+function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · التعاويذ: ${S.got}/${LV.need}`; }
 
 function resetGame() {
   S.hp = 100; S.inv = 0; S.hidden = false; S.seenHide = false; S.sleeping = false; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; updHp();
@@ -839,6 +847,48 @@ function resetGame() {
   ghost.position.set(streetC[3], 0, streetC[4]); ghostSpeed = 2.1; S.gState = 'patrol'; S.roamT = 0; S.loseT = 0; updHud();
 }
 let ghostSpeed = 2.6;
+
+// ---------- levels: 3 لفلات، قصة قصيرة + هدف واضح لكل لفل ----------
+const LEVELS = [
+  { n: 'المستوى 1 — الحارة', obj: 'اجمع تعويذتين من الحارة', need: 2, ts: [0, 2], spawn: [-65, -65], gs: 1, drain: .42,
+    fog: [0x0d0a12, .037], skel: false,
+    story: 'ست الحارة ماتت من سنين، وكل ليلة بتدور على اللي ياخد مكانها. خد التعويذتين واطلع.' },
+  { n: 'المستوى 2 — المقبرة والخرابة', obj: 'تعويذة في المقبرة وتعويذة في الخرابة', need: 2, ts: [3, 1], spawn: [-13, 39], gs: 1.12, drain: .52,
+    fog: [0x140b0b, .045], skel: true,
+    story: 'التعاويذ الباقية مدفونة هناك... واللي مدفون مش بيرتاح. عظام المقابر صحيت.' },
+  { n: 'المستوى 3 — البوابة', obj: 'هات آخر تعويذة واجري للبوابة الشرقية', need: 1, ts: [4], spawn: [13, -13], gs: 1.28, drain: .6,
+    fog: [0x0a0810, .05], skel: true,
+    story: 'آخر تعويذة عند طرف الحارة. خدها واجري للبوابة الشرقية... ومتبصلش وراك.' }
+];
+function showLevelCard(LV) {
+  const c = $('lvlcard'); if (!c) return;
+  $('lvlT').textContent = LV.n; $('lvlO').textContent = LV.obj;
+  c.classList.add('show'); clearTimeout(showLevelCard._t);
+  showLevelCard._t = setTimeout(() => c.classList.remove('show'), 4600);
+}
+function openGate() {
+  S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88);
+  say('البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري');
+}
+function skelReset() {
+  skelState = 'buried'; skelHomeCd = .5; skelAtkCd = 0;
+  skel.position.set(SKEL_HOME.x, -1.5, SKEL_HOME.z);
+  if (skelReady) playSkel('Skeletons_Inactive_Floor_Pose', .2);
+}
+function startLevel(i) {
+  S.level = Math.max(0, Math.min(LEVELS.length - 1, i)); S.retryLevel = S.level;
+  resetGame();
+  const LV = LEVELS[S.level];
+  scene.fog.color.setHex(LV.fog[0]); scene.fog.density = LV.fog[1];
+  S.pos.set(LV.spawn[0], 1.65, LV.spawn[1]);
+  S.bat = 100; updBat();
+  talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
+  S.got = 0; S.nextT = 0; updHud();
+  skelReset();
+  if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
+  showLevelCard(LV);
+  say(LV.story, 7000);
+}
 
 function segBlocked(ax, az, bx, bz) {
   for (const c of colliders) {
@@ -865,7 +915,7 @@ function collide(p, r) {
 
 function endGame(win, fromNet) {
   if (!fromNet) NET.send({ t: 'end', win });
-  S.over = true; S.run = false; if (document.pointerLockElement) document.exitPointerLock();
+  S.over = true; S.run = false; S.retryLevel = win ? 0 : (S.level || 0); if (document.pointerLockElement) document.exitPointerLock();
   $('over').style.display = 'flex'; $('hud').style.display = 'none'; $('stam').style.display = 'none'; $('mini').style.display = 'none'; $('hpw').style.display = 'none'; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; $('act').style.display = 'none'; $('joy').style.display = $('run').style.display = 'none';
   $('oT').textContent = win ? 'نجيت... المرة دي' : 'خلصت عليك'; $('oT').style.color = win ? '#c9b27a' : '#b3261e';
   $('oP').textContent = win ? 'عديت البوابة وسمعتها بتصرخ وراك. بس الحارة عمرها ما بتنسى حد.' : 'ماكنش المفروض تبصلها. الحارة ابتلعتك زي اللي قبلك.';
@@ -904,7 +954,7 @@ addEventListener('touchend', e => {
 $('run').addEventListener('touchstart', () => sprintBtn = true); $('run').addEventListener('touchend', () => sprintBtn = false);
 
 function begin() {
-  initAudio(); resetGame(); $('title').style.display = 'none'; $('over').style.display = 'none';
+  initAudio(); startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
   $('hud').style.display = 'flex'; $('stam').style.display = 'block'; $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
   if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
   say('هات التعاويذ الخضرا... وماتبصلش وراك.', 4500); setTimeout(() => speak('هي صاحية'), 6000);
@@ -917,7 +967,7 @@ const mm = $('mini'), mctx = mm.getContext('2d'); const MS = mm.width / 210; con
   lab(SCH, 'مدرسة', '#caa'); lab(KHA, 'خرابة', '#a96'); lab(GRA, 'بيت ستك', '#9c8'); lab(CEM, 'مقابر', '#8ac');
   x.fillStyle = '#e8d070'; for (const b of BEDROOMS) { x.fillText('🛏', (b[0] + 105) * MS, (b[1] + 105) * MS + 3); }
   x.fillStyle = '#d33'; x.fillRect((GATE.x + 105) * MS - 3, (GATE.z - 4 + 105) * MS, 4, 8 * MS); return c; })();
-function drawMini() { mctx.drawImage(mapBase, 0, 0); for (const t of talismans) if (!t.got) { mctx.fillStyle = '#6ffcd8'; mctx.beginPath(); mctx.arc((t.m.position.x + 105) * MS, (t.m.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
+function drawMini() { mctx.drawImage(mapBase, 0, 0); for (const t of talismans) if (!t.got && t.m.visible) { mctx.fillStyle = '#6ffcd8'; mctx.beginPath(); mctx.arc((t.m.position.x + 105) * MS, (t.m.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
   if (S.danger > .4) { mctx.fillStyle = '#f33'; mctx.beginPath(); mctx.arc((ghost.position.x + 105) * MS, (ghost.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate((S.pos.x + 105) * MS, (S.pos.z + 105) * MS); mctx.rotate(-S.yaw + Math.PI); mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(4, 5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.fill(); mctx.restore(); }
 
@@ -936,7 +986,11 @@ const clock = new THREE.Clock(); let gtimer = 0;
 const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), tmp = new THREE.Vector3();
 
 function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); tone(660, .8, 'sine', .35); tone(990, 1.2, 'sine', .25); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx }); if (idx === 3) riseStart();
-  if (S.got === 5) { S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88); say('الخمسة اتجمعوا! البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري'); }
+  const LV = LEVELS[S.level || 0];
+  if (S.got >= LV.need) {
+    if ((S.level || 0) < LEVELS.length - 1) { say('خلصت ' + LV.n + '! استعد...', 3000); S.nextT = 2.4; }
+    else openGate();
+  }
   else say(STORY[idx] + `  (فاضل ${5 - S.got})`, 8000); }
 function update(dt) {
   S.t += dt;
@@ -977,7 +1031,7 @@ function update(dt) {
   if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); const aa = rnd() * 6.28; S.roamX = Math.max(-66, Math.min(66, ghost.position.x + Math.sin(aa) * 35)); S.roamZ = Math.max(-66, Math.min(66, ghost.position.z + Math.cos(aa) * 35)); }
     mdx = S.roamX - ghost.position.x; mdz = S.roamZ - ghost.position.z; mdist = Math.hypot(mdx, mdz); }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = S.gState === 'patrol' ? 2.1 : 2.6 + S.got * .45; const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = (S.gState === 'patrol' ? 2.1 : 2.6 + S.got * .45) * (LEVELS[S.level || 0].gs || 1); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
@@ -1024,7 +1078,7 @@ function update(dt) {
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = Math.max(-69, Math.min(69, ghost.position.x)); ghost.position.z = Math.max(-69, Math.min(69, ghost.position.z)); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
   // battery drain + pickups
-  if (flashOn) { S.bat = Math.max(0, S.bat - dt * .45); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
+  if (flashOn) { S.bat = Math.max(0, S.bat - dt * (LEVELS[S.level || 0].drain || .45)); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
   for (const b2 of batItems) { if (b2.got) continue; b2.m.rotation.y += dt * 2; b2.m.position.y = .6 + Math.sin(S.t * 2.4 + b2.m.position.x) * .1; if (Math.hypot(b2.m.position.x - S.pos.x, b2.m.position.z - S.pos.z) < 1.7) { b2.got = true; scene.remove(b2.m); S.bat = Math.min(100, S.bat + 60); tone(740, .18, 'sine', .35, 1180); say('بطارية! الكشاف اشتغل تاني'); updBat(); } }
   // skeleton guardian AI
   if (skelReady && skelMixer) {
@@ -1032,7 +1086,7 @@ function update(dt) {
     skelHomeCd = Math.max(0, skelHomeCd - dt);
     const sdx = S.pos.x - skel.position.x, sdz = S.pos.z - skel.position.z, sdist = Math.hypot(sdx, sdz);
     const homeD = Math.hypot(S.pos.x - CEM.x, S.pos.z - CEM.z);
-    if (skelState === 'buried') { if (!S.over && S.run && homeD < 15 && (S.got >= 3 || S.danger > .3)) skelAwake(); }
+    if (skelState === 'buried') { if (!S.over && S.run && homeD < 16 && ((LEVELS[S.level || 0].skel) || S.danger > .3)) skelAwake(); }
     else if (skelState === 'rise') {
       skelRiseT -= dt; skel.position.y = -1.5 + (1 - Math.max(0, skelRiseT) / 1.7) * 1.5;
       if (skelRiseT <= 0) { skelState = 'chase'; playSkel('Walking_A', .4); }
@@ -1056,24 +1110,27 @@ function update(dt) {
     }
   }
   // heartbeat
-  S.hbT = (S.hbT || 0) - dt; if (S.hbT <= 0 && S.danger > .12) { thump(.4 + S.danger * .8); S.hbT = 1.15 - S.danger * .7; }
+  S.hbT = (S.hbT || 0) - dt; if (S.hbT <= 0 && S.danger > .12) { thump(.4 + S.danger * .8); S.hbT = 1.2 - S.danger * .95; if (S.danger > .55) burst(.55, .04 + S.danger * .09, 780, 'bandpass'); }
   if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
+  if (breathG) breathG.gain.value = .015 + S.danger * S.danger * .55;
   // looking at ghost close = scare shake
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
-  { const vo = $('vigr'); if (vo) vo.style.opacity = (S.danger * .55).toFixed(2); }
-  const shake = S.danger > .5 && look > .6 ? (S.danger - .5) * .02 : 0; camera.rotation.x += (Math.random() - .5) * shake; camera.rotation.y += (Math.random() - .5) * shake;
+  { const vo = $('vigr'); if (vo) vo.style.opacity = (S.danger * .85).toFixed(2); }
+  const shake = S.danger > .5 && look > .6 ? (S.danger - .5) * .02 : 0;
+  const sh2 = S.danger * S.danger * .014; camera.rotation.x += (Math.random() - .5) * sh2; camera.rotation.y += (Math.random() - .5) * sh2; camera.rotation.x += (Math.random() - .5) * shake; camera.rotation.y += (Math.random() - .5) * shake;
   $('flash').style.opacity = Math.max(0, S.scare -= dt * 2) * .6;
   if (S.danger > .6 && Math.random() < dt * 2) S.scare = .25;
   if (dist < 1.5 && !S.hidden && S.inv <= 0) { hpHit(34); if (S.over) return; }
   if (S.hidden && S.seenHide && dist < 2.2 && S.inv <= 0) { exitHide(); hpHit(25, true); if (S.over) return; }
   spiritTick(dt); jumperTick(dt); riseTick(dt);
+  if (S.nextT > 0) { S.nextT -= dt; if (S.nextT <= 0) { startLevel((S.level || 0) + 1); return; } }
   // whispers
-  S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
+  S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70) * (1 - S.danger * .75); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
   // talismans
   let near = null, nd = 1e9;
-  for (const [idx, t] of talismans.entries()) { if (t.got) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; } if (d < 1.8) { pickup(idx); } }
+  for (const [idx, t] of talismans.entries()) { if (t.got || !t.m.visible) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; } if (d < 1.8) { pickup(idx); } }
   const tgt = S.gOpen ? { x: GATE.x, z: GATE.z } : near ? { x: near.m.position.x, z: near.m.position.z } : { x: GATE.x, z: GATE.z };
   const d2g = Math.hypot(tgt.x - S.pos.x, tgt.z - S.pos.z);
   const ang = Math.atan2(tgt.x - S.pos.x, tgt.z - S.pos.z) - (S.yaw + Math.PI);
@@ -1096,7 +1153,7 @@ function frame() {
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); mirrorTick(dt); }
   // lights
-  flash.intensity = (flashOn && S.bat > 0) ? (110 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1) * (S.bat < 20 && Math.random() < .12 ? .25 : 1)) : 0;
+  flash.intensity = (flashOn && S.bat > 0) ? (110 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1) * (S.bat < 20 && Math.random() < .12 ? .25 : 1) * (S.danger > .7 && Math.random() < .18 ? .2 : 1)) : 0;
   flash.position.x = .38 + Math.sin(S.bob * 2) * .015; flash.position.y = -.28 + Math.abs(Math.cos(S.bob * 2)) * .02;
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
@@ -1142,7 +1199,7 @@ $('joRoom').addEventListener('click', async () => {
 const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
 $('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
 
-window.__game = { S, camera, ghost, talismans, begin, tPositions, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots };
+window.__game = { S, camera, ghost, talismans, begin, tPositions, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene };
 if (params.has('auto')) { begin(); }
 if (params.has('jump')) J.next = .2;
 if (params.has('rise')) setTimeout(() => riseStart(), 600);
@@ -1152,7 +1209,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 12;
+const GAME_VERSION = 13;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
