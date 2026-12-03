@@ -15,13 +15,13 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.3;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(0x120c14);
 scene.background = FOG;
-scene.fog = new THREE.FogExp2(0x0d0a12, 0.037);
+scene.fog = new THREE.FogExp2(0x0d0a12, 0.034);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
@@ -207,14 +207,14 @@ for (let n = 0; n < 26; n++) {
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
-const moonLight = new THREE.DirectionalLight(0x6f8fd0, .3); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
-scene.add(new THREE.HemisphereLight(0x2a3a55, 0x120d0a, .34));
+const moonLight = new THREE.DirectionalLight(0x7f9be0, .62); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
+scene.add(new THREE.HemisphereLight(0x34476e, 0x181210, .52));
 
 // lamp light pool
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xdbe6ff, 0, 26, 2); scene.add(l); pool.push(l); }
 
 // flashlight
-const flash = new THREE.SpotLight(0xfff2d6, 110, 55, .5, .55, 1.4);
+const flash = new THREE.SpotLight(0xfff2d6, 340, 70, .62, .42, 1.15);
 flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.bias = -0.0004; flash.shadow.camera.near = .3; flash.shadow.camera.far = 50;
 camera.add(flash); flash.position.set(.38, -.28, .1); camera.add(flash.target); flash.target.position.set(.25, -.3, -5);
 let flashOn = true;
@@ -779,7 +779,7 @@ function skelAwake() {
 }
 
 // ---------- health / hide / sleep ----------
-function updHp() { const b = $('hpb'); if (!b) return; b.style.width = Math.max(0, S.hp) + '%'; b.style.background = S.hp > 55 ? '#4caf50' : S.hp > 25 ? '#d8a022' : '#c0392b'; }
+function updHp() { const b = $('hpb'); if (!b) return; b.style.width = Math.max(0, S.hp) + '%'; b.style.background = S.hp > 55 ? 'linear-gradient(90deg,#3d7a34,#7cc46a)' : S.hp > 25 ? 'linear-gradient(90deg,#7a5a08,#d8a022)' : 'linear-gradient(90deg,#6d130c,#c0392b)'; const w = $('hpw'); if (w) w.style.opacity = (S.hp >= 99.5 && !S.hidden) ? '0' : '1'; }
 function ghostFlee(dist) { const a = S.yaw + Math.PI + rr(-.8, .8); ghost.position.set(Math.max(-69, Math.min(69, S.pos.x + Math.sin(a) * dist)), 0, Math.max(-69, Math.min(69, S.pos.z + Math.cos(a) * dist))); }
 function hpHit(d, fromHide) { S.atkT = .9; scream();
   if (S.inv > 0 || S.over) return;
@@ -857,7 +857,7 @@ const S = { bat: 100, run: false, over: false, hp: 100, inv: 0, hidden: false, s
 const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
-function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? '#d33' : S.bat < 50 ? '#da3' : '#4c5'; } }
+function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? 'linear-gradient(90deg,#7a1208,#e04a2a)' : S.bat < 50 ? 'linear-gradient(90deg,#7a5a08,#e0a52a)' : 'linear-gradient(90deg,#5a6a2a,#a9c04a)'; } }
 function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · التعاويذ: ${S.got}/${LV.need}`; }
 
 function resetGame() {
@@ -1163,7 +1163,7 @@ function update(dt) {
   if (S.gOpen && S.pos.x > HALF - 1.5 && Math.abs(S.pos.z - GATE.z) < 4) { endGame(true); return; }
   NET.tick(dt);
   if (((update.n = (update.n || 0) + 1) % 4) === 0) drawMini();
-  $('stam').firstElementChild.style.width = (S.stam * 100) + '%';
+  $('stam').firstElementChild.style.width = (S.stam * 100) + '%'; $('stam').style.display = (S.stam < .995 || sprintBtn) ? 'block' : 'none';
 }
 function doPause() { if (!S.run || S.over) return; S.run = false; S.hold = true; $('pauseov').style.display = 'flex'; try { document.exitPointerLock(); } catch (e) { } }
 function doResume() { $('pauseov').style.display = 'none'; S.hold = false; S.run = true; clock.getDelta(); }
@@ -1177,12 +1177,12 @@ function frame() {
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); mirrorTick(dt); }
   // lights
-  flash.intensity = (flashOn && S.bat > 0) ? (110 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1) * (S.bat < 20 && Math.random() < .12 ? .25 : 1) * (S.danger > .7 && Math.random() < .18 ? .2 : 1)) : 0;
+  flash.intensity = (flashOn && S.bat > 0) ? (340 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1) * (S.bat < 20 && Math.random() < .12 ? .25 : 1) * (S.danger > .7 && Math.random() < .18 ? .2 : 1)) : 0;
   flash.position.x = .38 + Math.sin(S.bob * 2) * .015; flash.position.y = -.28 + Math.abs(Math.cos(S.bob * 2)) * .02;
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   const near = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5);
-  near.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 28 * fl : 0; });
+  near.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl : 0; });
   lamps.forEach(l => l.bulb.visible = l.on);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
@@ -1233,7 +1233,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 14;
+const GAME_VERSION = 15;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"><title>ليلة الحارة | لعبة رعب</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png"><title>ليلة الحارة | لعبة رعب</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Tahoma,"Segoe UI",Arial,sans-serif;color:#e8e2d4;touch-action:none}
@@ -15,7 +15,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;top:10px;left:0;right:0;display:none;padding:0 14px;pointer-events:none;justify-content:space-between;align-items:flex-start;text-shadow:0 0 6px #000}
 #hud .box{background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;font-size:15px}
 #msg{position:fixed;bottom:22%;left:0;right:0;text-align:center;font-size:20px;color:#f0d9a0;text-shadow:0 0 8px #000,0 0 14px #000;opacity:0;transition:opacity .6s;pointer-events:none;padding:0 20px}
-#stam{position:fixed;bottom:166px;left:50%;transform:translateX(-50%);width:140px;height:5px;background:rgba(255,255,255,.15);display:none;border-radius:3px}
+#stam{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);width:120px;height:4px;background:rgba(255,255,255,.12);display:none;border-radius:3px;opacity:.9}
 #stam i{display:block;height:100%;background:#c9b27a;width:100%;border-radius:3px}
 #arrow{display:inline-block;transition:transform .1s;font-size:20px}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow-y:auto;background:radial-gradient(ellipse at center,rgba(20,10,8,.82),rgba(0,0,0,.97));z-index:5}
@@ -25,8 +25,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .screen small{color:#8a8372;display:block;margin-top:10px;line-height:1.7}
 button.go{margin-top:18px;background:#7d1510;color:#fff;border:1px solid #c0392b;font-size:22px;padding:12px 44px;border-radius:10px;font-family:inherit;box-shadow:0 0 24px #4a0000}
 button.go:active{background:#a01c15}
-#hpw{position:fixed;top:44px;left:14px;width:150px;height:7px;background:rgba(255,255,255,.15);display:none;border-radius:4px;z-index:2}
-#hpw i{display:block;height:100%;background:#4caf50;width:100%;border-radius:4px}
+#hpw{position:fixed;top:42px;left:14px;width:150px;height:7px;background:rgba(255,255,255,.13);display:none;border-radius:4px;z-index:2;box-shadow:0 0 6px #000}
+#hpw i{display:block;height:100%;background:linear-gradient(90deg,#8e1c14,#d9433a);width:100%;border-radius:4px;transition:width .2s}
 #act{position:fixed;right:24px;bottom:132px;min-width:84px;height:52px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(20,60,30,.55);color:#fff;display:none;align-items:center;justify-content:center;font-size:17px;z-index:3}
 #hideov{position:fixed;inset:0;pointer-events:none;display:none;background:repeating-linear-gradient(90deg,rgba(0,0,0,.93) 0 26px,rgba(0,0,0,.25) 26px 34px);z-index:2}
 #sleepov{position:fixed;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity 1.2s;z-index:4}
@@ -43,7 +43,7 @@ button.go:active{background:#a01c15}
 <body>
 <canvas id="c"></canvas><div id="vig"></div><div id="vigr"></div><canvas id="grain" width="256" height="256"></canvas><div id="flash"></div>
 <div id="hud"><div class="box" id="hTal"></div><div class="box"><span id="arrow">⬆</span> <span id="hDist"></span></div></div>
-<div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;top:64px;left:8px;border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div><div id="hpw"><i id="hpb"></i></div><div id="batw" style="position:fixed;top:64px;left:170px;width:110px;height:8px;background:#111;border:1px solid #444;border-radius:4px;z-index:5"><div id="batb" style="width:100%;height:100%;background:#4c5;border-radius:3px"></div></div>
+<div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;top:74px;left:8px;border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div><div id="hpw"><i id="hpb"></i></div><div id="batw" style="position:fixed;top:53px;left:14px;width:150px;height:7px;background:rgba(255,255,255,.13);border-radius:4px;z-index:5;box-shadow:0 0 6px #000"><div id="batb" style="width:100%;height:100%;background:#4c5;border-radius:3px"></div></div>
 <div id="joy"><i></i></div><div id="run">جري</div><div id="act"></div><div id="hideov"></div><div id="sleepov"></div><button id="pauseBtn">⏸</button><button id="flashBtn" style="position:fixed;top:64px;right:52px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer;font-family:inherit">🔦</button><div id="pauseov"><div class="panel"><h2>وقفة</h2><button id="pResume">استكمال</button><button id="pRestart">من الأول</button></div></div>
 <div class="screen" id="title">
 <h1>ليلة الحارة</h1>
