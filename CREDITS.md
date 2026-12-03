@@ -10,3 +10,4 @@
 - كشك "mobile street coffee kiosk" — KidBi-Gaming — CC-BY-4.0 (Sketchfab)
 - زبالة "Rusty Green Dumpster" — ARFEAP — CC-BY-4.0 (Sketchfab)
 - بيت "Old Moroccan Neighborhood House" — abdlilah ben — CC-BY-4.0 (Sketchfab)
+- **ملاحظة ترخيص مفتوحة:** نموذج العفريت ghost.glb مصدره ورخصته غير مؤكدين (المستخدم قال إنه بيولّد موديلات على موقع AI). لازم يتأكد منه قبل النشر على Google Play، أو يُستبدل بموديل CC0/CC-BY موثّق.
