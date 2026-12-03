@@ -1,4 +1,5 @@
 import * as THREE from './three.module.min.js';
+import { GLTFLoader } from './GLTFLoader.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -256,6 +257,24 @@ function deadTree(x, z) { const m = new THREE.MeshStandardMaterial({ color: 0x1a
 const mirrors = []; const virtCam = new THREE.PerspectiveCamera();
 const avatar = new THREE.Group(); { const sk = new THREE.MeshStandardMaterial({ color: 0xd2b49a, roughness: .8 }); const cl = new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 1 }); const b = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, .8, 10), cl); b.position.y = 1.15; avatar.add(b); const lg = new THREE.Mesh(new THREE.CylinderGeometry(.2, .17, .8, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a22 })); lg.position.y = .4; avatar.add(lg); const h = new THREE.Mesh(new THREE.SphereGeometry(.16, 14, 12), sk); h.position.y = 1.78; h.scale.y = 1.15; avatar.add(h); const hair = new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 8, 0, 6.3, 0, 1.3), new THREE.MeshStandardMaterial({ color: 0x0a0a0a })); hair.position.y = 1.8; avatar.add(hair); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.02, 6, 6), dark); e.position.set(s * .06, 1.8, .14); avatar.add(e); const a = new THREE.Mesh(new THREE.CylinderGeometry(.05, .045, .7, 6), cl); a.position.set(s * .3, 1.2, .1); a.rotation.x = -.5; avatar.add(a); } avatar.visible = false; scene.add(avatar); }
 const mGhost = ghost.clone(); mGhost.traverse(o => { if (o.isLight) o.intensity = 0; }); const _lights = []; mGhost.traverse(o => { if (o.isLight) _lights.push(o); }); _lights.forEach(o => o.parent.remove(o)); mGhost.visible = false; scene.add(mGhost);
+
+// ---------- user-provided ghost model (ghost.glb) ----------
+let ghostModel = null;
+function prepGhostModel(o) {
+  o.traverse(m => { if (m.isMesh && m.material) { m.castShadow = true; m.material.metalness = 0; m.material.roughness = .95; m.material.emissive = new THREE.Color(0x0a0806); } });
+  const b = new THREE.Box3().setFromObject(o); const h = b.max.y - b.min.y; const s = 2.65 / h;
+  o.scale.setScalar(s); o.position.y = -b.min.y * s;
+  return o;
+}
+function addGhostEyes(g) { for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })); eye.position.set(sx * .15, 2.3, .3); g.add(eye); } }
+new GLTFLoader().load('ghost.glb', g => {
+  ghostModel = g.scene;
+  [...ghost.children].forEach(c => { if (!c.isLight) ghost.remove(c); });
+  ghost.traverse(o => { if (o.isLight) o.position.set(0, 2.35, .7); });
+  ghost.add(prepGhostModel(ghostModel)); addGhostEyes(ghost);
+  [...mGhost.children].forEach(c => { if (!c.isLight) mGhost.remove(c); });
+  mGhost.add(prepGhostModel(ghostModel.clone())); addGhostEyes(mGhost);
+}, undefined, e => console.log('ghost.glb failed, procedural fallback', e));
 const mirrorVert = 'varying vec4 vP; varying vec2 vU; uniform mat4 tm; void main(){ vU=uv; vP=tm*vec4(position,1.0); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ';
 const mirrorFrag = 'uniform sampler2D map; uniform sampler2D fog; varying vec4 vP; varying vec2 vU; void main(){ vec3 r=texture2DProj(map,vP).rgb*vec3(.78,.86,.82); vec4 f=texture2D(fog,vU); float edge=smoothstep(0.0,.04,vU.x)*smoothstep(0.0,.04,vU.y)*smoothstep(0.0,.04,1.0-vU.x)*smoothstep(0.0,.04,1.0-vU.y); vec3 c=mix(r,f.rgb*.55,f.a); gl_FragColor=vec4(c*(.6+.4*edge),1.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }';
 function makeMirror(x, y, z, rot, w = 1.4, h = 2) {
@@ -403,6 +422,55 @@ function jumperTick(dt) {
   if (S.shake > 0) { S.shake -= dt; camera.rotation.x += (Math.random() - .5) * .08 * S.shake; camera.rotation.y += (Math.random() - .5) * .08 * S.shake; }
 }
 
+// ---------- graveyard rise scene (\u0623\u0628\u0648 \u0639\u0645\u0627\u0645\u0629 \u0637\u0627\u0644\u0639 \u0645\u0646 \u0627\u0644\u0642\u0628\u0631) ----------
+const RISE = { st: 0, t: 0, spot: new THREE.Vector3(CEM.x - 3, 0, CEM.z + 3.5) };
+let riseG = null, risePts = null, crackM = null, moundM = null;
+{
+  const [cc, cx2] = cv(256, 256); cx2.clearRect(0, 0, 256, 256);
+  cx2.strokeStyle = 'rgba(8,5,3,.95)'; cx2.lineWidth = 5; cx2.lineCap = 'round';
+  for (let i = 0; i < 9; i++) { const a0 = i / 9 * 6.28 + rr(-.2, .2); cx2.beginPath(); cx2.moveTo(128 + Math.cos(a0) * 10, 128 + Math.sin(a0) * 10); let rad = 10; for (let k = 0; k < 6; k++) { rad += rr(8, 20); const wob = rr(-.35, .35); cx2.lineTo(128 + Math.cos(a0 + wob) * rad, 128 + Math.sin(a0 + wob) * rad); } cx2.stroke(); }
+  const grd = cx2.createRadialGradient(128, 128, 4, 128, 128, 40); grd.addColorStop(0, 'rgba(5,3,2,.98)'); grd.addColorStop(1, 'rgba(5,3,2,0)'); cx2.fillStyle = grd; cx2.beginPath(); cx2.arc(128, 128, 44, 0, 7); cx2.fill();
+  crackM = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: tex(cc), transparent: true, depthWrite: false }));
+  crackM.rotation.x = -Math.PI / 2; crackM.position.set(RISE.spot.x, .045, RISE.spot.z); crackM.visible = false; scene.add(crackM);
+  moundM = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 8, 0, 6.3, 0, 1.2), new THREE.MeshStandardMaterial({ map: dirtTex(), roughness: 1 }));
+  moundM.scale.y = 0; moundM.position.set(RISE.spot.x, 0, RISE.spot.z); scene.add(moundM);
+  const N = 260; const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
+  for (let k = 0; k < N; k++) pos[k * 3 + 1] = -50;
+  const [pc, pxc] = cv(32, 32); const pg = pxc.createRadialGradient(16, 16, 1, 16, 16, 16); pg.addColorStop(0, 'rgba(255,255,255,1)'); pg.addColorStop(1, 'rgba(255,255,255,0)'); pxc.fillStyle = pg; pxc.fillRect(0, 0, 32, 32);
+  const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  risePts = new THREE.Points(pgeo, new THREE.PointsMaterial({ size: .22, map: tex(pc), color: 0x6b5136, transparent: true, opacity: .95, depthWrite: false }));
+  risePts.visible = false; risePts.frustumCulled = false; risePts.userData = { pos, vel, life, N, next: 0 }; scene.add(risePts);
+}
+function spawnDirt(n, pow) { const u = risePts.userData; for (let i = 0; i < n; i++) { const k = u.next = (u.next + 1) % u.N; const a = rnd() * 6.28, r = rnd() * 1.1;
+  u.pos[k * 3] = RISE.spot.x + Math.cos(a) * r; u.pos[k * 3 + 1] = rr(.1, .5); u.pos[k * 3 + 2] = RISE.spot.z + Math.sin(a) * r;
+  u.vel[k * 3] = Math.cos(a) * rr(.2, 1.6) * pow; u.vel[k * 3 + 1] = rr(2.5, 6.5) * pow; u.vel[k * 3 + 2] = Math.sin(a) * rr(.2, 1.6) * pow; u.life[k] = rr(.8, 1.6); } }
+function riseStart() { if (RISE.st) return; RISE.st = 1; RISE.t = 0; crackM.visible = true; crackM.scale.setScalar(.2);
+  riseG = ghostModel ? prepGhostModel(ghostModel.clone()) : mGhost.clone();
+  if (!ghostModel) { const ll = []; riseG.traverse(o => { if (o.isLight) ll.push(o); }); ll.forEach(o => { o.intensity = 3; }); }
+  addGhostEyes(riseG);
+  const el2 = new THREE.PointLight(0xff2010, 3, 9, 2); el2.position.set(0, 2.35, .7); riseG.add(el2);
+  riseG.position.set(RISE.spot.x, -2.7, RISE.spot.z); riseG.rotation.y = rr(0, 6.28); scene.add(riseG);
+  if (AC) { burst(2.2, .8, 160, 'lowpass'); tone(38, 2.4, 'sine', .5, 30); tone(90, 1.2, 'sawtooth', .2, 45); }
+  S.shake = 1.2; S.scare = .6;
+  say('\u0627\u0644\u0623\u0631\u0636 \u0628\u062a\u062a\u0634\u0642\u0642... \u0641\u064a \u062d\u0627\u062c\u0629 \u0637\u0627\u0644\u0639\u0629 \u0645\u0646 \u0627\u0644\u0642\u0628\u0631!', 5000); speak('\u0627\u0637\u0644\u0639 \u0627\u062c\u0631\u064a');
+}
+function riseTick(dt) { if (!RISE.st) return; RISE.t += dt; const t = RISE.t;
+  if (RISE.st === 1) {
+    crackM.scale.setScalar(Math.min(1, .2 + t * 1.2));
+    moundM.scale.y = Math.min(.55, t * .3); moundM.scale.x = moundM.scale.z = Math.min(1, .3 + t * .8);
+    if (t < 3.2) spawnDirt(9, t < .8 ? 1.5 : 1);
+    S.shake = Math.max(S.shake, t < 2.5 ? .8 : 0);
+    if (t > 1.2 && riseG) { const k = Math.min(1, (t - 1.2) / 4.2); const e = 1 - (1 - k) * (1 - k); riseG.position.y = -2.7 + e * 2.7; riseG.rotation.y += dt * .15 * (1 - k); }
+    if (t > 5.6) { RISE.st = 2; ghost.position.set(RISE.spot.x, 0, RISE.spot.z); gtimer = 0; if (riseG) { scene.remove(riseG); riseG = null; } scream(); S.danger = 1; }
+  }
+  const u = risePts.userData; let any = false;
+  for (let k = 0; k < u.N; k++) { if (u.life[k] <= 0) continue; any = true; u.life[k] -= dt; u.vel[k * 3 + 1] -= 9.8 * dt;
+    u.pos[k * 3] += u.vel[k * 3] * dt; u.pos[k * 3 + 1] += u.vel[k * 3 + 1] * dt; u.pos[k * 3 + 2] += u.vel[k * 3 + 2] * dt;
+    if (u.pos[k * 3 + 1] < .02) { u.pos[k * 3 + 1] = .02; u.vel[k * 3 + 1] *= -.25; u.vel[k * 3] *= .6; u.vel[k * 3 + 2] *= .6; }
+    if (u.life[k] <= 0) u.pos[k * 3 + 1] = -50; }
+  risePts.visible = any; if (any) risePts.geometry.attributes.position.needsUpdate = true;
+}
+
 // ---------- talismans ----------
 const talismans = [];
 const tPositions = talismanSpots.map(p => [p[0], p[1]]);
@@ -445,6 +513,7 @@ function updHud() { $('hTal').textContent = `التعاويذ: ${S.got} / 5`; }
 function resetGame() {
   S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.got = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
   talismans.forEach(t => { t.got = false; t.m.visible = true; });
+  RISE.st = 0; RISE.t = 0; if (riseG) { scene.remove(riseG); riseG = null; } crackM.visible = false; moundM.scale.set(1, 0, 1); risePts.userData.life.fill(0); risePts.visible = false;
   gateCol.x0 = HALF; gateMesh.position.y = 4; gateLight.color.set(0xff3322);
   const far = tPositions.reduce((a, p) => Math.hypot(p[0] - START.x, p[1] - START.z) > Math.hypot(a[0] - START.x, a[1] - START.z) ? p : a);
   ghost.position.set(streetC[3], 0, streetC[4]); ghostSpeed = 2.6; updHud();
@@ -533,7 +602,7 @@ let fpsAcc = 0, fpsN = 0; window.__fps = 0;
 const clock = new THREE.Clock(); let gtimer = 0;
 const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), tmp = new THREE.Vector3();
 
-function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); tone(660, .8, 'sine', .35); tone(990, 1.2, 'sine', .25); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx });
+function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); tone(660, .8, 'sine', .35); tone(990, 1.2, 'sine', .25); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx }); if (idx === 3) riseStart();
   if (S.got === 5) { S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88); say('الخمسة اتجمعوا! البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري'); }
   else say(STORY[idx] + `  (فاضل ${5 - S.got})`, 8000); }
 function update(dt) {
@@ -574,7 +643,7 @@ function update(dt) {
   $('flash').style.opacity = Math.max(0, S.scare -= dt * 2) * .6;
   if (S.danger > .6 && Math.random() < dt * 2) S.scare = .25;
   if (dist < 1.5) { burst(.8, .8, 3000, 'highpass'); tone(900, .9, 'sawtooth', .35, 120); $('flash').style.opacity = 1; endGame(false); return; }
-  spiritTick(dt); jumperTick(dt);
+  spiritTick(dt); jumperTick(dt); riseTick(dt);
   // whispers
   S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
   // talismans
@@ -593,7 +662,7 @@ function update(dt) {
 function frame() {
   const dt = Math.min(clock.getDelta(), .05);
   if (S.run) update(dt);
-  else { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
+  else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); mirrorTick(dt); }
   // lights
   flash.intensity = flashOn ? (110 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1)) : 0;
@@ -641,9 +710,21 @@ $('joRoom').addEventListener('click', async () => {
 const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
 $('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
 
-window.__game = { S, camera, ghost, talismans, begin, tPositions };
+window.__game = { S, camera, ghost, talismans, begin, tPositions, RISE, riseStart };
 if (params.has('auto')) { begin(); }
 if (params.has('jump')) J.next = .2;
+if (params.has('rise')) setTimeout(() => riseStart(), 600);
 if (params.has('clearfog')) mirrors.forEach(M => { M.fx.clearRect(0, 0, 128, 192); M.fogT.needsUpdate = true; });
 if (params.has('at')) { const [x, z, y] = params.get('at').split(',').map(Number); S.pos.set(x, 1.65, z); S.yaw = y || 0; ghost.position.set(x + 60, 0, z + 60); }
 if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.pos.x - Math.sin(a) * 3.2, 0, S.pos.z - Math.cos(a) * 3.2); jumper.rotation.y = a + Math.PI; jumper.visible = true; ghost.position.set(S.pos.x - Math.sin(a + .5) * 6.5, 0, S.pos.z - Math.cos(a + .5) * 6.5); ghost.rotation.y = a + Math.PI; }
+
+
+// ---------- in-app update check ----------
+const GAME_VERSION = 4;
+if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
+fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
+  if (v && v.v > GAME_VERSION && v.apk) {
+    const b = $('updBtn'); if (!b) return; b.style.display = 'inline-block';
+    b.onclick = () => { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser; if (P && P.open) P.open({ url: v.apk }); else window.open(v.apk, '_blank'); };
+  }
+}).catch(() => { });
