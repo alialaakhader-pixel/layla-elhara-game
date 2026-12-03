@@ -445,8 +445,9 @@ function spawnDirt(n, pow) { const u = risePts.userData; for (let i = 0; i < n; 
   u.pos[k * 3] = RISE.spot.x + Math.cos(a) * r; u.pos[k * 3 + 1] = rr(.1, .5); u.pos[k * 3 + 2] = RISE.spot.z + Math.sin(a) * r;
   u.vel[k * 3] = Math.cos(a) * rr(.2, 1.6) * pow; u.vel[k * 3 + 1] = rr(2.5, 6.5) * pow; u.vel[k * 3 + 2] = Math.sin(a) * rr(.2, 1.6) * pow; u.life[k] = rr(.8, 1.6); } }
 function riseStart() { if (RISE.st) return; RISE.st = 1; RISE.t = 0; crackM.visible = true; crackM.scale.setScalar(.2);
-  riseG = ghostModel ? prepGhostModel(ghostModel.clone()) : mGhost.clone();
-  if (!ghostModel) { const ll = []; riseG.traverse(o => { if (o.isLight) ll.push(o); }); ll.forEach(o => { o.intensity = 3; }); }
+  const _inner = ghostModel ? prepGhostModel(ghostModel.clone()) : mGhost.clone();
+  if (!ghostModel) { const ll = []; _inner.traverse(o => { if (o.isLight) ll.push(o); }); ll.forEach(o => { o.intensity = 3; }); }
+  riseG = new THREE.Group(); riseG.add(_inner);
   addGhostEyes(riseG);
   const el2 = new THREE.PointLight(0xff2010, 3, 9, 2); el2.position.set(0, 2.35, .7); riseG.add(el2);
   riseG.position.set(RISE.spot.x, -2.7, RISE.spot.z); riseG.rotation.y = rr(0, 6.28); scene.add(riseG);
