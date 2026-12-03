@@ -42,6 +42,19 @@ button.go:active{background:#a01c15}
 <small id="help">كمبيوتر: WASD للحركة، الماوس للنظر، Shift للجري، F للكشاف<br>موبايل: العصا الشمال للحركة، اسحب يمين للنظر، زرار "جري"<br>🎧 يفضل سماعات</small>
 </div>
 <div class="screen" id="over" style="display:none"><h1 id="oT">خلصت عليك</h1><p id="oP"></p><button class="go" id="again">حاول تاني</button></div>
-<script type="module" src="game.js"></script>
+<script type="module">
+// المحمّل: يحمّل game.js الأصلي كما هو (مع كشف renderer/scene للتطوير)، وبعده طبقة التطوير السينمائي.
+// ?fx=off يشغّل اللعبة الأصلية بالكامل بدون أي تطوير.
+const base = new URL('.', location.href);
+try {
+  let src = await (await fetch('game.js', { cache: 'no-cache' })).text();
+  const hook = 'window.__game = { S, camera, ghost, talismans, begin, tPositions };';
+  if (!src.includes(hook)) throw new Error('game.js hook not found');
+  src = src.replace(hook, 'window.__game = { S, camera, ghost, talismans, begin, tPositions, renderer, scene };')
+           .replace("'./three.module.min.js'", JSON.stringify(new URL('three.module.min.js', base).href));
+  await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+} catch (e) { console.warn('[loader] fallback to plain game.js', e); await import('./game.js'); }
+try { await import('./enhance.js'); } catch (e) { console.warn('[FX] enhance.js failed to load', e); }
+</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>
