@@ -416,7 +416,7 @@ function doorTick(dt) {
     d.a += (want - d.a) * Math.min(1, dt * (dist < 4.2 ? 3.4 : 1.4));
     d.piv.rotation.y = d.piv.userData.base + d.a;
     d.snd -= dt;
-    if (Math.abs(d.a - prev) > .003 && d.snd <= 0 && dist < 13 && AC) { d.snd = 1.4; burst(.55, .09, 620, 'bandpass'); tone(110 + rnd() * 50, .55, 'sawtooth', .05, 70); }
+    if (Math.abs(d.a - prev) > .003 && d.snd <= 0 && dist < 14 && AC) { d.snd = 1.6; sfxDoor(want > d.a); }
   }
 }
 function desk(x, z, rot = 0) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, .6), wood); t.position.set(x, .75, z); t.rotation.y = rot; scene.add(t); for (const [dx, dz] of [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .75, .05), metal); l.position.set(x + dx * Math.cos(rot) - dz * Math.sin(rot) * 0, .37, z + dz); scene.add(l); } colliders.push({ x0: x - .55, x1: x + .55, z0: z - .3, z1: z + .3 }); }
@@ -861,13 +861,13 @@ function hpHit(d, fromHide) { S.atkT = .9; scream();
   say(fromHide ? 'فتح الدولاب عليك! اتجرحت، اجري!' : 'مسكك واتجرحت! اجري...', 3500);
   ghostFlee(34);
 }
-function enterHide(sp) {
+function enterHide(sp) { if (typeof sfxCloth === 'function') sfxCloth();
   S.hidden = true; S.seenHide = S.danger > .45; S.hideSpot = sp;
   $('hideov').style.display = 'block';
   say(S.seenHide ? 'شافك وإنت داخل... الدولاب مش هيحميك كتير' : 'اتخبيت. اهدى ومتتحركش', 3000);
   if (AC) burst(.4, .5, 500, 'lowpass');
 }
-function exitHide() { if (!S.hidden) return; S.hidden = false; S.seenHide = false; $('hideov').style.display = 'none'; say('خرجت من الدولاب', 1500); }
+function exitHide() { if (!S.hidden) return; if (typeof sfxCloth === 'function') sfxCloth(); S.hidden = false; S.seenHide = false; $('hideov').style.display = 'none'; say('خرجت من الدولاب', 1500); }
 function startSleep(sp) {
   if (S.danger > .25) { say('مستحيل تنام وهي جنبك!', 2500); return; }
   S.sleeping = true; S.sleepT = 0; $('sleepov').style.opacity = 1;
@@ -917,7 +917,38 @@ function initAudio() {
 function tone(f, dur, type = 'sine', vol = .3, f2) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + dur); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + dur); }
 function burst(dur, vol, freq = 1200, type = 'lowpass') { if (!AC) return; const s = AC.createBufferSource(); s.buffer = window._noise; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = AC.createGain(); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur); s.connect(f).connect(g).connect(master); s.start(AC.currentTime, Math.random()); s.stop(AC.currentTime + dur); }
 const thump = v => { tone(60, .18, 'sine', .55 * v, 38); setTimeout(() => tone(52, .2, 'sine', .4 * v, 34), 140); };
-const step = () => burst(.09, .22, 500 + Math.random() * 300);
+// ---------- SFX: كل الأصوات مولّدة برمجيًا بـ WebAudio (مفيش ملفات صوت) ----------
+function env(g, t0, a, d, peak) { g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0008, t0 + a + d); }
+function sfxTone(f, dur, type, vol, f2, delay) { if (!AC) return; const t0 = AC.currentTime + (delay || 0); const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); env(g, t0, .006, dur, vol); o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + .08); }
+function sfxNoise(dur, vol, freq, type, q, delay) { if (!AC || !window._noise) return; const t0 = AC.currentTime + (delay || 0); const s2 = AC.createBufferSource(); s2.buffer = window._noise; s2.loop = true; const f = AC.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq || 900; f.Q.value = q || 1; const g = AC.createGain(); env(g, t0, .005, dur, vol); s2.connect(f).connect(g).connect(master); s2.start(t0); s2.stop(t0 + dur + .08); }
+function step(run) { if (!AC) return;
+  sfxTone(run ? 56 : 70, run ? .17 : .13, 'sine', run ? .34 : .21, run ? 38 : 50);
+  sfxNoise(run ? .12 : .09, run ? .17 : .1, run ? 430 : 760, 'bandpass', 1.1);
+  if (Math.random() < .45) sfxNoise(.05, run ? .07 : .04, 2500, 'highpass', .8, .012);
+}
+function sfxPickup() { sfxTone(880, .45, 'triangle', .16, 1320); sfxTone(1320, .85, 'sine', .1, 1760, .06); sfxNoise(.3, .07, 3200, 'highpass', .7, .02); }
+function sfxInteract() { sfxNoise(.06, .15, 1500, 'bandpass', 1.5); sfxTone(215, .1, 'square', .05, 155); }
+function sfxFlash(on) { sfxNoise(.035, .18, 2300, 'bandpass', 2); sfxTone(on ? 880 : 660, .05, 'square', .045, on ? 1250 : 480); }
+function sfxUI() { sfxTone(520, .08, 'triangle', .07, 700); }
+function sfxCloth() { sfxNoise(.3, .11, 1150, 'bandpass', .7); sfxNoise(.22, .06, 620, 'lowpass', .6, .05); }
+function sfxDoor(opening) { sfxTone(opening ? 92 : 128, .6, 'sawtooth', .045, opening ? 168 : 78); sfxNoise(.55, .065, 880, 'bandpass', 2.4); sfxTone(78, .13, 'sine', .16, 52, .5); }
+// ---------- غبار في نور الكشاف ----------
+const dustN = 420, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(dustN * 3), dustVel = new Float32Array(dustN * 3);
+for (let i = 0; i < dustN; i++) { dustPos[i*3] = rr(-8, 8); dustPos[i*3+1] = rr(-1.8, 6); dustPos[i*3+2] = rr(-8, 8); dustVel[i*3] = rr(-.09, .09); dustVel[i*3+1] = rr(-.05, .035); dustVel[i*3+2] = rr(-.09, .09); }
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({ color: 0xffeed0, size: .038, transparent: true, opacity: .4, depthWrite: false, blending: THREE.AdditiveBlending });
+const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; scene.add(dust);
+function dustTick(dt) {
+  const a = dustGeo.attributes.position.array;
+  for (let i = 0; i < dustN; i++) { const k = i * 3;
+    a[k] += dustVel[k] * dt; a[k+1] += dustVel[k+1] * dt; a[k+2] += dustVel[k+2] * dt;
+    if (a[k] > 9) a[k] = -9; else if (a[k] < -9) a[k] = 9;
+    if (a[k+1] < -1.8) a[k+1] = 6; else if (a[k+1] > 6) a[k+1] = -1.8;
+    if (a[k+2] > 9) a[k+2] = -9; else if (a[k+2] < -9) a[k+2] = 9; }
+  dustGeo.attributes.position.needsUpdate = true;
+  dust.position.set(camera.position.x, 0, camera.position.z);
+  dustMat.opacity = (flashOn && S.bat > 0) ? .42 : .1;
+}
 function speak(t) { if (!voiceOK) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ar-EG'; u.pitch = .2; u.rate = .7; u.volume = .55; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } }
 
 const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... والبواب قفل الباب من بره». لقيت أول حتة من حجاب ستك.','في الخرابة لقيت دفتر ستك: «ابني راح يدور على اللي ولّع المدرسة... ماجاش».','في أوضة ستك لقيت حتة الحجاب وصورتها مقلوبة... حد دخل هنا قبلك.','عند الضريح اتكتب اسمك على الشاهد! الحجاب قالك: «هي اللي بتتبعك من يومها».','آخر حتة. الحجاب اتكمل. البوابة الشرقية لازم تتفتح دلوقتي!'];
@@ -1017,7 +1048,7 @@ function endGame(win, fromNet) {
 }
 
 // ---------- input ----------
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') { flashOn = !flashOn; if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } } if (e.code === 'KeyE') actTrigger(); if ((e.code === 'KeyP' || e.code === 'Escape') && S.run && !S.over) doPause(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') { flashOn = !flashOn; if (typeof sfxFlash === 'function') sfxFlash(flashOn); if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } } if (e.code === 'KeyE') actTrigger(); if ((e.code === 'KeyP' || e.code === 'Escape') && S.run && !S.over) doPause(); });
 addEventListener('keyup', e => keys[e.code] = false);
 document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && S.run) { S.yaw -= e.movementX * .0022; S.pitch = Math.max(-1.4, Math.min(1.4, S.pitch - e.movementY * .0022)); } });
 canvas.addEventListener('click', () => { if (S.run && !isTouch && !document.pointerLockElement) canvas.requestPointerLock?.(); });
@@ -1047,7 +1078,7 @@ addEventListener('touchend', e => {
 });
 $('run').addEventListener('touchstart', () => sprintBtn = true); $('run').addEventListener('touchend', () => sprintBtn = false);
 
-function begin() {
+function begin() { try { if (isTouch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
   initAudio(); startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
   $('hud').style.display = 'flex'; $('stam').style.display = 'block'; $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
   if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
@@ -1073,13 +1104,14 @@ let curQual = 'high';
 function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
 { let sv = null; try { sv = localStorage.getItem('hara-q'); } catch (e) { } const d = params.get('q') || sv || (isTouch ? 'medium' : 'high'); $('qual').value = QUAL[d] ? d : 'high'; applyQuality($('qual').value); }
 $('qual').addEventListener('change', e => applyQuality(e.target.value));
+document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('button') && typeof sfxUI === 'function') sfxUI(); }, true);
 let fpsAcc = 0, fpsN = 0; window.__fps = 0;
 
 // ---------- loop ----------
 const clock = new THREE.Clock(); let gtimer = 0;
 const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), tmp = new THREE.Vector3();
 
-function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); tone(660, .8, 'sine', .35); tone(990, 1.2, 'sine', .25); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx }); if (idx === 3) riseStart();
+function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); sfxPickup(); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx }); if (idx === 3) riseStart();
   const LV = LEVELS[S.level || 0];
   if (S.got >= LV.need) {
     if ((S.level || 0) < LEVELS.length - 1) { say('خلصت ' + LV.n + '! استعد...', 3000); S.nextT = 2.4; }
@@ -1105,7 +1137,7 @@ function update(dt) {
   S.vel.x += (tx - S.vel.x) * Math.min(1, dt * 10); S.vel.z += (tz - S.vel.z) * Math.min(1, dt * 10);
   S.pos.x += S.vel.x * dt; S.pos.z += S.vel.z * dt; collide(S.pos, .45);
   const speed = Math.hypot(S.vel.x, S.vel.z);
-  S.bob += speed * dt * (wantRun ? 2.35 : 2.0); S.stepT -= dt * speed; if (S.stepT <= 0 && speed > 1) { step(); S.stepT = wantRun ? 1.45 : 1.9; }
+  S.bob += speed * dt * (wantRun ? 2.35 : 2.0); S.stepT -= dt * speed; if (S.stepT <= 0 && speed > 1) { step(wantRun); S.stepT = wantRun ? 1.45 : 1.9; }
   // sprint feel: FOV kick + stronger bob + roll
   S.fovK = (S.fovK || 0) + ((wantRun && speed > 2 ? 1 : 0) - (S.fovK || 0)) * Math.min(1, dt * 4.5);
   const bobK = Math.min(1, speed / 3), bobA = .045 + S.fovK * .04;
@@ -1223,7 +1255,7 @@ function update(dt) {
   if (S.danger > .6 && Math.random() < dt * 2) S.scare = .25;
   if (dist < 1.5 && !S.hidden && S.inv <= 0) { hpHit(34); if (S.over) return; }
   if (S.hidden && S.seenHide && dist < 2.2 && S.inv <= 0) { exitHide(); hpHit(25, true); if (S.over) return; }
-  spiritTick(dt); jumperTick(dt); riseTick(dt); doorTick(dt); swayTick(dt);
+  spiritTick(dt); jumperTick(dt); riseTick(dt); doorTick(dt); swayTick(dt); dustTick(dt);
   if (S.nextT > 0) { S.nextT -= dt; if (S.nextT <= 0) { startLevel((S.level || 0) + 1); return; } }
   // whispers
   S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70) * (1 - S.danger * .75); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
@@ -1242,7 +1274,7 @@ function update(dt) {
 }
 function doPause() { if (!S.run || S.over) return; S.run = false; S.hold = true; $('pauseov').style.display = 'flex'; try { document.exitPointerLock(); } catch (e) { } }
 function doResume() { $('pauseov').style.display = 'none'; S.hold = false; S.run = true; clock.getDelta(); }
-if ($('flashBtn')) $('flashBtn').addEventListener('click', () => { flashOn = !flashOn; if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } });
+if ($('flashBtn')) $('flashBtn').addEventListener('click', () => { flashOn = !flashOn; if (typeof sfxFlash === 'function') sfxFlash(flashOn); if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } });
 if ($('pauseBtn')) { $('pauseBtn').addEventListener('click', () => { if (S.run && !S.over) doPause(); }); $('pResume').addEventListener('click', doResume); $('pRestart').addEventListener('click', () => location.reload()); }
 
 function frame() {
@@ -1308,7 +1340,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 16;
+const GAME_VERSION = 17;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
