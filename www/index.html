@@ -39,7 +39,7 @@ button.go:active{background:#a01c15}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.28)}
 #run{position:fixed;right:24px;bottom:34px;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;display:none;align-items:center;justify-content:center;font-size:16px}
 @media (max-height:440px){#joy{width:104px;height:104px;left:14px;bottom:14px}#joy i{left:32px;top:32px;width:40px;height:40px}#run{width:70px;height:70px;right:14px;bottom:16px;font-size:14px}#act{bottom:96px;right:14px;height:44px;min-width:70px;font-size:15px}#mini{width:118px;height:118px;top:64px}#hud .box{font-size:13px;padding:4px 9px}#msg{font-size:16px;bottom:16%}#stam{bottom:118px;width:100px}#hpw,#batw{width:110px}#pauseBtn,#flashBtn{font-size:14px;padding:4px 10px}}
-#rot{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:10px;background:#1a1210f2;border:1px solid #8a6a3a;color:#e8d9b0;font-size:15px;padding:8px 14px;border-radius:10px;box-shadow:0 4px 20px #000;max-width:94vw;text-align:center}
+#rot{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:10px;background:#1a1210f2;border:1px solid #8a6a3a;color:#e8d9b0;font-size:15px;padding:8px 14px;border-radius:10px;box-shadow:0 4px 20px #000;max-width:94vw;text-align:center;white-space:nowrap}
 #rot button{background:#7d1510;border:1px solid #c0392b;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-family:inherit;white-space:nowrap}
 </style>
 </head>
@@ -67,7 +67,7 @@ button.go:active{background:#a01c15}
 #post::after{content:"";position:absolute;inset:0;opacity:.05;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.5) 0 1px,transparent 1px 3px);animation:gr .18s steps(2) infinite}
 @keyframes gr{0%{transform:translateY(0)}50%{transform:translateY(1px)}100%{transform:translateY(0)}}
 </style>
-<div id="rot"><span>📱 لف الموبايل <b>بالعرض</b> عشان تشوف أكتر</span><button id="rotX">كمّل كده ✕</button></div>
+<div id="rot"><span style="white-space:nowrap">📱 لف الموبايل <b>بالعرض</b></span><button id="rotX">كمّل ✕</button></div>
 <div class="screen" id="over" style="display:none"><h1 id="oT">خلصت عليك</h1><p id="oP"></p><button class="go" id="again">حاول تاني</button></div>
 <script>
 (function(){
