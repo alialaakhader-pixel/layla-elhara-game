@@ -1078,7 +1078,9 @@ addEventListener('touchend', e => {
 });
 $('run').addEventListener('touchstart', () => sprintBtn = true); $('run').addEventListener('touchend', () => sprintBtn = false);
 
-function begin() { try { if (isTouch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
+function fsGo() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) return el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } return Promise.resolve(); }
+window.__fsGo = fsGo;
+function begin() { window.__playStarted = true; try { if (window.__updRot) window.__updRot(); } catch (e) { } try { if (isTouch) fsGo(); } catch (e) { } try { if (isTouch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
   initAudio(); startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
   $('hud').style.display = 'flex'; $('stam').style.display = 'block'; $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
   if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
@@ -1340,7 +1342,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 17;
+const GAME_VERSION = 18;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {

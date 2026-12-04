@@ -39,17 +39,15 @@ button.go:active{background:#a01c15}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.28)}
 #run{position:fixed;right:24px;bottom:34px;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;display:none;align-items:center;justify-content:center;font-size:16px}
 @media (max-height:440px){#joy{width:104px;height:104px;left:14px;bottom:14px}#joy i{left:32px;top:32px;width:40px;height:40px}#run{width:70px;height:70px;right:14px;bottom:16px;font-size:14px}#act{bottom:96px;right:14px;height:44px;min-width:70px;font-size:15px}#mini{width:118px;height:118px;top:64px}#hud .box{font-size:13px;padding:4px 9px}#msg{font-size:16px;bottom:16%}#stam{bottom:118px;width:100px}#hpw,#batw{width:110px}#pauseBtn,#flashBtn{font-size:14px;padding:4px 10px}}
-#rot{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000000f5;color:#e8d9b0;font-size:19px;text-align:center;padding:26px;line-height:1.7}
-#rot .ico{font-size:54px;animation:rotA 2.2s ease-in-out infinite}
-@keyframes rotA{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
-body.touch.portrait #rot{display:flex}
+#rot{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:10px;background:#1a1210f2;border:1px solid #8a6a3a;color:#e8d9b0;font-size:15px;padding:8px 14px;border-radius:10px;box-shadow:0 4px 20px #000;max-width:94vw;text-align:center}
+#rot button{background:#7d1510;border:1px solid #c0392b;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-family:inherit;white-space:nowrap}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div><div id="vigr"></div><canvas id="grain" width="256" height="256"></canvas><div id="flash"></div>
 <div id="hud"><div class="box" id="hTal"></div><div class="box"><span id="arrow">⬆</span> <span id="hDist"></span></div></div>
 <div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;top:74px;left:8px;border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div><div id="hpw"><i id="hpb"></i></div><div id="batw" style="position:fixed;top:53px;left:14px;width:150px;height:7px;background:rgba(255,255,255,.13);border-radius:4px;z-index:5;box-shadow:0 0 6px #000"><div id="batb" style="width:100%;height:100%;background:#4c5;border-radius:3px"></div></div>
-<div id="joy"><i></i></div><div id="run">جري</div><div id="act"></div><div id="hideov"></div><div id="sleepov"></div><button id="pauseBtn">⏸</button><button id="flashBtn" style="position:fixed;top:64px;right:52px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer;font-family:inherit">🔦</button><div id="pauseov"><div class="panel"><h2>وقفة</h2><button id="pResume">استكمال</button><button id="pRestart">من الأول</button></div></div>
+<div id="joy"><i></i></div><div id="run">جري</div><div id="act"></div><div id="hideov"></div><div id="sleepov"></div><button id="pauseBtn">⏸</button><button id="fsBtn" style="position:fixed;top:64px;right:98px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 10px;font-size:15px;cursor:pointer;font-family:inherit">⛶</button><button id="flashBtn" style="position:fixed;top:64px;right:52px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer;font-family:inherit">🔦</button><div id="pauseov"><div class="panel"><h2>وقفة</h2><button id="pResume">استكمال</button><button id="pRestart">من الأول</button></div></div>
 <div class="screen" id="title">
 <h1>ليلة الحارة</h1>
 <p>الحارة القديمة اتقفلت عليك بعد نص الليل. الكهربا بتفصل وتيجي، والضباب نازل، والحاجة اللي ساكنة هنا صاحية.</p>
@@ -69,13 +67,35 @@ body.touch.portrait #rot{display:flex}
 #post::after{content:"";position:absolute;inset:0;opacity:.05;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.5) 0 1px,transparent 1px 3px);animation:gr .18s steps(2) infinite}
 @keyframes gr{0%{transform:translateY(0)}50%{transform:translateY(1px)}100%{transform:translateY(0)}}
 </style>
-<div id="rot"><div class="ico">📱</div><div>لف الموبايل <b>بالعرض</b> عشان تلعب<br><small style="color:#8a8372">العرض بيخلي الشاشة أوسع وبيبان أكتر</small></div></div>
+<div id="rot"><span>📱 لف الموبايل <b>بالعرض</b> عشان تشوف أكتر</span><button id="rotX">كمّل كده ✕</button></div>
 <div class="screen" id="over" style="display:none"><h1 id="oT">خلصت عليك</h1><p id="oP"></p><button class="go" id="again">حاول تاني</button></div>
 <script>
-if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
-function _orient(){ document.body.classList.toggle('portrait', innerHeight > innerWidth); }
-addEventListener('resize', _orient); addEventListener('orientationchange', () => setTimeout(_orient, 120)); _orient();
+(function(){
+  if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
+  var el = document.getElementById('rot'); if (!el) return;
+  var dismissed = false;
+  function isLandscape(){
+    if (innerWidth > innerHeight + 2) return true;
+    try { var t = (screen.orientation && screen.orientation.type) || ''; if (t.indexOf('landscape') === 0) return true; } catch(e){}
+    return false;
+  }
+  function upd(){
+    var touch = document.body.classList.contains('touch');
+    var land = isLandscape();
+    var show = touch && !land && !dismissed && !window.__playStarted;
+    document.body.classList.toggle('portrait', !land);
+    el.style.display = show ? 'flex' : 'none';
+  }
+  var x = document.getElementById('rotX');
+  if (x) x.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissed = true; upd(); });
+  ['resize','orientationchange','visibilitychange','pageshow','fullscreenchange'].forEach(function(ev){ addEventListener(ev, function(){ setTimeout(upd, 60); }); });
+  try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function(){ setTimeout(upd, 60); }); } catch(e){}
+  var n = 0, iv = setInterval(function(){ upd(); if (++n > 24) clearInterval(iv); }, 500);
+  upd();
+  window.__updRot = upd;
+})();
 </script>
+<script>document.getElementById("fsBtn").addEventListener("click",function(){ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else if(window.__fsGo){ window.__fsGo(); } });</script>
 <script type="module" src="game.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>
