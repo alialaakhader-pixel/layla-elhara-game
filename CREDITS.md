@@ -5,6 +5,7 @@
 - أصول المقبرة (KayKit Halloween Bits) وأثاث البيوت (KayKit Furniture Bits) — Kay Lousberg — رخصة CC0
   https://kaylousberg.com
 - نموذج العفريت (ghost.glb) — من المستخدم
+- حزمة أنفاق المترو "Modular Subway Tunnels Meshes" (285 ميش FBX: أنفاق وأبواب وقضبان وقطار ولوحات كهرباء ومواسير) — استُخدمت في مستوى النفق. **مصدرها مش معروف ومفيش ملف ترخيص جواها**؛ صاحب اللعبة قال إنها مجانية ومسموح بيها، فمسجّلة هنا باسم "مقدّمة من صاحب اللعبة" — ولازم ترخيصها يتأكد قبل النشر على Google Play (زي ghost.glb). الألوان كلها اتعملت من جديد في اللعبة (الحزمة مفيهاش textures).
 - Three.js — MIT
 - غرفة "Low Poly Abandoned Brick Room" — jimbogies — CC-BY-4.0 (Sketchfab)
 - كشك "mobile street coffee kiosk" — KidBi-Gaming — CC-BY-4.0 (Sketchfab)

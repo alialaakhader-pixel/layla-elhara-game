@@ -116,7 +116,11 @@ button.go[disabled]{opacity:.55}
   window.addEventListener('error', function(e){
     if (e && (e.message || e.filename)) window.__bootErr((e.message || 'خطأ') + ' — ' + (e.filename || '') + ':' + (e.lineno || ''));
   }, true);
-  window.addEventListener('unhandledrejection', function(e){ var r = e && e.reason; window.__bootErr('promise: ' + ((r && r.message) || r || 'unknown')); });
+  window.addEventListener('unhandledrejection', function(e){
+    var r = e && e.reason; var msg = (r && r.message) || String(r || 'unknown');
+    if (/pointer ?lock|user gesture|NotAllowedError/i.test(msg)) return; // قفل الماوس اترفض — مش خطأ يوقف اللعبة
+    window.__bootErr('promise: ' + msg);
+  });
   try {
     var cv = document.createElement('canvas');
     var gl = cv.getContext('webgl2') || cv.getContext('webgl') || cv.getContext('experimental-webgl');
@@ -143,6 +147,6 @@ button.go[disabled]{opacity:.55}
 })();
 </script>
 <script>document.getElementById("fsBtn").addEventListener("click",function(){ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else if(window.__fsGo){ window.__fsGo(); } });</script>
-<script type="module" src="game.js?v=19" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
+<script type="module" src="game.js?v=20" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>

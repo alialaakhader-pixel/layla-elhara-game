@@ -1,1 +1,5 @@
-{"v": 19, "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v19/layla-elhara.apk", "notes": "إصلاح زرار ابدأ: زرار بيحمّل لحد ما اللعبة تجهز، ورسالة خطأ واضحة على الشاشة لو حصلت مشكلة، وكسر الكاش"}
+{
+"v": 20,
+"apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v20/layla-elhara.apk",
+"notes": "مستوى جديد (4): نفق مترو مهجور — قضبان وقطار واقف ومواسير ولمبات بايظة، والتعويذة الأخيرة جواه. + إصلاح: رسالة الخطأ ما بقتش توقف اللعبة لو المتصفح رفض قفل الماوس."
+}
