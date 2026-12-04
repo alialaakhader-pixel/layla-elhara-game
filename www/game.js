@@ -1342,7 +1342,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 18;
+const GAME_VERSION = 19;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {

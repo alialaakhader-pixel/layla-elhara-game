@@ -41,6 +41,10 @@ button.go:active{background:#a01c15}
 @media (max-height:440px){#joy{width:104px;height:104px;left:14px;bottom:14px}#joy i{left:32px;top:32px;width:40px;height:40px}#run{width:70px;height:70px;right:14px;bottom:16px;font-size:14px}#act{bottom:96px;right:14px;height:44px;min-width:70px;font-size:15px}#mini{width:118px;height:118px;top:64px}#hud .box{font-size:13px;padding:4px 9px}#msg{font-size:16px;bottom:16%}#stam{bottom:118px;width:100px}#hpw,#batw{width:110px}#pauseBtn,#flashBtn{font-size:14px;padding:4px 10px}}
 #rot{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:10px;background:#1a1210f2;border:1px solid #8a6a3a;color:#e8d9b0;font-size:15px;padding:8px 14px;border-radius:10px;box-shadow:0 4px 20px #000;max-width:94vw;text-align:center;white-space:nowrap}
 #rot button{background:#7d1510;border:1px solid #c0392b;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-family:inherit;white-space:nowrap}
+#errbox{position:fixed;left:8px;right:8px;bottom:8px;z-index:40;background:#2a0b0b;border:1px solid #c0392b;border-radius:12px;color:#f3d9d9;padding:12px 14px;font-size:14px;line-height:1.6;text-align:center;box-shadow:0 6px 24px #000;direction:rtl}
+#errbox small{color:#e0b0b0;word-break:break-word;font-size:12px;display:block;margin:6px 0}
+#errbox button{margin-top:8px;background:#7d1510;border:1px solid #c0392b;color:#fff;border-radius:8px;padding:8px 16px;font-size:15px;font-family:inherit}
+button.go[disabled]{opacity:.55}
 </style>
 </head>
 <body>
@@ -52,7 +56,7 @@ button.go:active{background:#a01c15}
 <h1>ليلة الحارة</h1>
 <p>الحارة القديمة اتقفلت عليك بعد نص الليل. الكهربا بتفصل وتيجي، والضباب نازل، والحاجة اللي ساكنة هنا صاحية.</p>
 <p>إنت يوسف. رجعت الحارة عشان تدور على ستك أم السيد اللي اختفت. سابتلك حجاب متقطع ٥ حتت، مدفونين في: <b>المدرسة المهجورة، الخرابة، بيت ستك، المقابر</b>، وحتة في الشارع.</p><p>هات <b>٥ تعاويذ</b> منورة في الحارة، وبعدين اجري على <b>البوابة الشرقية</b> وانفد بجلدك.<br>لو سمعت دقات قلبك بتعلى... يبقى هي قريبة. ماتبصلهاش كتير.</p>
-<button class="go" id="start">ابدأ</button><div style="margin-top:10px"><button class="go" id="updBtn" style="display:none;background:#145a32;border-color:#2ecc71;font-size:16px;padding:8px 18px;margin:0">🔄 تحديث متوفر — نزّل النسخة الجديدة</button></div>
+<button class="go" id="start" disabled>بيحمّل اللعبة...</button><div style="margin-top:10px"><button class="go" id="updBtn" style="display:none;background:#145a32;border-color:#2ecc71;font-size:16px;padding:8px 18px;margin:0">🔄 تحديث متوفر — نزّل النسخة الجديدة</button></div>
 <div style="margin-top:12px"><a href="/village/" style="display:inline-block;text-decoration:none;font-size:15px;padding:8px 18px;border-radius:8px;border:1px solid #8a6a3a;background:#241a10;color:#e8b879;font-weight:700">🏘️ القرية المهجورة — مشهد من تصميم صاحب اللعبة (تجريبي)</a></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center"><button class="go" id="mkRoom" style="font-size:16px;padding:8px 18px;margin:0">أونلاين: اعمل غرفة</button><input id="roomCode" placeholder="كود الغرفة" inputmode="numeric" style="width:110px;padding:9px;font-size:16px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;text-align:center;user-select:text;-webkit-user-select:text"><button class="go" id="joRoom" style="font-size:16px;padding:8px 18px;margin:0">ادخل غرفة</button></div><div style="margin-top:10px;font-size:14px;color:#aaa">الجودة: <select id="qual" style="background:#111;color:#fff;padding:4px;border-radius:6px"><option value="low">LOW (موبايل ضعيف)</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA (كمبيوتر)</option></select></div><small id="netStat" style="color:#c9b27a"></small><small id="verLbl" style="color:#666"></small><small style="color:#555;margin-top:6px">عربية "Dedra" — Δ (sakis259106) CC-BY-4.0 عبر Sketchfab<br>أصول المقبرة والأثاث: KayKit — Kay Lousberg (CC0)<br>تماثيل ومشاعل وجرار مصرية: Polygonal Mind — Tomb Chaser 1 (CC0)<br>غرفة مهجورة: jimbogies · كشك قهوة: KidBi-Gaming · زبالة: ARFEAP · بيت قديم: abdlilah ben — CC-BY-4.0 عبر Sketchfab</small>
 <small id="help">كمبيوتر: WASD للحركة، الماوس للنظر، Shift للجري، F للكشاف، E للاختباء/النوم<br>موبايل: العصا الشمال للحركة، اسحب يمين للنظر، زرار "جري"<br>🎧 يفضل سماعات</small>
 </div>
@@ -95,7 +99,50 @@ button.go:active{background:#a01c15}
   window.__updRot = upd;
 })();
 </script>
+<script>
+(function(){
+  var shown = false;
+  window.__bootErr = function(msg){
+    if (shown) return; shown = true;
+    try {
+      var d = document.createElement('div'); d.id = 'errbox';
+      var b = document.createElement('b'); b.textContent = 'اللعبة ما اشتغلتش على المتصفح ده';
+      var sm = document.createElement('small'); sm.textContent = String(msg || '').slice(0, 240);
+      var bt = document.createElement('button'); bt.textContent = 'أعد التحميل';
+      bt.onclick = function(){ location.reload(); };
+      d.appendChild(b); d.appendChild(sm); d.appendChild(bt); document.body.appendChild(d);
+    } catch (e) { }
+  };
+  window.addEventListener('error', function(e){
+    if (e && (e.message || e.filename)) window.__bootErr((e.message || 'خطأ') + ' — ' + (e.filename || '') + ':' + (e.lineno || ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function(e){ var r = e && e.reason; window.__bootErr('promise: ' + ((r && r.message) || r || 'unknown')); });
+  try {
+    var cv = document.createElement('canvas');
+    var gl = cv.getContext('webgl2') || cv.getContext('webgl') || cv.getContext('experimental-webgl');
+    if (!gl) window.__bootErr('المتصفح مش بيدعم WebGL — جرّب كروم، أو اقفل التطبيقات التانية وافتح اللينك تاني.');
+  } catch (e) { window.__bootErr('WebGL: ' + (e && e.message)); }
+  var t0 = Date.now();
+  var iv = setInterval(function(){
+    var btn = document.getElementById('start');
+    if (window.__game) {
+      clearInterval(iv);
+      if (btn) { btn.disabled = false; if (btn.textContent.indexOf('بيحمّل') === 0) btn.textContent = 'ابدأ'; }
+      return;
+    }
+    if (Date.now() - t0 > 12000) {
+      clearInterval(iv);
+      if (btn) { btn.disabled = false; btn.textContent = 'ابدأ'; }
+      window.__bootErr('اللعبة ما وصلتش للجاهزية بعد 12 ثانية (ممكن الشبكة بطيئة أو الذاكرة قليلة). دوس "أعد التحميل".');
+    }
+  }, 400);
+  if (!window.__playStarted) document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest && e.target.closest('#start');
+    if (b && !window.__game) { e.preventDefault(); e.stopPropagation(); window.__bootErr('زرار البداية اتداس واللعبة لسه ما اشتغلتش — جرّب "أعد التحميل".'); }
+  }, true);
+})();
+</script>
 <script>document.getElementById("fsBtn").addEventListener("click",function(){ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else if(window.__fsGo){ window.__fsGo(); } });</script>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=19" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>
