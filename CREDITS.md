@@ -13,3 +13,7 @@
 - بيت "Old Moroccan Neighborhood House" — abdlilah ben — CC-BY-4.0 (Sketchfab)
 - **ملاحظة ترخيص مفتوحة:** نموذج العفريت ghost.glb مصدره ورخصته غير مؤكدين (المستخدم قال إنه بيولّد موديلات على موقع AI). لازم يتأكد منه قبل النشر على Google Play، أو يُستبدل بموديل CC0/CC-BY موثّق.
 - الأصوات كلها مولّدة برمجيًا جوه اللعبة بـ WebAudio (خطوات، التقاط، أبواب، كشاف، واجهة، رياح، دقات قلب) — مفيش أي ملف صوت خارجي، فمفيش ترخيص صوت مطلوب.
+
+## أرضيات (خرائط لون مصغّرة 512px)
+- "Overgrown Puddled Cobblestone - PBR Seamless" by -Arthur- (https://sketchfab.com/.arthur), CC-BY-4.0 — https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f — مستخدمة كأرضية الحارة (tex/cobble.jpg، خريطة اللون فقط، مصغّرة ومعتّمة).
+- "Mud Grassland" by abhayexe (https://sketchfab.com/abhayexe), Sketchfab Standard license — https://sketchfab.com/3d-models/mud-grassland-9d49d4797ee24d9bb617aa4142dc4006 — مستخدمة كأرضية الطين (tex/mud.jpg). ترخيص Sketchfab Standard ممنوع إعادة توزيع الملف الخام؛ هنا مستخدمة كنسيج مدمج مصغّر داخل لعبة، ويفضّل مراجعتها قبل النشر على Play.

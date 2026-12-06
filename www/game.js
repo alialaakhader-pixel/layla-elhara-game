@@ -69,7 +69,7 @@ function facadeTex(col, floors) {
 }
 function woodTex() { const [c, x] = cv(128, 128); x.fillStyle = '#3d2a1b'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(0,0,0,${rr(.1, .4)})`; x.fillRect(i * 6.4, 0, 2, 128); } noise(x, 128, 128, 800, .15); return tex(c); }
 
-const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: .85, metalness: .05 });
+const asphalt = new THREE.MeshStandardMaterial({ map: photoTex('tex/cobble.jpg', 80, 80), roughness: .9, metalness: .02 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), asphalt);
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
@@ -390,7 +390,9 @@ function kkProps() {
 // ---------- enterable places ----------
 function plasterTex(col) { const [c, x] = cv(256, 256); x.fillStyle = col; x.fillRect(0, 0, 256, 256); noise(x, 256, 256, 5000, .18); for (let i = 0; i < 12; i++) { const g = x.createRadialGradient(0, 0, 2, 0, 0, rr(20, 60)); g.addColorStop(0, 'rgba(40,30,15,.45)'); g.addColorStop(1, 'rgba(40,30,15,0)'); x.save(); x.translate(Math.random() * 256, Math.random() * 256); x.fillStyle = g; x.fillRect(-70, -70, 140, 140); x.restore(); } return tex(c, 3, 1); }
 function floorTexF(a, b) { const [c, x] = cv(256, 256); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? a : b; x.fillRect(i * 32, j * 32, 32, 32); } noise(x, 256, 256, 4000, .25); x.strokeStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 8; i++) { x.strokeRect(i * 32, 0, 1, 256); x.strokeRect(0, i * 32, 256, 1); } return tex(c, 6, 6); }
-function dirtTex() { const [c, x] = cv(256, 256); x.fillStyle = '#2b2a1c'; x.fillRect(0, 0, 256, 256); noise(x, 256, 256, 9000, .3); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${30 + Math.random() * 30},${50 + Math.random() * 40},20,.5)`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 5); } return tex(c, 8, 8); }
+function photoTex(url, rx, ry) { const t = new THREE.TextureLoader().load(url); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t; }
+function dirtTex() { return photoTex('tex/mud.jpg', 5, 5); }
+function dirtTexOld() { const [c, x] = cv(256, 256); x.fillStyle = '#2b2a1c'; x.fillRect(0, 0, 256, 256); noise(x, 256, 256, 9000, .3); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${30 + Math.random() * 30},${50 + Math.random() * 40},20,.5)`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 5); } return tex(c, 8, 8); }
 const plasters = { school: new THREE.MeshStandardMaterial({ map: plasterTex('#8a8a6a'), roughness: 1 }), ruin: new THREE.MeshStandardMaterial({ map: plasterTex('#6b6458'), roughness: 1 }), house: new THREE.MeshStandardMaterial({ map: plasterTex('#a89572'), roughness: 1 }), stone: new THREE.MeshStandardMaterial({ map: plasterTex('#77746c'), roughness: 1 }) };
 function floorPlane(cx, cz, w, d, mat, y = .03) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(cx, y, cz); m.receiveShadow = true; scene.add(m); }
 // wall along a side with door gaps: side n(-z) s(+z) w(-x) e(+x); doors: [{p:offset along wall, w:width}]
@@ -1421,7 +1423,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 20;
+const GAME_VERSION = 21;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
