@@ -548,9 +548,11 @@ function renderMirror(M) {
 }
 const ray = new THREE.Raycaster(); let wiping = false, wipeX = .5, wipeY = .5; let wipeMirror = null;
 function wipeAt(M, ndcX, ndcY) { ray.setFromCamera({ x: ndcX, y: ndcY }, camera); const hit = ray.intersectObject(M.mesh)[0]; if (!hit || !hit.uv) return; const px = hit.uv.x * 128, py = (1 - hit.uv.y) * 192; M.fx.save(); M.fx.globalCompositeOperation = 'destination-out'; const g = M.fx.createRadialGradient(px, py, 2, px, py, 16); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); M.fx.fillStyle = g; M.fx.fillRect(px - 20, py - 20, 40, 40); M.fx.restore(); M.fogT.needsUpdate = true; if (AC && Math.random() < .3) burst(.12, .08, 3000, 'highpass'); }
+let mirF = 0;
 function mirrorTick(dt) {
   let best = null, bd = 14; for (const M of mirrors) { const d = Math.hypot(M.mesh.position.x - S.pos.x, M.mesh.position.z - S.pos.z); const side = (S.pos.x - M.mesh.position.x) * M.n.x + (S.pos.z - M.mesh.position.z) * M.n.z; if (d < bd && side > 0) { bd = d; best = M; } }
-  if (best) { renderMirror(best); best.t++; if (best.t % 6 === 0) { best.fx.fillStyle = 'rgba(205,215,220,0.012)'; best.fx.fillRect(0, 0, 128, 192); best.fogT.needsUpdate = true; } }
+  mirF++; if (best && (Q.mir || 1) && mirF % (Q.mir || 1) === 0) renderMirror(best);
+  if (best) { best.t++; if (best.t % 6 === 0) { best.fx.fillStyle = 'rgba(205,215,220,0.012)'; best.fx.fillRect(0, 0, 128, 192); best.fogT.needsUpdate = true; } }
   wipeMirror = null; if (best && bd < 3.6) { camera.getWorldDirection(_v); _l.set(best.mesh.position.x - S.pos.x, 0, best.mesh.position.z - S.pos.z).normalize(); if (_v.x * _l.x + _v.z * _l.z > .75) wipeMirror = best; }
   if (wipeMirror && wiping) wipeAt(wipeMirror, wipeX, wipeY);
   const hint = $('hintWipe'); if (hint) hint.style.display = wipeMirror ? 'block' : 'none';
@@ -1175,14 +1177,14 @@ function drawMini() {
 
 
 // ---------- quality presets ----------
-const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5 } };
+const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2, mir: 0 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3, mir: 2 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5, mir: 1 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5, mir: 1 } };
 let Q = QUAL.high;
 let curQual = 'high';
 function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
 { let sv = null; try { sv = localStorage.getItem('hara-q'); } catch (e) { } const d = params.get('q') || sv || (isTouch ? 'medium' : 'high'); $('qual').value = QUAL[d] ? d : 'high'; applyQuality($('qual').value); }
 $('qual').addEventListener('change', e => applyQuality(e.target.value));
 document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('button') && typeof sfxUI === 'function') sfxUI(); }, true);
-let fpsAcc = 0, fpsN = 0; window.__fps = 0;
+let fpsAcc = 0, fpsN = 0; window.__fps = 0; let lampT = 0, lampNear = [];
 
 // ---------- loop ----------
 const clock = new THREE.Clock(); let gtimer = 0;
@@ -1363,6 +1365,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), .05);
   if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run && !TUN.waitResume) update(dt);
+  if (S.run) cullTick(dt);
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); mirrorTick(dt); }
   // lights
@@ -1370,9 +1373,9 @@ function frame() {
   flash.position.x = .38 + Math.sin(S.bob * 2) * .015; flash.position.y = -.28 + Math.abs(Math.cos(S.bob * 2)) * .02;
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
-  const near = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5);
-  near.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl : 0; });
-  lamps.forEach(l => l.bulb.visible = l.on);
+  lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
+  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl : 0; });
+  lamps.forEach(l => { if (!(l.bulb.userData && l.bulb.userData.culled)) l.bulb.visible = l.on; });
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
   renderer.render(scene, camera);
@@ -1413,7 +1416,36 @@ $('joRoom').addEventListener('click', async () => {
 const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
 $('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
 
-window.__game = { S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene };
+// ---------- distance culling: only what is in view and near is drawn ----------
+const cullList = []; let cullT = 0;
+function buildCullList() {
+  const keep = new Set();
+  const mark = o => { if (o) o.traverse(x => keep.add(x)); };
+  [ghost, jumper, avatar, remoteAv, mGhost, crackM, risePts, dust].forEach(mark);
+  talismans.forEach(t => mark(t.m)); mirrors.forEach(M => mark(M.mesh));
+  if (TUN.group) mark(TUN.group);
+  const wp = new THREE.Vector3();
+  for (const o of scene.children.slice()) {
+    if (keep.has(o)) continue;
+    if (!o.isMesh && !o.isSprite) continue;
+    const m = o.material;
+    if (m && m.fog === false) continue;
+    if (o.isMesh && o.geometry) { o.geometry.computeBoundingSphere(); const bs = o.geometry.boundingSphere; if (!bs || bs.radius > 30) continue; }
+    o.getWorldPosition(wp); o.userData.cx = wp.x; o.userData.cz = wp.z; cullList.push(o);
+  }
+}
+function cullTick(dt) {
+  cullT -= dt; if (cullT > 0) return; cullT = .25;
+  const R = Math.min(130, Math.max(42, 2.2 / (scene.fog.density || .04))), R2 = R * R;
+  const cx = camera.position.x, cz = camera.position.z;
+  for (let i = 0; i < cullList.length; i++) {
+    const o = cullList[i], dx = o.userData.cx - cx, dz = o.userData.cz - cz;
+    if (dx * dx + dz * dz < R2) { if (o.userData.culled) { o.visible = true; o.userData.culled = 0; } }
+    else if (o.visible) { o.visible = false; o.userData.culled = 1; }
+  }
+}
+buildCullList();
+window.__game = { renderer, cullList, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene };
 if (params.has('auto')) { begin(); }
 if (params.has('jump')) J.next = .2;
 if (params.has('rise')) setTimeout(() => riseStart(), 600);
@@ -1423,7 +1455,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 21;
+const GAME_VERSION = 22;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
