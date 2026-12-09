@@ -25,7 +25,14 @@ scene.fog = new THREE.FogExp2(0x0d0a12, 0.034);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+const vmScene = new THREE.Scene();
+const vmCam = new THREE.PerspectiveCamera(58, 1, .01, 6);
+const vmRoot = new THREE.Group(); vmScene.add(vmRoot);
+let armsReady = false, armsHolder = null, armsBaseY = 0, armsT = 0;
+const ARM = { span: +(params.get('asp') || .34), x: +(params.get('ax') || .24), y: +(params.get('ay') || -.30), z: +(params.get('az') || -.76), rx: +(params.get('arx') || .35), ry: +(params.get('ary') || -.40), torch: +(params.get('atr') || 2.4), rot: +(params.get('atrr') || 0), ty: +(params.get('aty') || -.02), tz: +(params.get('atz') || -.16), len: +(params.get('atl') || 1.6) };
+vmScene.add(new THREE.AmbientLight(0x9aa6b4, 1.15));
+const vmKey = new THREE.PointLight(0xffe8c8, 2.6, 6, 2); vmKey.position.set(.25, .25, .35); vmScene.add(vmKey);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------- grain overlay ----------
@@ -1379,6 +1386,7 @@ function frame() {
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
   renderer.render(scene, camera);
+  if (armsReady && S.run && !S.over) { armsTick(dt); renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; }
   if (Q.grain && ((frame.n = (frame.n || 0) + 1) % 3) === 0) grain();
   requestAnimationFrame(frame);
 }
@@ -1445,8 +1453,66 @@ function cullTick(dt) {
   }
 }
 buildCullList();
-window.__game = { renderer, cullList, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene };
+// ---------- first-person arms (view model, own camera so it never clips walls) ----------
+function loadArms() {
+  if (armsReady || loadArms.busy) return; loadArms.busy = true;
+  new GLTFLoader().load('arms/arms.gltf', g => {
+    const root = g.scene;
+    root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; if (o.material) { o.material.metalness = .05; o.material.roughness = .75; } } });
+    // one static pose from the model's own clips, then hand animation on top
+    if (g.animations && g.animations.length) {
+      const clip = g.animations.find(a => new RegExp(params.get('pose') || 'fist', 'i').test(a.name)) || g.animations[0];
+      const mx = new THREE.AnimationMixer(root); mx.clipAction(clip).play(); mx.update(0.5);
+    }
+    root.rotation.y = Math.PI; root.updateMatrixWorld(true);   // the export faces +Z; turn it to face the camera
+    // the rig's origin sits at the character's feet, so place it by the hands, not by a bounding box
+    const handOf = re => { let b = null; root.traverse(o => { if (!b && re.test(o.name)) b = o; }); return b; };
+    const bL = handOf(/Hand[._]?L/i), bR = handOf(/Hand[._]?R/i);
+    const pL = new THREE.Vector3(), pR = new THREE.Vector3();
+    root.scale.setScalar(1); root.updateMatrixWorld(true);
+    if (bL) bL.getWorldPosition(pL); if (bR) bR.getWorldPosition(pR);
+    const span0 = (bL && bR) ? pL.distanceTo(pR) : 1;
+    const sc = ARM.span / Math.max(span0, .0001);
+    root.scale.setScalar(sc); root.updateMatrixWorld(true);
+    if (bL) bL.getWorldPosition(pL); if (bR) bR.getWorldPosition(pR);
+    const mid = (bL && bR) ? pL.clone().add(pR).multiplyScalar(.5) : new THREE.Vector3();
+    const skinned = []; root.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
+    const hideIdx = params.has('hide') ? +params.get('hide') : 0;   // the pair is modelled as two arm meshes; keep the right arm
+    { const h = skinned[hideIdx]; if (h) h.visible = false; }
+    // flashlight in the hand that reads as the player's right (the model is turned 180 degrees)
+    const torch = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.020, .024, .15, 12), new THREE.MeshStandardMaterial({ color: 0x6a6d72, roughness: .55, metalness: .15 }));
+    body.rotation.x = Math.PI / 2; torch.add(body);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(.030, .024, .032, 12), new THREE.MeshStandardMaterial({ color: 0x7d8087, roughness: .45, metalness: .2 }));
+    head.rotation.x = Math.PI / 2; head.position.z = -.088; torch.add(head);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, .008, 14), new THREE.MeshStandardMaterial({ color: 0xfff6e2, emissive: 0xffeec2, emissiveIntensity: 2.6, roughness: .25 }));
+    lens.rotation.x = Math.PI / 2; lens.position.z = -.106; torch.add(lens);
+    torch.position.set(0, ARM.ty, ARM.tz); torch.rotation.y = ARM.rot; torch.scale.set(ARM.torch, ARM.torch, ARM.torch * ARM.len);
+    armsHolder = new THREE.Group();
+    // pivot at the visible hand so the sway and the aim tilt rotate the arm the way a view model should
+    const visMesh = skinned.find(m => m.visible) || skinned[0];
+    const handPos = (params.get('hand') || 'R') === 'L' ? pL : pR;
+    root.position.set(-handPos.x, -handPos.y, -handPos.z);
+    const pivot = new THREE.Group(); pivot.add(root); pivot.add(torch);
+    armsHolder.add(pivot);
+    armsBaseY = ARM.y; armsHolder.position.set(ARM.x, ARM.y, ARM.z);
+    armsHolder.rotation.set(ARM.rx, ARM.ry, 0);
+    vmRoot.add(armsHolder);
+    armsReady = true; loadArms.busy = false;
+  }, undefined, e => { loadArms.busy = false; console.warn('arms load failed', e); });
+}
+function armsTick(dt) {
+  if (!armsReady || !armsHolder) return;
+  armsT += dt;
+  const mv = Math.min(1, Math.abs(S.fovK) * 2.2);
+  armsHolder.position.y = armsBaseY + Math.sin(S.bob * 2) * (.004 + mv * .012);
+  armsHolder.position.x = .02 + Math.sin(S.bob) * (.002 + mv * .006);
+  armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
+  armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
+}
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene };
 if (params.has('auto')) { begin(); }
+setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
 if (params.has('rise')) setTimeout(() => riseStart(), 600);
 if (params.has('clearfog')) mirrors.forEach(M => { M.fx.clearRect(0, 0, 128, 192); M.fogT.needsUpdate = true; });
@@ -1455,7 +1521,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 22;
+const GAME_VERSION = 23;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {

@@ -17,3 +17,6 @@
 ## أرضيات (خرائط لون مصغّرة 512px)
 - "Overgrown Puddled Cobblestone - PBR Seamless" by -Arthur- (https://sketchfab.com/.arthur), CC-BY-4.0 — https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f — مستخدمة كأرضية الحارة (tex/cobble.jpg، خريطة اللون فقط، مصغّرة ومعتّمة).
 - "Mud Grassland" by abhayexe (https://sketchfab.com/abhayexe), Sketchfab Standard license — https://sketchfab.com/3d-models/mud-grassland-9d49d4797ee24d9bb617aa4142dc4006 — مستخدمة كأرضية الطين (tex/mud.jpg). ترخيص Sketchfab Standard ممنوع إعادة توزيع الملف الخام؛ هنا مستخدمة كنسيج مدمج مصغّر داخل لعبة، ويفضّل مراجعتها قبل النشر على Play.
+
+## إيدين اللاعب (منظور أول)
+- "FREE GameReady [FPS Female Arms]" by BAMEN (https://sketchfab.com/bamenwo05), CC-BY-4.0 — https://sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15 — الذراع اليمين فقط، بخرائط مصغّرة (1024 لون/نورمال، 512 معدنية) في `www/arms/`.
