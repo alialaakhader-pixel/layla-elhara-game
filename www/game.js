@@ -649,17 +649,18 @@ function devilReveal(G) {
   say('الشيطان طلع! اجري!', 4000);
 }
 function tickLure(dt) {
-  const F = FIGURES[0]; if (!F || !F.grp || !S.run || S.over) return;
+  const F = FIGURES.find(f => f.hero); if (!F || !F.grp || !S.run || S.over) return;
   const L = S.lure || (S.lure = { st: 0, t: 0 });
+  if (L.cd > 0) L.cd -= dt;
   const G = F.grp.position;
   const d = Math.hypot(S.pos.x - G.x, S.pos.z - G.z);
   if (L.st === 0) {
-    if (d < 8.5 && (S.level || 0) === 0) { L.st = 1; L.t = 0; L.pulse = 0; lureLight.visible = true; lureLight.position.set(G.x, 1.85, G.z); lureLight.intensity = 2.2; lureSfx('whisper'); say('قرّب... متخافش مني', 3600); }
+    if (d < 8.5 && (S.level || 0) === 0 && !(L.cd > 0)) { L.st = 1; L.t = 0; L.pulse = 0; lureLight.visible = true; lureLight.position.set(G.x, 1.85, G.z); lureLight.intensity = 2.2; lureSfx('whisper'); say('قرّب... متخافش مني', 3600); }
   } else if (L.st === 1) {
     L.t += dt; lureLight.intensity = 1.6 + Math.sin(L.t * 2.6) * .7;
     L.pulse = (L.pulse || 0) - dt; if (L.pulse <= 0) { L.pulse = 1.5; lureSfx('pulse'); }
     if (!L.said2 && L.t > 3.5) { L.said2 = 1; say('تعالى... أنا لوحدي', 3000); }
-    if (d < 2.7) { L.st = 2; L.t = 0; lureSfx('gasp'); say('قربت أوي...', 1400); }
+    if (d < 2.7 && L.t > 6) { L.st = 2; L.t = 0; lureSfx('gasp'); say('قربت أوي...', 1400); }
     else if (L.t > 26) { L.st = 3; lureLight.visible = false; }
   } else if (L.st === 2) {
     L.t += dt;
@@ -1025,7 +1026,7 @@ function skelAwake() {
 }
 
 // ---------- نفق المترو المهجور (Modular Subway Tunnels pack) ----------
-const TUN_LEVEL = 3;
+const TUN_LEVEL = 5;
 const TUN = { x0: 76, x1: 144.2, z: 13, halfW: 2.455, end: 144.2, group: null, ready: false, loading: false, tier: null, waitResume: false };
 const HB = { x0: -69, x1: 69, z0: -69, z1: 69 };
 const TUNB = { x0: 77.6, x1: 143.4, z0: 10.9, z1: 15.1 };
@@ -1128,6 +1129,34 @@ $('act').addEventListener('click', actTrigger);
 
 // ---------- audio ----------
 let AC, master, droneG, windG, breathG, heart = { next: 0 }, voiceOK = 'speechSynthesis' in window;
+function musicTick(dt) {
+  if (!AC || !S.run || S.over) return;
+  S.musicT = (S.musicT || 0) - dt;
+  if (S.musicT > 0) return;
+  S.musicT = rr(2.2, 3.8) * (1 - S.danger * .35);
+  const SC = [0, 3, 5, 7, 10];
+  const base = 110 * Math.pow(2, (SC[(rnd() * SC.length) | 0] + (rnd() < .35 ? 12 : 0)) / 12);
+  const v = .035 + S.danger * .03;
+  tone(base, 2.6, 'sine', v, base * .995);
+  tone(base * 2, 1.8, 'triangle', v * .35, base * 1.99);
+  if (rnd() < .3) tone(base * 3, 1.2, 'sine', v * .2, base * 2.9);
+}
+function ambTick(dt) {
+  if (!AC || !S.run || S.over) return;
+  S.ambT = (S.ambT || 0) - dt;
+  if (S.ambT > 0) return;
+  S.ambT = rr(7, 15);
+  const lv = S.level || 0;
+  const kind = lv === 0 ? (rnd() < .5 ? 'dog' : 'door') : lv === 1 ? 'crow' : lv === 2 ? 'metal' : lv === 3 ? 'owl' : lv === 4 ? 'wind' : 'drip';
+  if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
+  else if (kind === 'door') { sfxNoise(1.1, .05, 420, 'bandpass', 3); tone(90, 1, 'sawtooth', .03, 60); }
+  else if (kind === 'crow') { tone(1100, .12, 'sawtooth', .04, 700); setTimeout(() => tone(980, .14, 'sawtooth', .03, 620), 180); }
+  else if (kind === 'metal') { tone(520, .3, 'square', .03, 380); sfxNoise(.4, .04, 2400, 'bandpass', 4); }
+  else if (kind === 'owl') { tone(420, .5, 'sine', .05, 360); setTimeout(() => tone(400, .45, 'sine', .04, 340), 600); }
+  else if (kind === 'drip') { tone(1500, .12, 'sine', .05, 900); sfxNoise(.2, .03, 1800, 'bandpass', 3); }
+  else { sfxNoise(1.6, .05, 700, 'lowpass'); }
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true }));
 function initAudio() {
   if (AC) { AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination);
@@ -1217,7 +1246,13 @@ const LEVELS = [
   { n: 'المستوى 3 — البوابة', obj: 'هات آخر تعويذة واجري للبوابة الشرقية', need: 1, ts: [4], spawn: SPAWN.l3, gs: 1.28, drain: .6, end: 'gate',
     fog: [0x0a0810, .05], skel: true,
     story: 'آخر تعويذة عند طرف الحارة. خدها واجري للبوابة الشرقية... ومتبصلش وراك.' },
-  { n: 'المستوى 4 — النفق', obj: 'هات التعويذة الأخيرة واهرب من الباب اللي في آخر النفق', need: 1, ts: [5], spawn: SPAWN.l4, gs: 1.34, drain: .5, end: 'tunnel',
+  { n: 'المستوى 4 — المقابر', obj: 'تعويذة واحدة وسط القبور، والعضم بيصحى', need: 1, ts: [3], spawn: SPAWN.l2, yaw: 0, gs: 1.42, drain: .55, end: 'next',
+    fog: [0x0a1712, .052], skel: true,
+    story: 'القبور بقت مفتوحة، واللي كان مدفون بقى واقف. خد التعويذة واطلع منها.' },
+  { n: 'المستوى 5 — السوق الفاضي', obj: 'تعويذتين والسوق مقفول بالليل', need: 2, ts: [1, 4], spawn: SPAWN.l3, yaw: Math.PI, gs: 1.5, drain: .58, end: 'next',
+    fog: [0x120b14, .05], skel: false,
+    story: 'السوق اللي كان مليان ناس بقى فاضي، والبضاعة مقلوبة. التعويذتين هنا... وهو كمان هنا.' },
+  { n: 'المستوى 6 — النفق', obj: 'هات التعويذة الأخيرة واهرب من الباب اللي في آخر النفق', need: 1, ts: [5], spawn: SPAWN.l4, gs: 1.34, drain: .5, end: 'tunnel',
     fog: [0x07080b, .058], skel: false,
     story: 'البوابة طلعت على نفق مترو مهجور... ومفيش رجوع. التعويذة الأخيرة جوه، والباب اللي في آخر النفق هو خلاصك.' }
 ];
@@ -1250,7 +1285,7 @@ function startLevel(i) {
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   skelReset();
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
-  S.lure = { st: 0, t: 0 }; if (typeof lureLight !== 'undefined') lureLight.visible = false;
+  S.lure = { st: 0, t: 0, cd: 5 }; if (typeof lureLight !== 'undefined') lureLight.visible = false;
   showLevelCard(LV);
   say(LV.story, 7000);
 }
@@ -1523,7 +1558,8 @@ function update(dt) {
   // heartbeat
   S.hbT = (S.hbT || 0) - dt; if (S.hbT <= 0 && S.danger > .12) { thump(.4 + S.danger * .8); S.hbT = 1.2 - S.danger * .95; if (S.danger > .55) burst(.55, .04 + S.danger * .09, 780, 'bandpass'); }
   if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
-  if (breathG) breathG.gain.value = .015 + S.danger * S.danger * .55;
+  if (breathG) breathG.gain.value = .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
+  musicTick(dt); ambTick(dt);
   // looking at ghost close = scare shake
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
