@@ -561,7 +561,7 @@ function spotFree(x, z, r) { for (const c of colliders) if (x > c.x0 - r && x < 
 function freeSpot(x, z, r) { if (spotFree(x, z, r)) return [x, z]; for (let k = 1; k <= 8; k++) { const dz = (k % 2 ? 1 : -1) * 3 * Math.ceil(k / 2); if (spotFree(x, z + dz, r)) return [x, z + dz]; } return null; }
 const FIGURES = [];
 const PEOPLE = [
-  { f: 'people/gangsta.glb', a: [-65, -58], b: [-65, -46], h: 1.72, sp: 1.05 },
+  { f: 'people/gangsta.glb', a: [-65, -58], b: [-65, -46], h: 1.72, sp: 1.05, hero: true },
   { f: 'people/japan.glb', a: [-52, -63.5], b: [-52, -63.5], h: 1.68, sp: 0, still: true },
   { f: 'people/nexmora.glb', a: [-65, -26], b: [-65, -14], h: 1.95, sp: 1.15 },
 ];
@@ -573,13 +573,104 @@ for (const P of PEOPLE) {
     const grp = new THREE.Group(); grp.add(prepPerson(rig || o, P.h)); scene.add(grp);
     const s0 = freeSpot(P.a[0], P.a[1], 1.1) || P.a, s1 = freeSpot(P.b[0], P.b[1], 1.1) || P.b;
     grp.position.set(s0[0], 0, s0[1]);
-    FIGURES.push({ grp, bones: P.still ? null : (rig ? rig.userData.bones : null), a: s0, b: s1, sp: P.sp, still: !!P.still, u: FIGURES.length * .37, dir: 1, ph: FIGURES.length * 2.1 });
+    FIGURES.push({ grp, bones: P.still ? null : (rig ? rig.userData.bones : null), a: s0, b: s1, sp: P.sp, still: !!P.still, hero: !!P.hero, mode: 'walk', modeT: 0, gestT: 3, gest: 0, u: FIGURES.length * .37, dir: 1, ph: FIGURES.length * 2.1 });
   }, undefined, e => console.log(P.f + ' failed', e));
+}
+
+// ---------- Gangsta: وقفة ومشي احترافي + مشهد الإغراء (إيحائي فقط، من غير أي محتوى صريح) ----------
+const lureLight = new THREE.PointLight(0xff2436, 0, 15, 2); lureLight.position.set(0, 1.85, 0); lureLight.visible = false; scene.add(lureLight);
+function heroTick(F, dt) {
+  const B = F.bones, G = F.grp.position;
+  F.mode = F.mode || 'walk'; F.modeT = (F.modeT || 0) + dt;
+  F.gestT = (F.gestT || 0) - dt; F.gest = F.gest || 0;
+  const pd = Math.hypot(S.pos.x - G.x, S.pos.z - G.z);
+  const L = S.lure || (S.lure = { st: 0, t: 0 });
+  const want = (pd < 9.5 || L.st === 1 || L.st === 2) ? 'idle' : 'walk';
+  if (want !== F.mode) { F.mode = want; F.modeT = 0; }
+  const k = Math.min(1, F.modeT / .8), t = S.t || 0;
+  if (F.mode === 'idle') {
+    const sway = Math.sin(t * .8) * .5 + .5, breath = Math.sin(t * 1.5);
+    F.grp.rotation.y = Math.atan2(S.pos.x - G.x, S.pos.z - G.z);
+    F.grp.position.y = Math.sin(t * 1.5) * .006;
+    if (!B) return;
+    const e = k;
+    B.hips.rotation.z = (-.05 - sway * .045) * e; B.hips.rotation.y = .1 * e;
+    B.spine.rotation.z = (.045 + sway * .03) * e; B.spine.rotation.y = .06 * e;
+    B.chest.rotation.x = (-.02 + breath * .014) * e; B.chest.rotation.y = -.14 * e;
+    B.head.rotation.y = Math.sin(t * .5) * .1 * e; B.head.rotation.x = .02 * e;
+    B.legL.rotation.x = (-.05 + sway * .04) * e; B.legR.rotation.x = (.11 - sway * .05) * e;
+    B.legL.rotation.z = -.05 * e; B.legR.rotation.z = .07 * e;
+    B.legL2.rotation.x = .07 * e; B.legR2.rotation.x = .03 * e;
+    const beck = L.st === 1 ? (Math.sin(t * 4.2) * .5 + .5) : 0;
+    if (F.gestT <= 0 && L.st !== 1) { F.gestT = rr(7, 12); F.gest = 1; }
+    if (F.gest > 0) F.gest = Math.max(0, F.gest - dt * .7);
+    const gl = Math.sin((1 - F.gest) * Math.PI) * F.gest;
+    B.armR.rotation.x = (-.95 - gl * .55 - beck * .5) * e;
+    B.armR2.rotation.x = (-1.15 + gl * .35 - beck * .35) * e;
+    B.armR.rotation.z = (-.16 - beck * .12) * e;
+    B.armL.rotation.x = (-.25 - breath * .03) * e;
+    B.armL2.rotation.x = -.35 * e;
+    B.armL.rotation.z = .12 * e;
+  } else {
+    const ax = F.a[0], az = F.a[1], bx = F.b[0], bz = F.b[1];
+    const len = Math.hypot(bx - ax, bz - az) || 1;
+    F.u += (F.sp * dt / len) * F.dir;
+    if (F.u >= 1) { F.u = 1; F.dir = -1; } else if (F.u <= 0) { F.u = 0; F.dir = 1; }
+    F.grp.position.set(ax + (bx - ax) * F.u, 0, az + (bz - az) * F.u);
+    F.grp.rotation.y = Math.atan2((bx - ax) * F.dir, (bz - az) * F.dir);
+    F.ph += F.sp * dt * 3.2;
+    const s1 = Math.sin(F.ph), c1 = Math.cos(F.ph);
+    F.grp.position.y = -Math.abs(s1) * .03;
+    if (!B) return;
+    B.legL.rotation.x = s1 * .46; B.legR.rotation.x = -s1 * .46;
+    B.legL2.rotation.x = Math.max(0, -s1) * .62; B.legR2.rotation.x = Math.max(0, s1) * .62;
+    B.armL.rotation.x = -s1 * .38; B.armR.rotation.x = -s1 * .5 - .35;
+    B.armL2.rotation.x = -.25 - Math.max(0, s1) * .2; B.armR2.rotation.x = -.9 - Math.max(0, -s1) * .15;
+    B.armL.rotation.z = .1; B.armR.rotation.z = -.14;
+    B.hips.rotation.y = s1 * .09; B.chest.rotation.y = -s1 * .11;
+    B.chest.rotation.x = .05 + c1 * .015; B.head.rotation.x = -.04; B.head.rotation.y = s1 * .03;
+    B.hips.rotation.z = c1 * .02;
+  }
+}
+function lureSfx(kind) {
+  if (!AC) return;
+  if (kind === 'whisper') { sfxNoise(1.4, .1, 1500, 'bandpass', 2.5); tone(320, .8, 'sine', .05, 240); }
+  else if (kind === 'pulse') { tone(58, .5, 'sine', .16, 46); sfxNoise(.4, .05, 700, 'lowpass'); }
+  else if (kind === 'gasp') { tone(880, .5, 'triangle', .12, 320); sfxNoise(.5, .12, 2200, 'bandpass', 2); }
+}
+function devilReveal(G) {
+  const bx = G.x + Math.sin(S.yaw) * 2.6, bz = G.z + Math.cos(S.yaw) * 2.6;
+  ghost.position.set(bx, 0, bz); S.gState = 'chase'; S.loseT = 0; S.invT = 0;
+  S.lastSeen = { x: S.pos.x, z: S.pos.z }; S.scare = 1; S.shake = 1;
+  scream(); roar(); burst(1.2, .9, 2200, 'highpass');
+  const fl = $('flash'); if (fl) fl.style.opacity = 1;
+  S.danger = 1;
+  hpHit(12);
+  say('الشيطان طلع! اجري!', 4000);
+}
+function tickLure(dt) {
+  const F = FIGURES[0]; if (!F || !F.grp || !S.run || S.over) return;
+  const L = S.lure || (S.lure = { st: 0, t: 0 });
+  const G = F.grp.position;
+  const d = Math.hypot(S.pos.x - G.x, S.pos.z - G.z);
+  if (L.st === 0) {
+    if (d < 8.5 && (S.level || 0) === 0) { L.st = 1; L.t = 0; L.pulse = 0; lureLight.visible = true; lureLight.position.set(G.x, 1.85, G.z); lureLight.intensity = 2.2; lureSfx('whisper'); say('قرّب... متخافش مني', 3600); }
+  } else if (L.st === 1) {
+    L.t += dt; lureLight.intensity = 1.6 + Math.sin(L.t * 2.6) * .7;
+    L.pulse = (L.pulse || 0) - dt; if (L.pulse <= 0) { L.pulse = 1.5; lureSfx('pulse'); }
+    if (!L.said2 && L.t > 3.5) { L.said2 = 1; say('تعالى... أنا لوحدي', 3000); }
+    if (d < 2.7) { L.st = 2; L.t = 0; lureSfx('gasp'); say('قربت أوي...', 1400); }
+    else if (L.t > 26) { L.st = 3; lureLight.visible = false; }
+  } else if (L.st === 2) {
+    L.t += dt;
+    if (L.t > .5) { L.st = 3; lureLight.visible = false; devilReveal(G); }
+  }
 }
 let figLast = 0;
 function tickFigures(now) {
   const t = now / 1000; const dt = Math.min(.05, figLast ? t - figLast : .016); figLast = t;
   for (const F of FIGURES) {
+    if (F.hero) { heroTick(F, dt); continue; }
     if (F.still) { F.grp.rotation.y = Math.atan2(S.pos.x - F.grp.position.x, S.pos.z - F.grp.position.z) + Math.PI; continue; }
     const ax = F.a[0], az = F.a[1], bx = F.b[0], bz = F.b[1];
     const len = Math.hypot(bx - ax, bz - az) || 1;
@@ -599,6 +690,7 @@ function tickFigures(now) {
     B.hips.rotation.y = s1 * .07; B.chest.rotation.y = -s1 * .07;
     B.chest.rotation.x = .04; B.head.rotation.x = -.03;
   }
+  tickLure(dt);
   requestAnimationFrame(tickFigures);
 }
 requestAnimationFrame(tickFigures);
@@ -1158,6 +1250,7 @@ function startLevel(i) {
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   skelReset();
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
+  S.lure = { st: 0, t: 0 }; if (typeof lureLight !== 'undefined') lureLight.visible = false;
   showLevelCard(LV);
   say(LV.story, 7000);
 }
