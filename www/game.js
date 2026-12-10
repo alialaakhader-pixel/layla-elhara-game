@@ -1019,6 +1019,7 @@ function actTrigger() {
   if (!S.run || S.over) return;
   if (S.hidden) { exitHide(); return; }
   if (S.sleeping) return;
+  for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { startChant(idx); return; }
   for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { enterHide(sp); return; }
   for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { startSleep(sp); return; }
 }
@@ -1054,6 +1055,8 @@ function initAudio() {
 function tone(f, dur, type = 'sine', vol = .3, f2) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + dur); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + dur); }
 function burst(dur, vol, freq = 1200, type = 'lowpass') { if (!AC) return; const s = AC.createBufferSource(); s.buffer = window._noise; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = AC.createGain(); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur); s.connect(f).connect(g).connect(master); s.start(AC.currentTime, Math.random()); s.stop(AC.currentTime + dur); }
 const thump = v => { tone(60, .18, 'sine', .55 * v, 38); setTimeout(() => tone(52, .2, 'sine', .4 * v, 34), 140); };
+function roar() { if (!AC) return; tone(72, .85, 'sawtooth', .3, 40); tone(108, .6, 'square', .1, 62); burst(.7, .22, 340, 'lowpass'); }
+function startChant(idx) { if (!S.run || S.over || S.chant) return; S.chant = { idx, t: 0, need: 2.6, x: S.pos.x, z: S.pos.z }; S.ritualNoise = 5; roar(); say('اتلو التعويذة... واقف مكانك', 2600); }
 // ---------- SFX: كل الأصوات مولّدة برمجيًا بـ WebAudio (مفيش ملفات صوت) ----------
 function env(g, t0, a, d, peak) { g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0008, t0 + a + d); }
 function sfxTone(f, dur, type, vol, f2, delay) { if (!AC) return; const t0 = AC.currentTime + (delay || 0); const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); env(g, t0, .006, dur, vol); o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + .08); }
@@ -1308,26 +1311,49 @@ function update(dt) {
   // ghost AI
   const dx = S.pos.x - ghost.position.x, dz = S.pos.z - ghost.position.z; const dist = Math.hypot(dx, dz);
   let mdx = dx, mdz = dz, mdist = dist;
-  // --- ghost AI: patrol <-> chase with line-of-sight and hearing ---
+  // --- ghost AI: patrol <-> investigate -> chase -> search (sight, hearing, flashlight beam) ---
   S.gState = S.gState || 'chase';
-  S.loseT = S.loseT || 0;
+  S.loseT = S.loseT || 0; S.invT = S.invT || 0; S.searchA = S.searchA || 0;
+  S.ritualNoise = Math.max(0, (S.ritualNoise || 0) - dt);
   S.gThink = (S.gThink || 0) - dt;
   if (S.gThink <= 0) {
     S.gThink = .25;
     const blocked = segBlocked(ghost.position.x, ghost.position.z, S.pos.x, S.pos.z);
-    const hearR = 12 + ((keys.ShiftLeft || keys.ShiftRight || sprintBtn) ? 10 : 0) + S.got * 1.2;
-    if (S.gState === 'patrol') { if ((!S.hidden && !blocked && dist < 30) || dist < hearR) { S.gState = 'chase'; S.scare = Math.max(S.scare, .45); burst(.5, .5, 1800, 'highpass'); say('حسّ بيك!'); } }
-    else { if ((!blocked && !S.hidden) || dist < 8) S.loseT = 0; else S.loseT += .25; if (S.loseT > 6 && dist > 20) { S.gState = 'patrol'; S.roamT = 0; } }
+    const sprinting = keys.ShiftLeft || keys.ShiftRight || sprintBtn;
+    const hearR = 12 + (sprinting ? 10 : 0) + S.got * 1.2 + (S.ritualNoise > 0 ? 26 : 0);
+    let lit = false;
+    if (flashOn && S.bat > 0 && !S.hidden && dist < 22 && !blocked && dist > .1) {
+      const fx2 = -Math.sin(S.yaw), fz2 = -Math.cos(S.yaw);
+      const tx2 = (ghost.position.x - S.pos.x) / dist, tz2 = (ghost.position.z - S.pos.z) / dist;
+      lit = (tx2 * fx2 + tz2 * fz2) > .9;
+    }
+    const alert = (!S.hidden && !blocked && dist < 30) || dist < hearR || lit;
+    if (S.gState !== 'chase') {
+      if (alert) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : dist < hearR ? 'سمعك!' : 'شافك!'); }
+    } else {
+      if ((!blocked && !S.hidden) || dist < 8) { S.loseT = 0; S.lastSeen = { x: S.pos.x, z: S.pos.z }; }
+      else S.loseT += .25;
+      if (S.loseT > 4 && dist > 12) { S.gState = 'investigate'; S.invT = 13; if (!S.lastSeen) S.lastSeen = { x: S.pos.x, z: S.pos.z }; say('الوحش بيدور عليك', 2600); }
+    }
   }
   if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); const aa = rnd() * 6.28; S.roamX = Math.max(-66, Math.min(66, ghost.position.x + Math.sin(aa) * 35)); S.roamZ = Math.max(-66, Math.min(66, ghost.position.z + Math.cos(aa) * 35)); }
     mdx = S.roamX - ghost.position.x; mdz = S.roamZ - ghost.position.z; mdist = Math.hypot(mdx, mdz); }
+  if (S.gState === 'investigate' || S.gState === 'search') {
+    S.invT -= dt;
+    const lx = S.lastSeen ? S.lastSeen.x : ghost.position.x, lz = S.lastSeen ? S.lastSeen.z : ghost.position.z;
+    const ld = Math.hypot(lx - ghost.position.x, lz - ghost.position.z);
+    if (ld > 1.6) { mdx = lx - ghost.position.x; mdz = lz - ghost.position.z; mdist = ld; }
+    else { if (S.gState === 'investigate') { S.gState = 'search'; S.searchA = ghost.rotation.y; } mdist = 0; }
+    if (S.invT <= 0) { S.gState = 'patrol'; S.roamT = 0; }
+  }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = (S.gState === 'patrol' ? 2.1 : 2.6 + S.got * .45) * (LEVELS[S.level || 0].gs || 1); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : 2.45) * (LEVELS[S.level || 0].gs || 1); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
     ghost.position.x = gp.x; ghost.position.z = gp.z; }
-  ghost.rotation.y = Math.atan2(dx, dz); ghost.position.y = Math.sin(S.t * 2) * .08;
+  if (S.gState === 'search') { S.searchA += dt * 1.1; ghost.rotation.y = S.searchA; } else ghost.rotation.y = Math.atan2(dx, dz);
+  ghost.position.y = Math.sin(S.t * 2) * .08;
   ghost.rotation.z = Math.sin(S.t * 1.3) * .05;
   const reach = Math.max(0, 1 - dist / 12);
   S.gPhase = (S.gPhase || 0) + (S.gState === 'patrol' ? 2.1 : gs) * dt * 2.2;
@@ -1422,7 +1448,18 @@ function update(dt) {
   S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70) * (1 - S.danger * .75); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
   // talismans
   let near = null, nd = 1e9;
-  for (const [idx, t] of talismans.entries()) { if (t.got || !t.m.visible) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; } if (d < 1.8) { pickup(idx); } }
+  S.chantHintT = Math.max(0, (S.chantHintT || 0) - dt);
+  for (const [idx, t] of talismans.entries()) { if (t.got || !t.m.visible) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; }
+    if (d < 2.3 && !S.chant && !(S.chantHintT > 0)) { S.chantHintT = 15; say('اضغط ✋ واقف مكانك عشان تتلو التعويذة', 3200); } }
+  // --- ritual chant: stay still 2.6s, the noise pulls the monster to you ---
+  if (S.chant) { const C = S.chant, tt = talismans[C.idx];
+    if (!tt || tt.got || !tt.m.visible) S.chant = null;
+    else if (Math.hypot(S.pos.x - C.x, S.pos.z - C.z) > 1.1) { S.chant = null; say('التلاوة اتقطعت! لازم تفضل واقف', 2600); }
+    else { C.t += dt; S.ritualNoise = Math.max(S.ritualNoise || 0, .6);
+      const cb = $('chantb'); if (cb) cb.style.width = Math.min(100, C.t / C.need * 100).toFixed(1) + '%';
+      if (Math.random() < dt * 7) tone(200 + C.t * 170, .13, 'triangle', .09);
+      if (C.t >= C.need) { S.chant = null; pickup(C.idx); tone(880, .55, 'sine', .3, 1400); tone(1320, .4, 'sine', .18, 1760); say('التعويذة اتفتحت!', 3000); } } }
+  { const cw = $('chantw'); if (cw) cw.style.display = S.chant ? 'block' : 'none'; }
   const tgt = S.tunOpen ? { x: TUN.end - 1.2, z: TUN.z } : S.gOpen ? { x: GATE.x, z: GATE.z } : near ? { x: near.m.position.x, z: near.m.position.z } : { x: GATE.x, z: GATE.z };
   const d2g = Math.hypot(tgt.x - S.pos.x, tgt.z - S.pos.z);
   const ang = Math.atan2(tgt.x - S.pos.x, tgt.z - S.pos.z) - (S.yaw + Math.PI);
