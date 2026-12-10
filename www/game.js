@@ -516,7 +516,7 @@ function autoRig(root) {
 }
 let ghostModel = null;
 function prepGhostModel(o) {
-  o.traverse(m => { if (m.isMesh && m.material) { m.castShadow = true; m.material.metalness = 0; m.material.roughness = .95; m.material.emissive = new THREE.Color(0x0a0806); } });
+  o.traverse(m => { if (m.isMesh && m.material) { m.castShadow = true; m.material.metalness = 0; m.material.roughness = 1; m.material.emissive = new THREE.Color(0x000000); if (m.material.color) m.material.color.multiplyScalar(.42); if (m.material.map) m.material.map.colorSpace = THREE.SRGBColorSpace; } });
   const b = new THREE.Box3().setFromObject(o); const h = b.max.y - b.min.y; const s = 2.65 / h;
   o.scale.setScalar(s); o.position.y = -b.min.y * s;
   return o;
@@ -540,6 +540,66 @@ new GLTFLoader().load('creature.glb', g => {
   [...mGhost.children].forEach(c => { if (!c.isLight) mGhost.remove(c); });
   mGhost.add(prepGhostModel(ghostModel.clone())); addGhostEyes(mGhost);
 }, undefined, e => console.log('creature.glb failed, procedural fallback', e));
+// ---------- figures walking in the street (user-provided models, procedurally rigged) ----------
+function unitize(o) {
+  const b0 = new THREE.Box3().setFromObject(o); const s0 = b0.getSize(new THREE.Vector3());
+  if (s0.z > s0.y * 1.25) { o.rotation.x = -Math.PI / 2; o.updateMatrixWorld(true); }
+  const b1 = new THREE.Box3().setFromObject(o); const s1 = b1.getSize(new THREE.Vector3());
+  o.scale.multiplyScalar(1 / Math.max(1e-4, s1.y)); o.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(o); const c = b2.getCenter(new THREE.Vector3());
+  o.position.x -= c.x; o.position.y -= c.y; o.position.z -= c.z; o.updateMatrixWorld(true);
+  return o;
+}
+function prepPerson(o, h) {
+  const b = new THREE.Box3().setFromObject(o); const s = h / Math.max(1e-4, b.max.y - b.min.y);
+  o.scale.multiplyScalar(s); o.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(o); o.position.y -= b2.min.y;
+  o.traverse(m => { if (m.isMesh && m.material) { m.castShadow = true; if (m.material.color) m.material.color.multiplyScalar(.75); m.material.metalness = Math.min(.15, m.material.metalness || 0); m.material.roughness = Math.max(.85, m.material.roughness || 1); } });
+  return o;
+}
+function spotFree(x, z, r) { for (const c of colliders) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; }
+function freeSpot(x, z, r) { if (spotFree(x, z, r)) return [x, z]; for (let k = 1; k <= 8; k++) { const dz = (k % 2 ? 1 : -1) * 3 * Math.ceil(k / 2); if (spotFree(x, z + dz, r)) return [x, z + dz]; } return null; }
+const FIGURES = [];
+const PEOPLE = [
+  { f: 'people/gangsta.glb', a: [-65, -58], b: [-65, -46], h: 1.72, sp: 1.05 },
+  { f: 'people/japan.glb', a: [-52, -65], b: [-40, -65], h: 1.68, sp: .95 },
+  { f: 'people/nexmora.glb', a: [-65, -26], b: [-65, -14], h: 1.95, sp: 1.15 },
+];
+for (const P of PEOPLE) {
+  new GLTFLoader().load(P.f, g => {
+    const o = unitize(g.scene);
+    let rig = null;
+    try { rig = autoRig(o); } catch (e) { console.log('rig failed ' + P.f, e); }
+    const grp = new THREE.Group(); grp.add(prepPerson(rig || o, P.h)); scene.add(grp);
+    const s0 = freeSpot(P.a[0], P.a[1], 1.1) || P.a, s1 = freeSpot(P.b[0], P.b[1], 1.1) || P.b;
+    grp.position.set(s0[0], 0, s0[1]);
+    FIGURES.push({ grp, bones: rig ? rig.userData.bones : null, a: s0, b: s1, sp: P.sp, u: 0, dir: 1, ph: 0 });
+  }, undefined, e => console.log(P.f + ' failed', e));
+}
+let figLast = 0;
+function tickFigures(now) {
+  const t = now / 1000; const dt = Math.min(.05, figLast ? t - figLast : .016); figLast = t;
+  for (const F of FIGURES) {
+    const ax = F.a[0], az = F.a[1], bx = F.b[0], bz = F.b[1];
+    const len = Math.hypot(bx - ax, bz - az) || 1;
+    F.u += (F.sp * dt / len) * F.dir;
+    if (F.u >= 1) { F.u = 1; F.dir = -1; } else if (F.u <= 0) { F.u = 0; F.dir = 1; }
+    const x = ax + (bx - ax) * F.u, z = az + (bz - az) * F.u;
+    F.grp.position.set(x, 0, z);
+    F.grp.rotation.y = Math.atan2((bx - ax) * F.dir, (bz - az) * F.dir);
+    F.ph += F.sp * dt * 3.4;
+    const B = F.bones; if (!B) continue;
+    const s1 = Math.sin(F.ph);
+    B.legL.rotation.x = s1 * .42; B.legR.rotation.x = -s1 * .42;
+    B.legL2.rotation.x = Math.max(0, -s1) * .55; B.legR2.rotation.x = Math.max(0, s1) * .55;
+    B.armL.rotation.x = -s1 * .34; B.armR.rotation.x = s1 * .34;
+    B.armL2.rotation.x = -.22 - Math.max(0, s1) * .18; B.armR2.rotation.x = -.22 - Math.max(0, -s1) * .18;
+    B.hips.rotation.y = s1 * .07; B.chest.rotation.y = -s1 * .07;
+    B.chest.rotation.x = .04; B.head.rotation.x = -.03;
+  }
+  requestAnimationFrame(tickFigures);
+}
+requestAnimationFrame(tickFigures);
 const mirrorVert = 'varying vec4 vP; varying vec2 vU; uniform mat4 tm; void main(){ vU=uv; vP=tm*vec4(position,1.0); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ';
 const mirrorFrag = 'uniform sampler2D map; uniform sampler2D fog; varying vec4 vP; varying vec2 vU; void main(){ vec3 r=texture2DProj(map,vP).rgb*vec3(.78,.86,.82); vec4 f=texture2D(fog,vU); float edge=smoothstep(0.0,.04,vU.x)*smoothstep(0.0,.04,vU.y)*smoothstep(0.0,.04,1.0-vU.x)*smoothstep(0.0,.04,1.0-vU.y); vec3 c=mix(r,f.rgb*.55,f.a); gl_FragColor=vec4(c*(.6+.4*edge),1.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }';
 function makeMirror(x, y, z, rot, w = 1.4, h = 2) {
@@ -1546,7 +1606,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 27;
+const GAME_VERSION = 29;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
