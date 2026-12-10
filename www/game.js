@@ -1074,6 +1074,7 @@ function skelReset() {
 }
 function startLevel(i) {
   S.level = Math.max(0, Math.min(LEVELS.length - 1, i)); S.retryLevel = S.level;
+  try { localStorage.setItem('hara-lv', String(S.level)); } catch (e) { }
   resetGame();
   const LV = LEVELS[S.level];
   scene.fog.color.setHex(LV.fog[0]); scene.fog.density = LV.fog[1];
@@ -1425,6 +1426,13 @@ $('joRoom').addEventListener('click', async () => {
   const peer = new Peer(); NET.host = false; NET.peer = peer; setStat('بتوصل...');
   peer.on('open', () => onConn(peer.connect('hara-' + code, { reliable: true }))); peer.on('error', e => setStat('خطأ: ' + e.type));
 });
+{ let svLv = -1; try { svLv = parseInt(localStorage.getItem('hara-lv') || '-1', 10); } catch (e) { }
+  if (svLv > 0 && svLv < LEVELS.length) {
+    $('resumeLv').textContent = String(svLv + 1);
+    $('resumeRow').style.display = 'block';
+    $('resumeGo').addEventListener('click', () => { S.retryLevel = svLv; begin(); });
+    $('resumeNew').addEventListener('click', () => { S.retryLevel = 0; try { localStorage.removeItem('hara-lv'); } catch (e) { } $('resumeRow').style.display = 'none'; begin(); });
+  } }
 const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
 $('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
 
@@ -1525,7 +1533,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 25;
+const GAME_VERSION = 26;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
