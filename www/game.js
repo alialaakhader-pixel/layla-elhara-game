@@ -562,7 +562,7 @@ function freeSpot(x, z, r) { if (spotFree(x, z, r)) return [x, z]; for (let k = 
 const FIGURES = [];
 const PEOPLE = [
   { f: 'people/gangsta.glb', a: [-65, -58], b: [-65, -46], h: 1.72, sp: 1.05 },
-  { f: 'people/japan.glb', a: [-52, -65], b: [-40, -65], h: 1.68, sp: .95 },
+  { f: 'people/japan.glb', a: [-52, -63.5], b: [-52, -63.5], h: 1.68, sp: 0, still: true },
   { f: 'people/nexmora.glb', a: [-65, -26], b: [-65, -14], h: 1.95, sp: 1.15 },
 ];
 for (const P of PEOPLE) {
@@ -573,13 +573,14 @@ for (const P of PEOPLE) {
     const grp = new THREE.Group(); grp.add(prepPerson(rig || o, P.h)); scene.add(grp);
     const s0 = freeSpot(P.a[0], P.a[1], 1.1) || P.a, s1 = freeSpot(P.b[0], P.b[1], 1.1) || P.b;
     grp.position.set(s0[0], 0, s0[1]);
-    FIGURES.push({ grp, bones: rig ? rig.userData.bones : null, a: s0, b: s1, sp: P.sp, u: 0, dir: 1, ph: 0 });
+    FIGURES.push({ grp, bones: P.still ? null : (rig ? rig.userData.bones : null), a: s0, b: s1, sp: P.sp, still: !!P.still, u: FIGURES.length * .37, dir: 1, ph: FIGURES.length * 2.1 });
   }, undefined, e => console.log(P.f + ' failed', e));
 }
 let figLast = 0;
 function tickFigures(now) {
   const t = now / 1000; const dt = Math.min(.05, figLast ? t - figLast : .016); figLast = t;
   for (const F of FIGURES) {
+    if (F.still) { F.grp.rotation.y = Math.atan2(S.pos.x - F.grp.position.x, S.pos.z - F.grp.position.z) + Math.PI; continue; }
     const ax = F.a[0], az = F.a[1], bx = F.b[0], bz = F.b[1];
     const len = Math.hypot(bx - ax, bz - az) || 1;
     F.u += (F.sp * dt / len) * F.dir;
@@ -588,6 +589,7 @@ function tickFigures(now) {
     F.grp.position.set(x, 0, z);
     F.grp.rotation.y = Math.atan2((bx - ax) * F.dir, (bz - az) * F.dir);
     F.ph += F.sp * dt * 3.4;
+    F.grp.position.y = -Math.abs(Math.sin(F.ph)) * .028;
     const B = F.bones; if (!B) continue;
     const s1 = Math.sin(F.ph);
     B.legL.rotation.x = s1 * .42; B.legR.rotation.x = -s1 * .42;
@@ -1595,7 +1597,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
@@ -1606,7 +1608,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 29;
+const GAME_VERSION = 30;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
