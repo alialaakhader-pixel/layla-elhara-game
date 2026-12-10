@@ -1041,7 +1041,7 @@ let ghostSpeed = 2.6;
 
 // ---------- levels: 3 لفلات، قصة قصيرة + هدف واضح لكل لفل ----------
 const LEVELS = [
-  { n: 'المستوى 1 — الحارة', obj: 'اجمع تعويذتين من الحارة', need: 2, ts: [0, 2], spawn: [-65, -65], gs: 1, drain: .42, end: 'next',
+  { n: 'المستوى 1 — الحارة', obj: 'اجمع تعويذتين من الحارة', need: 2, ts: [0, 2], spawn: [-65, -65], yaw: Math.PI, gs: 1, drain: .42, end: 'next',
     fog: [0x0d0a12, .037], skel: false,
     story: 'ست الحارة ماتت من سنين، وكل ليلة بتدور على اللي ياخد مكانها. خد التعويذتين واطلع.' },
   { n: 'المستوى 2 — المقبرة والخرابة', obj: 'تعويذة في المقبرة وتعويذة في الخرابة', need: 2, ts: [3, 1], spawn: [-13, 39], gs: 1.12, drain: .52, end: 'next',
@@ -1078,6 +1078,7 @@ function startLevel(i) {
   S.bat = 100; updBat();
   talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
   S.got = 0; S.nextT = 0; updHud();
+  if (LV.yaw != null) S.yaw = LV.yaw;
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   skelReset();
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
@@ -1521,7 +1522,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 23;
+const GAME_VERSION = 24;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
