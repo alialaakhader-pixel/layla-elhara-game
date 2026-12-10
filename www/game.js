@@ -638,6 +638,15 @@ function lureSfx(kind) {
   else if (kind === 'pulse') { tone(58, .5, 'sine', .16, 46); sfxNoise(.4, .05, 700, 'lowpass'); }
   else if (kind === 'gasp') { tone(880, .5, 'triangle', .12, 320); sfxNoise(.5, .12, 2200, 'bandpass', 2); }
 }
+function hallu() {
+  if (!S.run || S.over || !mGhost) return;
+  const a = S.yaw + (rnd() < .5 ? -1 : 1) * rr(.75, 1.25), d = rr(9, 16);
+  mGhost.position.set(clampG(S.pos.x - Math.sin(a) * d, 'x'), 0, clampG(S.pos.z - Math.cos(a) * d, 'z'));
+  mGhost.rotation.y = Math.atan2(S.pos.x - mGhost.position.x, S.pos.z - mGhost.position.z);
+  mGhost.userData.hT = 1.8; mGhost.scale.setScalar(1); mGhost.visible = true;
+  tone(140, 1.4, 'sine', .07, 88); sfxNoise(1.2, .06, 1300, 'bandpass', 2);
+  say(['في حاجة واقفة هناك...', 'شفتها؟ متبصش...', 'مين ده؟'][(rnd() * 3) | 0], 2400);
+}
 function devilReveal(G) {
   const bx = G.x + Math.sin(S.yaw) * 2.6, bz = G.z + Math.cos(S.yaw) * 2.6;
   ghost.position.set(bx, 0, bz); S.gState = 'chase'; S.loseT = 0; S.invT = 0;
@@ -1147,13 +1156,17 @@ function ambTick(dt) {
   if (S.ambT > 0) return;
   S.ambT = rr(7, 15);
   const lv = S.level || 0;
-  const kind = lv === 0 ? (rnd() < .5 ? 'dog' : 'door') : lv === 1 ? 'crow' : lv === 2 ? 'metal' : lv === 3 ? 'owl' : lv === 4 ? 'wind' : 'drip';
+  const pool = lv === 0 ? ['dog', 'door', 'kids', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : ['drip', 'adhan', 'cry'];
+  const kind = pool[(rnd() * pool.length) | 0];
   if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
   else if (kind === 'door') { sfxNoise(1.1, .05, 420, 'bandpass', 3); tone(90, 1, 'sawtooth', .03, 60); }
   else if (kind === 'crow') { tone(1100, .12, 'sawtooth', .04, 700); setTimeout(() => tone(980, .14, 'sawtooth', .03, 620), 180); }
   else if (kind === 'metal') { tone(520, .3, 'square', .03, 380); sfxNoise(.4, .04, 2400, 'bandpass', 4); }
   else if (kind === 'owl') { tone(420, .5, 'sine', .05, 360); setTimeout(() => tone(400, .45, 'sine', .04, 340), 600); }
   else if (kind === 'drip') { tone(1500, .12, 'sine', .05, 900); sfxNoise(.2, .03, 1800, 'bandpass', 3); }
+  else if (kind === 'adhan') { tone(330, 2.6, 'sine', .05, 300); setTimeout(() => tone(392, 2.2, 'sine', .04, 350), 900); setTimeout(() => tone(294, 2.8, 'sine', .035, 250), 2100); sfxNoise(3, .04, 600, 'lowpass'); }
+  else if (kind === 'cry') { tone(560, 1.6, 'triangle', .05, 430); setTimeout(() => tone(520, 1.4, 'triangle', .04, 400), 700); setTimeout(() => tone(600, 1.1, 'triangle', .03, 470), 1500); }
+  else if (kind === 'kids') { for (let i = 0; i < 5; i++) setTimeout(() => tone(760 + rnd() * 320, .14, 'triangle', .035, 600), i * 260); }
   else { sfxNoise(1.6, .05, 700, 'lowpass'); }
 }
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true }));
@@ -1285,7 +1298,7 @@ function startLevel(i) {
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   skelReset();
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
-  S.lure = { st: 0, t: 0, cd: 5 }; if (typeof lureLight !== 'undefined') lureLight.visible = false;
+  S.lure = { st: 0, t: 0, cd: 5 }; S.san = 100; S.stareT = 0; S.sanWarn = 0; S.sanT = 4; if (mGhost) mGhost.visible = false; if (typeof lureLight !== 'undefined') lureLight.visible = false;
   showLevelCard(LV);
   say(LV.story, 7000);
 }
@@ -1457,7 +1470,8 @@ function update(dt) {
     }
     const alert = (!S.hidden && !blocked && dist < 30) || dist < hearR || lit;
     if (S.gState !== 'chase') {
-      if (alert) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : dist < hearR ? 'سمعك!' : 'شافك!'); }
+      if (!alert && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3) { S.gState = 'stalk'; S.stalkT = 0; }
+      else if (alert) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : dist < hearR ? 'سمعك!' : 'شافك!'); }
     } else {
       if ((!blocked && !S.hidden) || dist < 8) { S.loseT = 0; S.lastSeen = { x: S.pos.x, z: S.pos.z }; }
       else S.loseT += .25;
@@ -1466,6 +1480,19 @@ function update(dt) {
   }
   if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); const aa = rnd() * 6.28; S.roamX = Math.max(-66, Math.min(66, ghost.position.x + Math.sin(aa) * 35)); S.roamZ = Math.max(-66, Math.min(66, ghost.position.z + Math.cos(aa) * 35)); }
     mdx = S.roamX - ghost.position.x; mdz = S.roamZ - ghost.position.z; mdist = Math.hypot(mdx, mdz); }
+  if (S.gState === 'stalk') {
+    const want = 13;
+    const toward = dist > want ? 1 : -1;
+    mdx = dx * toward; mdz = dz * toward; mdist = Math.abs(dist - want) || .1;
+    S.stalkT = (S.stalkT || 0) + dt;
+    if (S.stareT > 1.2) {
+      const a = Math.random() * 6.28;
+      ghost.position.set(clampG(S.pos.x + Math.sin(a) * 46, 'x'), 0, clampG(S.pos.z + Math.cos(a) * 46, 'z'));
+      S.gState = 'patrol'; S.stalkT = 0; S.san = Math.max(0, (S.san == null ? 100 : S.san) - 9);
+      burst(.5, .5, 2000, 'highpass'); tone(160, .7, 'sine', .12, 70);
+      say('اختفت لما بصيت لها...', 2800);
+    } else if (S.stalkT > 15) { S.gState = 'patrol'; S.stalkT = 0; }
+  }
   if (S.gState === 'investigate' || S.gState === 'search') {
     S.invT -= dt;
     const lx = S.lastSeen ? S.lastSeen.x : ghost.position.x, lz = S.lastSeen ? S.lastSeen.z : ghost.position.z;
@@ -1475,7 +1502,7 @@ function update(dt) {
     if (S.invT <= 0) { S.gState = 'patrol'; S.roamT = 0; }
   }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : 2.45) * (LEVELS[S.level || 0].gs || 1); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
@@ -1564,7 +1591,29 @@ function update(dt) {
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
-  { const vo = $('vigr'); if (vo) vo.style.opacity = (S.danger * .85).toFixed(2); }
+  { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .85, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
+  // ---------- Sanity (الرعب النفسي) ----------
+  if (S.stareT === undefined) S.stareT = 0;
+  if (look > .8 && dist < 22 && !S.hidden) S.stareT += dt; else S.stareT = Math.max(0, S.stareT - dt * 2);
+  {
+    if (S.san == null) S.san = 100;
+    let dr = 0;
+    if (S.danger > .3) dr += (S.danger - .3) * 1.7;
+    if (S.stareT > .5) dr += 2.4;
+    if (S.bat <= 0) dr += .55;
+    if (S.hidden) dr -= .8;
+    if (S.sleeping) dr -= 2;
+    S.san = Math.max(0, Math.min(100, S.san - dr * dt + (dr <= 0 ? dt * .9 : 0)));
+    const sk = 1 - S.san / 100;
+    S.sanT = (S.sanT || 0) - dt;
+    if (S.san < 55 && S.sanT <= 0) { S.sanT = rr(10, 20) * (.4 + S.san / 100); hallu(); }
+    const cvEl = $('c');
+    if (cvEl) { const f = sk > .1 ? 'blur(' + (sk * 2.6).toFixed(2) + 'px) saturate(' + (1 - sk * .55).toFixed(2) + ') contrast(' + (1 + sk * .3).toFixed(2) + ')' : ''; if (cvEl.dataset.f !== f) { cvEl.style.filter = f; cvEl.dataset.f = f; } }
+    const sb = $('sanb'); if (sb) sb.style.width = S.san.toFixed(0) + '%';
+    if (S.san < 30 && !S.sanWarn) { S.sanWarn = 1; say('عقلك مش معاك... اهدى شوية', 3000); speak('يوسف'); }
+    if (S.san > 55) S.sanWarn = 0;
+  }
+  if (mGhost.visible) { mGhost.userData.hT = (mGhost.userData.hT || 0) - dt; const kk = Math.max(0, mGhost.userData.hT / 1.8); mGhost.scale.setScalar(.55 + kk * .45); if (mGhost.userData.hT <= 0) mGhost.visible = false; }
   const shake = S.danger > .5 && look > .6 ? (S.danger - .5) * .02 : 0;
   const sh2 = S.danger * S.danger * .014; camera.rotation.x += (Math.random() - .5) * sh2; camera.rotation.y += (Math.random() - .5) * sh2; camera.rotation.x += (Math.random() - .5) * shake; camera.rotation.y += (Math.random() - .5) * shake;
   $('flash').style.opacity = Math.max(0, S.scare -= dt * 2) * .6;
