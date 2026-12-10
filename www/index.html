@@ -58,7 +58,34 @@ button.go[disabled]{opacity:.55}
 <p>إنت يوسف. رجعت الحارة عشان تدور على ستك أم السيد اللي اختفت. سابتلك حجاب متقطع ٥ حتت، مدفونين في: <b>المدرسة المهجورة، الخرابة، بيت ستك، المقابر</b>، وحتة في الشارع.</p><p>هات <b>٥ تعاويذ</b> منورة في الحارة، وبعدين اجري على <b>البوابة الشرقية</b> وانفد بجلدك.<br>لو سمعت دقات قلبك بتعلى... يبقى هي قريبة. ماتبصلهاش كتير.</p>
 <button class="go" id="start" disabled>بيحمّل اللعبة...</button><div id="resumeRow" style="display:none;margin-top:10px;font-size:15px;color:#e8b879">واقف عند المستوى <b id="resumeLv">2</b> — <button class="go" id="resumeGo" style="font-size:15px;padding:6px 14px;margin:0 4px">كمّل من هنا</button><button id="resumeNew" style="font-size:14px;padding:6px 12px;margin:0;background:#222;border:1px solid #555;color:#bbb;border-radius:8px;cursor:pointer;font-family:inherit">من الأول</button></div><div style="margin-top:10px"><button class="go" id="updBtn" style="display:none;background:#145a32;border-color:#2ecc71;font-size:16px;padding:8px 18px;margin:0">🔄 تحديث متوفر — نزّل النسخة الجديدة</button></div>
 <div style="margin-top:12px"><a href="/village/" style="display:inline-block;text-decoration:none;font-size:15px;padding:8px 18px;border-radius:8px;border:1px solid #8a6a3a;background:#241a10;color:#e8b879;font-weight:700">🏘️ القرية المهجورة — مشهد من تصميم صاحب اللعبة (تجريبي)</a></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center"><button class="go" id="mkRoom" style="font-size:16px;padding:8px 18px;margin:0">أونلاين: اعمل غرفة</button><input id="roomCode" placeholder="كود الغرفة" inputmode="numeric" style="width:110px;padding:9px;font-size:16px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;text-align:center;user-select:text;-webkit-user-select:text"><button class="go" id="joRoom" style="font-size:16px;padding:8px 18px;margin:0">ادخل غرفة</button></div><div style="margin-top:10px;font-size:14px;color:#aaa">الجودة: <select id="qual" style="background:#111;color:#fff;padding:4px;border-radius:6px"><option value="low">LOW (موبايل ضعيف)</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA (كمبيوتر)</option></select></div><small id="netStat" style="color:#c9b27a"></small><small id="verLbl" style="color:#666"></small><small style="color:#555;margin-top:6px">عربية "Dedra" — Δ (sakis259106) CC-BY-4.0 عبر Sketchfab<br>أصول المقبرة والأثاث: KayKit — Kay Lousberg (CC0)<br>تماثيل ومشاعل وجرار مصرية: Polygonal Mind — Tomb Chaser 1 (CC0)<br>غرفة مهجورة: jimbogies · كشك قهوة: KidBi-Gaming · زبالة: ARFEAP · بيت قديم: abdlilah ben — CC-BY-4.0 عبر Sketchfab</small>
+<div style="margin-top:12px"><button id="creditsBtn" style="font-size:15px;padding:8px 18px;border-radius:8px;border:1px solid #555;background:#16161d;color:#c9b27a;font-family:inherit;cursor:pointer">📜 الحقوق والكريدتس</button></div>
 <small id="help">كمبيوتر: WASD للحركة، الماوس للنظر، Shift للجري، F للكشاف، E للاختباء/النوم<br>موبايل: العصا الشمال للحركة، اسحب يمين للنظر، زرار "جري"<br>🎧 يفضل سماعات</small>
+</div>
+<div class="screen" id="credits" style="display:none;z-index:30;background:#07070a;justify-content:flex-start;padding:40px 18px 28px">
+<button id="creditsX2" style="position:absolute;top:14px;left:14px;font-size:16px;padding:6px 14px;border-radius:8px;border:1px solid #555;background:#16161d;color:#c9b27a;font-family:inherit;cursor:pointer">✕ رجوع</button>
+<h2 style="font-size:24px;color:#e8b879;margin:0 0 8px">الحقوق والكريدتس</h2>
+<p style="font-size:13.5px;color:#9a927f;max-width:660px">اللعبة فيها موديلات مجانية من Sketchfab وغيرها: أغلبها CC-BY (مسموح الاستخدام بس لازم يتكتب اسم صاحب العمل)، وشوية CC0 (مفيش شروط).</p>
+<div style="max-width:700px;text-align:right;font-size:13.5px;line-height:2.05;color:#cfc7b4;margin-top:8px">
+<div><b>الوحش</b> — "Horror Humanoid Creature" — PurplePoint — CC-BY-4.0</div>
+<div><b>إيدين اللاعب</b> — "FREE GameReady [FPS Female Arms]" — BAMEN — CC-BY-4.0</div>
+<div><b>العربية "Dedra"</b> — Δ (sakis259106) — CC-BY-4.0</div>
+<div><b>أصول المقبرة والأثاث</b> — KayKit — Kay Lousberg — CC0</div>
+<div><b>تماثيل ومشاعل وجرار</b> — Polygonal Mind — Tomb Chaser 1 — CC0</div>
+<div><b>غرفة مهجورة</b> — jimbogies — CC-BY-4.0</div>
+<div><b>كشك قهوة</b> — KidBi-Gaming — CC-BY-4.0</div>
+<div><b>زبالة</b> — ARFEAP — CC-BY-4.0</div>
+<div><b>بيت قديم</b> — abdlilah ben — CC-BY-4.0</div>
+<div><b>أرضيات</b> — Arthur.Zim · CATholic · -Arthur- — CC-BY-4.0 · Mud Grassland — abhayexe — Sketchfab Standard</div>
+<div><b>حزمة أنفاق المترو</b> — من صاحب اللعبة</div>
+<div><b>محرك الرسم</b> — Three.js — MIT</div>
+<div><b>الأصوات</b> — كلها مولّدة برمجيًا جوه اللعبة، مفيش أي ملف صوت خارجي</div>
+</div>
+<div style="max-width:700px;text-align:left;direction:ltr;font-size:11.5px;line-height:1.7;color:#7d7767;margin-top:10px">
+sketchfab.com/3d-models/horror-humanoid-creature-b5874b20f8c34b919a52eb3cb7dad94c<br>
+sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15<br>
+قائمة كاملة بكل الروابط في ملف CREDITS.md في المستودع
+</div>
+<button class="go" id="creditsX" style="font-size:17px;padding:9px 32px">رجوع</button>
 </div>
 <div id="lvlcard"><h2 id="lvlT"></h2><p id="lvlO"></p></div>
 <div id="post"></div>
@@ -147,6 +174,6 @@ button.go[disabled]{opacity:.55}
 })();
 </script>
 <script>document.getElementById("fsBtn").addEventListener("click",function(){ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else if(window.__fsGo){ window.__fsGo(); } });</script>
-<script type="module" src="game.js?v=26" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
+<script type="module" src="game.js?v=27" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>

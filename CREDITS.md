@@ -4,19 +4,22 @@
   https://sketchfab.com/3d-models/dedra-150a2a769312488e88010a60b082df9d
 - أصول المقبرة (KayKit Halloween Bits) وأثاث البيوت (KayKit Furniture Bits) — Kay Lousberg — رخصة CC0
   https://kaylousberg.com
-- نموذج العفريت (ghost.glb) — من المستخدم
+- **الوحش (الكائن)**: "Horror Humanoid Creature" by PurplePoint (https://sketchfab.com/Purple_Point), CC-BY-4.0 — https://sketchfab.com/3d-models/horror-humanoid-creature-b5874b20f8c34b919a52eb3cb7dad94c — الملف الأصلي 95,786 مثلث بثلاث صور كبيرة (17 ميجا)؛ بعد التصغير والتبسيط: 41,612 مثلث، صور 1024، ملف واحد `www/creature.glb` 3.3 ميجا. بيغطي مكان ghost.glb القديم اللي اتشال (مصدره ورخصته كانوا غير مؤكدين).
 - حزمة أنفاق المترو "Modular Subway Tunnels Meshes" (285 ميش FBX: أنفاق وأبواب وقضبان وقطار ولوحات كهرباء ومواسير) — استُخدمت في مستوى النفق. **مصدرها مش معروف ومفيش ملف ترخيص جواها**؛ صاحب اللعبة قال إنها مجانية ومسموح بيها، فمسجّلة هنا باسم "مقدّمة من صاحب اللعبة" — ولازم ترخيصها يتأكد قبل النشر على Google Play (زي ghost.glb). الألوان كلها اتعملت من جديد في اللعبة (الحزمة مفيهاش textures).
 - Three.js — MIT
 - غرفة "Low Poly Abandoned Brick Room" — jimbogies — CC-BY-4.0 (Sketchfab)
 - كشك "mobile street coffee kiosk" — KidBi-Gaming — CC-BY-4.0 (Sketchfab)
 - زبالة "Rusty Green Dumpster" — ARFEAP — CC-BY-4.0 (Sketchfab)
 - بيت "Old Moroccan Neighborhood House" — abdlilah ben — CC-BY-4.0 (Sketchfab)
-- **ملاحظة ترخيص مفتوحة:** نموذج العفريت ghost.glb مصدره ورخصته غير مؤكدين (المستخدم قال إنه بيولّد موديلات على موقع AI). لازم يتأكد منه قبل النشر على Google Play، أو يُستبدل بموديل CC0/CC-BY موثّق.
+- **اتقفلت:** ملاحظة ترخيص ghost.glb اتشالت — الموديل القديم اتشال من اللعبة نهائيًا واستبدله موديل CC-BY-4.0 موثّق (Horror Humanoid Creature).
 - الأصوات كلها مولّدة برمجيًا جوه اللعبة بـ WebAudio (خطوات، التقاط، أبواب، كشاف، واجهة، رياح، دقات قلب) — مفيش أي ملف صوت خارجي، فمفيش ترخيص صوت مطلوب.
 
 ## أرضيات (خرائط لون مصغّرة 512px)
 - "Overgrown Puddled Cobblestone - PBR Seamless" by -Arthur- (https://sketchfab.com/.arthur), CC-BY-4.0 — https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f — مستخدمة كأرضية الحارة (tex/cobble.jpg، خريطة اللون فقط، مصغّرة ومعتّمة).
 - "Mud Grassland" by abhayexe (https://sketchfab.com/abhayexe), Sketchfab Standard license — https://sketchfab.com/3d-models/mud-grassland-9d49d4797ee24d9bb617aa4142dc4006 — مستخدمة كأرضية الطين (tex/mud.jpg). ترخيص Sketchfab Standard ممنوع إعادة توزيع الملف الخام؛ هنا مستخدمة كنسيج مدمج مصغّر داخل لعبة، ويفضّل مراجعتها قبل النشر على Play.
+
+## شاشة الحقوق جوه اللعبة
+- في شاشة البداية زرار «📜 الحقوق والكريدتس» بيفتح قائمة بكل الأصول ومؤلفيها ورخصها (مطلوبة لترخيص CC-BY ولجوجل بلاي).
 
 ## إيدين اللاعب (منظور أول)
 - "FREE GameReady [FPS Female Arms]" by BAMEN (https://sketchfab.com/bamenwo05), CC-BY-4.0 — https://sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15 — الذراع اليمين فقط، بخرائط مصغّرة (1024 لون/نورمال، 512 معدنية) في `www/arms/`.

@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import * as THREE from './three.module.min.js';
+import { GLTFLoader } from './GLTFLoader.js';
+window.LOG = [];
+new GLTFLoader().load('creature.glb', g => {
+  let tris=0, meshes=0; g.scene.traverse(o=>{ if(o.isMesh){meshes++; const ix=o.geometry.index; tris += ix?ix.count/3:o.geometry.attributes.position.count/3;} });
+  const b = new THREE.Box3().setFromObject(g.scene);
+  window.LOG.push('OK meshes='+meshes+' tris='+Math.round(tris)+' bbox='+JSON.stringify([b.min.toArray().map(v=>+v.toFixed(2)), b.max.toArray().map(v=>+v.toFixed(2))]));
+}, p => {}, e => { window.LOG.push('ERR '+(e && (e.message||e.type||String(e)))); });
+</script></body>

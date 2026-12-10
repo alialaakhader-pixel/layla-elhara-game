@@ -522,8 +522,15 @@ function prepGhostModel(o) {
   return o;
 }
 function addGhostEyes(g) { for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })); eye.position.set(sx * .15, 2.3, .3); g.add(eye); } }
-new GLTFLoader().load('ghost.glb', g => {
-  ghostModel = g.scene;
+function normGhostRoot(o) {
+  const b = new THREE.Box3().setFromObject(o); const h = Math.max(1e-4, b.max.y - b.min.y);
+  o.scale.setScalar(1 / h); o.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(o); const c = b2.getCenter(new THREE.Vector3());
+  o.position.x -= c.x; o.position.y -= c.y; o.position.z -= c.z; o.updateMatrixWorld(true);
+  return o;
+}
+new GLTFLoader().load('creature.glb', g => {
+  ghostModel = normGhostRoot(g.scene);
   [...ghost.children].forEach(c => { if (!c.isLight) ghost.remove(c); });
   ghost.traverse(o => { if (o.isLight) o.position.set(0, 2.35, .7); });
   let rigged = null;
@@ -532,7 +539,7 @@ new GLTFLoader().load('ghost.glb', g => {
   if (rigged) ghost.userData.bones = rigged.userData.bones;
   [...mGhost.children].forEach(c => { if (!c.isLight) mGhost.remove(c); });
   mGhost.add(prepGhostModel(ghostModel.clone())); addGhostEyes(mGhost);
-}, undefined, e => console.log('ghost.glb failed, procedural fallback', e));
+}, undefined, e => console.log('creature.glb failed, procedural fallback', e));
 const mirrorVert = 'varying vec4 vP; varying vec2 vU; uniform mat4 tm; void main(){ vU=uv; vP=tm*vec4(position,1.0); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ';
 const mirrorFrag = 'uniform sampler2D map; uniform sampler2D fog; varying vec4 vP; varying vec2 vU; void main(){ vec3 r=texture2DProj(map,vP).rgb*vec3(.78,.86,.82); vec4 f=texture2D(fog,vU); float edge=smoothstep(0.0,.04,vU.x)*smoothstep(0.0,.04,vU.y)*smoothstep(0.0,.04,1.0-vU.x)*smoothstep(0.0,.04,1.0-vU.y); vec3 c=mix(r,f.rgb*.55,f.a); gl_FragColor=vec4(c*(.6+.4*edge),1.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }';
 function makeMirror(x, y, z, rot, w = 1.4, h = 2) {
@@ -1433,6 +1440,12 @@ $('joRoom').addEventListener('click', async () => {
     $('resumeGo').addEventListener('click', () => { S.retryLevel = svLv; begin(); });
     $('resumeNew').addEventListener('click', () => { S.retryLevel = 0; try { localStorage.removeItem('hara-lv'); } catch (e) { } $('resumeRow').style.display = 'none'; begin(); });
   } }
+try {
+  const cb = $('creditsBtn'), cs = $('credits');
+  const close = () => { cs.style.display = 'none'; };
+  if (cb) cb.addEventListener('click', () => { cs.style.display = 'flex'; cs.scrollTop = 0; });
+  [$('creditsX'), $('creditsX2')].forEach(x => { if (x) x.addEventListener('click', close); });
+} catch (e) { }
 const _begin = begin; $('start').replaceWith($('start').cloneNode(true));
 $('start').addEventListener('click', () => { if (NET.on && NET.host) NET.send({ t: 'start' }); begin(); });
 
@@ -1533,7 +1546,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 26;
+const GAME_VERSION = 27;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
