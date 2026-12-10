@@ -188,6 +188,9 @@ function mosque(cx, cz) {
   const l = new THREE.PointLight(0x44ff77, 30, 40, 2); l.position.set(cx + 6, 17, cz + 6); scene.add(l);
 }
 
+const SPAWN = { l1: [-65, -65], l2: [-13, 39], l3: [13, -13], l4: [79.5, 13] };
+const SPAWN_PTS = Object.values(SPAWN);
+const nearSpawn = (x, z, r) => SPAWN_PTS.some(p => Math.hypot(x - p[0], z - p[1]) < (r || 7));
 const blockCenters = []; for (let i = 0; i < 5; i++) blockCenters.push((i - 2) * STEP);
 const lotSpots = []; const mhSpots = []; const mosqueAt = [1, 4]; const SPECIAL = new Set(['0,1', '0,4', '3,0', '4,3']);
 for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
@@ -197,8 +200,8 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
   const r = rnd();
   if (r < .09) { // empty lot with junk
     lotSpots.push([cx, cz]);
-    for (let k = 0; k < 4; k++) crate(cx + rr(-6, 6), cz + rr(-6, 6));
-    barrel(cx + 3, cz - 2); continue;
+    for (let k = 0; k < 4; k++) { const jx = cx + rr(-6, 6), jz = cz + rr(-6, 6); if (!nearSpawn(jx, jz)) crate(jx, jz); }
+    if (!nearSpawn(cx + 3, cz - 2)) barrel(cx + 3, cz - 2); continue;
   }
   if (r < .55) { if (rnd() < .3) mhSpots.push([cx, cz, rr(0, 6.28)]); else building(cx, cz, 18, 18); }
   else if (r < .8) { building(cx - 4.6, cz, 8.8, 18); building(cx + 4.6, cz, 8.8, 18); }
@@ -225,7 +228,7 @@ for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
 for (let n = 0; n < 22; n++) {
   const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-68, 68); const off = rr(2.2, 3.4) * (rnd() < .5 ? 1 : -1);
   const x = alongX ? t : sc + off, z = alongX ? sc + off : t;
-  if (Math.hypot(x - START.x, z - START.z) < 8) continue;
+  if (nearSpawn(x, z, 8)) continue;
   if (rnd() < .45) car(x, z, alongX ? 0 : Math.PI / 2); else if (rnd() < .5) crate(x, z); else barrel(x, z);
 }
 // laundry lines across streets
@@ -1041,16 +1044,16 @@ let ghostSpeed = 2.6;
 
 // ---------- levels: 3 لفلات، قصة قصيرة + هدف واضح لكل لفل ----------
 const LEVELS = [
-  { n: 'المستوى 1 — الحارة', obj: 'اجمع تعويذتين من الحارة', need: 2, ts: [0, 2], spawn: [-65, -65], yaw: Math.PI, gs: 1, drain: .42, end: 'next',
+  { n: 'المستوى 1 — الحارة', obj: 'اجمع تعويذتين من الحارة', need: 2, ts: [0, 2], spawn: SPAWN.l1, yaw: Math.PI, gs: 1, drain: .42, end: 'next',
     fog: [0x0d0a12, .037], skel: false,
     story: 'ست الحارة ماتت من سنين، وكل ليلة بتدور على اللي ياخد مكانها. خد التعويذتين واطلع.' },
-  { n: 'المستوى 2 — المقبرة والخرابة', obj: 'تعويذة في المقبرة وتعويذة في الخرابة', need: 2, ts: [3, 1], spawn: [-13, 39], gs: 1.12, drain: .52, end: 'next',
+  { n: 'المستوى 2 — المقبرة والخرابة', obj: 'تعويذة في المقبرة وتعويذة في الخرابة', need: 2, ts: [3, 1], spawn: SPAWN.l2, gs: 1.12, drain: .52, end: 'next',
     fog: [0x140b0b, .045], skel: true,
     story: 'التعاويذ الباقية مدفونة هناك... واللي مدفون مش بيرتاح. عظام المقابر صحيت.' },
-  { n: 'المستوى 3 — البوابة', obj: 'هات آخر تعويذة واجري للبوابة الشرقية', need: 1, ts: [4], spawn: [13, -13], gs: 1.28, drain: .6, end: 'gate',
+  { n: 'المستوى 3 — البوابة', obj: 'هات آخر تعويذة واجري للبوابة الشرقية', need: 1, ts: [4], spawn: SPAWN.l3, gs: 1.28, drain: .6, end: 'gate',
     fog: [0x0a0810, .05], skel: true,
     story: 'آخر تعويذة عند طرف الحارة. خدها واجري للبوابة الشرقية... ومتبصلش وراك.' },
-  { n: 'المستوى 4 — النفق', obj: 'هات التعويذة الأخيرة واهرب من الباب اللي في آخر النفق', need: 1, ts: [5], spawn: [79.5, 13], gs: 1.34, drain: .5, end: 'tunnel',
+  { n: 'المستوى 4 — النفق', obj: 'هات التعويذة الأخيرة واهرب من الباب اللي في آخر النفق', need: 1, ts: [5], spawn: SPAWN.l4, gs: 1.34, drain: .5, end: 'tunnel',
     fog: [0x07080b, .058], skel: false,
     story: 'البوابة طلعت على نفق مترو مهجور... ومفيش رجوع. التعويذة الأخيرة جوه، والباب اللي في آخر النفق هو خلاصك.' }
 ];
@@ -1522,7 +1525,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 24;
+const GAME_VERSION = 25;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
