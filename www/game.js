@@ -323,7 +323,25 @@ addBox(HALF + 1, (GATE.z + 4 + HALF) / 2, 2, HALF - GATE.z - 4, wallMat, 14);
 
 // gate (closed until all talismans)
 const gateMat = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .8, metalness: .3 });
-const gateMesh = addBox(HALF + 1, GATE.z, 2, 8, gateMat, 8, 0, false);
+function buildGate() {
+  const g = new THREE.Group();
+  const woodA = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: .95 });
+  const woodB = new THREE.MeshStandardMaterial({ color: 0x5c3f24, roughness: .95 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x2c2c33, metalness: .75, roughness: .5 });
+  for (const sz of [-2, 2]) {
+    for (let i = 0; i < 8; i++) {
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(.3, 7.0, .44), i % 2 ? woodA : woodB);
+      pl.position.set(0, 3.55, sz - 1.72 + i * .49); g.add(pl);
+    }
+    for (const y of [1.0, 3.55, 6.2]) { const band = new THREE.Mesh(new THREE.BoxGeometry(.42, .26, 3.95), iron); band.position.set(0, y, sz); g.add(band); }
+    for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.SphereGeometry(.075, 8, 6), iron); st.position.set(.22, 1.0 + (i % 3) * 2.6, sz - 1.6 + (i * .42)); g.add(st); }
+  }
+  const lint = new THREE.Mesh(new THREE.BoxGeometry(1.1, .55, 8.5), new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 })); lint.position.set(0, 7.45, 0); g.add(lint);
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(.34, .5, .34), iron); lock.position.set(-.34, 3.4, 0); g.add(lock);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(.11, .03, 6, 12), iron); shackle.position.set(-.34, 3.72, 0); shackle.rotation.y = Math.PI / 2; g.add(shackle);
+  g.position.set(HALF + 1, 0, GATE.z); scene.add(g); return g;
+}
+const gateMesh = buildGate();
 const gateCol = { x0: HALF, x1: HALF + 2, z0: GATE.z - 4, z1: GATE.z + 4 }; colliders.push(gateCol);
 const gateLight = new THREE.PointLight(0xff3322, 25, 30, 2); gateLight.position.set(HALF - 4, 4, GATE.z); scene.add(gateLight);
 
@@ -1073,6 +1091,33 @@ function safeAround(ax, az, r = 3.4) { for (let k = 0; k < 60; k++) { const a = 
 let safeBuilt = false;
 function buildSafe() { if (safeBuilt) return; safeBuilt = true; safeAround(-26, 52 + 9, 3.6); safeAround(26, -52 + 8, 3.4); safeAround(-52, -26 + 8, 3.4); }
 function inSafe() { for (const s of SAFE) if (Math.hypot(s.x - S.pos.x, s.z - S.pos.z) < s.r) return s; return null; }
+// ---------- 4 keys for the hara gate ----------
+const KEYS = [];
+function makeKey(x, z) {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: .8, roughness: .35, emissive: 0x241a05 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.085, .026, 8, 16), gold); ring.position.y = .3; g.add(ring);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .3, 8), gold); shaft.position.y = .1; g.add(shaft);
+  for (const [dy, w] of [[.04, .085], [-.02, .06]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w, .03, .02), gold); t.position.set(w / 2 + .01, dy, 0); g.add(t); }
+  const l = new THREE.PointLight(0xffd68a, .45, 4.5, 2); l.position.y = .3; g.add(l);
+  g.position.set(x, .55, z); scene.add(g);
+  KEYS.push({ g, x, z, got: false, ph: rr(0, 6.3) });
+}
+function buildKeys() {
+  if (KEYS.length) return;
+  for (const [ax, az] of [[-52, -26], [26, -52], [-52, 52], [52, 26]]) {
+    let done = false;
+    for (let k = 0; k < 70 && !done; k++) { const a = k * 2.399, rad = 2.5 + k * .4; const x = ax + Math.cos(a) * rad, z = az + Math.sin(a) * rad; if (safeFree(x, z)) { makeKey(x, z); done = true; } }
+  }
+}
+function keysGot() { let n = 0; for (const k of KEYS) if (k.got) n++; return n; }
+function keyTick(dt) { buildKeys(); for (const k of KEYS) { if (k.got) continue; k.g.rotation.y += dt * 1.5; k.g.position.y = .55 + Math.sin((S.t + k.ph) * 2) * .07; } }
+function tryGate() {
+  if (S.gOpen) { say('الباب مفتوح، امشي', 2000); return; }
+  const n = S.keys || 0;
+  if (n < 4) { say(`باب الحارة مقفول — معاك ${n} من 4 مفاتيح`, 3500); burst(.3, .2, 600, 'lowpass'); return; }
+  openGate();
+}
 function wardrobe(x, z, rot) {
   hideSpots.push({ x, z }); const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, .6), wood); m.position.set(x, 1.1, z); m.rotation.y = rot; scene.add(m); const c = Math.abs(Math.sin(rot)) > .5; colliders.push({ x0: x - (c ? .3 : .7), x1: x + (c ? .3 : .7), z0: z - (c ? .7 : .3), z1: z + (c ? .7 : .3) }); }
 function nightstand(x, z) { addBox(x, z, .5, .5, wood, .55); const l = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); l.position.set(x, .7, z); scene.add(l); halo(x, .7, z, 1.2, 0xffcf90); ilamp(x, .9, z, rnd() < .7); }
@@ -1577,18 +1622,23 @@ function actTrigger() {
   if (!S.run || S.over) return;
   if (S.hidden) { exitHide(); return; }
   if (S.sleeping) return;
+  buildKeys();
+  for (const k of KEYS) if (!k.got && Math.hypot(k.g.position.x - S.pos.x, k.g.position.z - S.pos.z) < 2.2) { k.got = true; k.g.visible = false; S.keys = (S.keys || 0) + 1; updHud(); sfxPickup(); say(`مفتاح باب الحارة: ${S.keys} من 4`, 3000); if (S.keys >= 4) { say('معاك الأربع مفاتيح... روح للباب الشرقي', 5200); tone(660, .5, 'sine', .25, 990); } return; }
+  if (Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) { tryGate(); return; }
   for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { useZone(zp); return; }
   for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { startChant(idx); return; }
   for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { enterHide(sp); return; }
   for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { startSleep(sp); return; }
 }
 function actTick() {
-  buildSafe();
+  buildSafe(); buildKeys();
   const b = $('act'); let lab = '';
   if (S.hidden) lab = 'اخرج';
   else if (S.sleeping) lab = '';
   else { for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { lab = zp.back ? 'اطلع' : 'انزل'; break; }
     if (!lab) for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { lab = 'خد'; break; }
+    if (!lab) for (const k of KEYS) if (!k.got && Math.hypot(k.g.position.x - S.pos.x, k.g.position.z - S.pos.z) < 2.2) { lab = 'خد المفتاح'; break; }
+    if (!lab && Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) lab = S.gOpen ? 'اطلع' : 'افتح الباب';
     if (!lab) for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'اختبى'; break; }
     if (!lab) for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'نام'; break; } }
   b.innerHTML = lab ? '✋ ' + lab : '✋'; b.style.display = S.run && !S.over ? 'flex' : 'none'; b.classList.toggle('on', !!lab);
@@ -1703,7 +1753,7 @@ const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... 
 // ---------- state ----------
 
 const NET = { on: false, host: false, conn: null, rp: null, gp: null, acc: 0, send(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (e) { } }, tick(dt) { this.acc += dt; if (this.acc < .1) return; this.acc = 0; this.send({ t: 'p', x: S.pos.x, z: S.pos.z, y: S.yaw }); if (this.host) this.send({ t: 'g', x: ghost.position.x, z: ghost.position.z }); } };
-const S = { bat: 100, run: false, over: false, hp: 100, inv: 0, hidden: false, seenHide: false, sleeping: false, sleepT: 0, roamX: 0, roamZ: 0, roamT: 0, yaw: 0, pitch: 0, pos: new THREE.Vector3(START.x, 1.65, START.z), vel: new THREE.Vector3(), got: 0, stam: 1, bob: 0, stepT: 0, gOpen: false, scare: 0, t: 0, danger: 0, whisperT: 20 };
+const S = { bat: 100, run: false, over: false, hp: 100, inv: 0, hidden: false, seenHide: false, sleeping: false, sleepT: 0, roamX: 0, roamZ: 0, roamT: 0, yaw: 0, pitch: 0, pos: new THREE.Vector3(START.x, 1.65, START.z), vel: new THREE.Vector3(), got: 0, keys: 0, stam: 1, bob: 0, stepT: 0, gOpen: false, scare: 0, t: 0, danger: 0, whisperT: 20 };
 
 // ---------- مخرج الرعب: أحداث بتحصل في اللعبة ----------
 let scareCd = 26, flickT = 0, SCARESP = null;
@@ -1845,11 +1895,11 @@ const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
 function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? 'linear-gradient(90deg,#7a1208,#e04a2a)' : S.bat < 50 ? 'linear-gradient(90deg,#7a5a08,#e0a52a)' : 'linear-gradient(90deg,#5a6a2a,#a9c04a)'; } }
-function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need}`; }
+function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4`; }
 
 function resetGame() {
   S.hp = 100; S.inv = 0; S.hidden = false; S.seenHide = false; S.sleeping = false; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; updHp();
-  S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.got = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
+  S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.got = 0; S.keys = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
   talismans.forEach(t => { t.got = false; t.m.visible = true; });
   RISE.st = 0; RISE.t = 0; if (riseG) { scene.remove(riseG); riseG = null; } crackM.visible = false; moundM.scale.set(1, 0, 1); risePts.userData.life.fill(0); risePts.visible = false;
   gateCol.x0 = HALF; gateMesh.position.y = 4; gateLight.color.set(0xff3322);
@@ -1887,6 +1937,7 @@ function showLevelCard(LV) {
   showLevelCard._t = setTimeout(() => c.classList.remove('show'), 4600);
 }
 function openGate() {
+  if ((S.keys || 0) < 4) { say(`الباب مقفول — ناقصك ${4 - (S.keys || 0)} مفاتيح`, 4000); burst(.35, .2, 600, 'lowpass'); return; }
   S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88);
   say('البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري');
 }
@@ -1947,6 +1998,7 @@ function endGame(win, fromNet) {
   if (win && S.maskTouch && (S.san == null || S.san) < 35) { t = 'طلعت... بس مش لوحدك'; pr = 'عديت البوابة، والقناع عدى معاك. حاجة منك فضلت هناك، وحاجة منها فضلت فيك. ده كان تمن النجاة.'; }
   else if (win && S.maskTouch) { t = 'نجيت، وفي إيدك حاجة مش بتاعتك'; pr = 'شفت اللي ورا القناع وفضلت ماشي. الحارة سابتك تعدي، بس اللي شفته مش هيسيبك.'; }
   else if (!win && S.maskTouch) { t = 'القناع قرب أوي'; pr = 'لمستك، وكل حاجة بعد كده بقت بطيئة. الحارة خدت اللي عايزاه.'; }
+  if (win && (S.keys || 0) >= 4) { t = 'رجعت بيتك الأصلي'; pr = 'فتحت باب الحارة بالأربع مفاتيح ومشيت، ووصلت بيتك. الحارة فضلت وراك، بس هي عمرها ما بتنسى حد.'; }
   $('oT').textContent = t; $('oT').style.color = win ? '#c9b27a' : '#b3261e';
   $('oP').textContent = pr;
   if (win) { tone(330, 1.2, 'sine', .3); tone(495, 1.6, 'sine', .25); } 
@@ -2217,7 +2269,7 @@ function update(dt) {
   scareTick(dt); perfTick(dt);
   if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w + Math.sin(S.t * .3) * .03; }
   if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
-  musicTick(dt); ambTick(dt); sceneTick(dt);
+  musicTick(dt); ambTick(dt); sceneTick(dt); keyTick(dt);
   // looking at ghost close = scare shake
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
@@ -2469,7 +2521,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
