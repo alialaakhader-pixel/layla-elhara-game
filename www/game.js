@@ -870,6 +870,9 @@ addSpirit(GRA.x - 5.6, GRA.z + 1.4, -1.57, 0x9a9486, 'grandma', 'يا يوسف..
 addSpirit(CEM.x - 2, CEM.z - 2, 3.1, 0x8a8472, 'cemetery', 'ده مكانك', {});
 
 // ---------- تفاصيل جو الرعب: كتابة على الحيطة، جثث وآثار دم، مخابي إضافية ----------
+const vanishFigs = [];
+function makeVanish() { const m = makeSpirit(0x8f8a7c, 1.04); m.visible = false; scene.add(m); vanishFigs.push({ m, litT: 0, cool: 4 }); }
+makeVanish(); makeVanish();
 const wallSigns = [];
 const WALL_LINES = ['متبصش وراك', 'هي شايفاني', 'الست مش ستك', 'يوسف ارجع', 'مفيش خروج من هنا', 'اللي سمع كلامها مارجعش'];
 function wallSignMesh(x, z, rotY, text) {
@@ -1653,6 +1656,26 @@ function update(dt) {
     if (S.san < 30 && !S.sanWarn) { S.sanWarn = 1; say('عقلك مش معاك... اهدى شوية', 3000); speak('يوسف'); }
     if (S.san > 55) S.sanWarn = 0;
   }
+  // ---------- أشكال بتظهر في نور الكشاف وتختفي لما تبص تاني ----------
+  for (const V of vanishFigs) {
+    V.cool = Math.max(0, (V.cool || 0) - dt);
+    const vx = V.m.position.x - S.pos.x, vz = V.m.position.z - S.pos.z, vd = Math.hypot(vx, vz);
+    let vlook = 0;
+    if (vd > .1) vlook = (vx / vd) * (-Math.sin(S.yaw)) + (vz / vd) * (-Math.cos(S.yaw));
+    const litNow = flashOn && vd > 5.5 && vd < 26 && vlook > .92 && !S.hidden;
+    if (!V.m.visible) { if (litNow && V.cool <= 0) { V.m.visible = true; V.litT = 0; tone(300, .5, 'sine', .05, 200); } }
+    else {
+      if (litNow) V.litT += dt; else V.litT = Math.max(0, V.litT - dt * .5);
+      V.m.rotation.y = Math.atan2(S.pos.x - V.m.position.x, S.pos.z - V.m.position.z);
+      if (V.litT > 1.3) {
+        V.m.visible = false; V.cool = rr(7, 13);
+        S.san = Math.max(0, (S.san == null ? 100 : S.san) - 6);
+        burst(.4, .4, 2200, 'highpass'); say('كانت واقفة هنا... مش موجودة', 2600);
+        const a2 = Math.random() * 6.28, d2 = rr(12, 22);
+        V.m.position.set(clampG(S.pos.x + Math.sin(a2) * d2, 'x'), 0, clampG(S.pos.z + Math.cos(a2) * d2, 'z'));
+      }
+    }
+  }
   if (wallSigns && wallSigns.length) for (const ws of wallSigns) {
     const dd = Math.hypot(ws.x - S.pos.x, ws.z - S.pos.z);
     const lit = flashOn && dd < 11;
@@ -1858,7 +1881,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get hideSpots() { return hideSpots; } };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
