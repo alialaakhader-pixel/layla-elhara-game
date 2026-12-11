@@ -222,12 +222,30 @@ function building(cx, cz, w, d) {
     }
   }
 }
+const LAMPI = { pole: [], arm: [], bulb: [] };
 function lamp(x, z) {
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 5, 6), metal); p.position.set(x, 2.5, z); scene.add(p);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(.9, .08, .08), metal); arm.position.set(x + .4, 5, z); scene.add(arm);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xf2f7ff })); bulb.position.set(x + .8, 4.9, z); scene.add(bulb); const hl = halo(x + .8, 4.9, z, 5);
-  const lo = rnd() < .85; hl.visible = lo; lamps.push({ x: x + .8, z, y: 4.7, on: lo, bulb, t: rnd() * 10 });
+  instPush(LAMPI.pole, x, 2.5, z, 1, 1, 1, 0);
+  instPush(LAMPI.arm, x + .4, 5, z, 1, 1, 1, 0);
+  const lo = rnd() < .85;
+  const idx = LAMPI.bulb.length;
+  instPush(LAMPI.bulb, x + .8, 4.9, z, 1, 1, 1, 0);
+  const hl = halo(x + .8, 4.9, z, 5); hl.visible = lo;
+  lamps.push({ x: x + .8, z, y: 4.7, on: lo, i: idx, bulb: { visible: lo }, t: rnd() * 10 });
   colliders.push({ x0: x - .15, x1: x + .15, z0: z - .15, z1: z + .15 });
+}
+let lampBulbIM = null;
+const _lampCol = new THREE.Color();
+function setLampBulb(i, on) {
+  if (!lampBulbIM || i === undefined) return;
+  lampBulbIM.setColorAt(i, _lampCol.setHex(on ? 0xf2f7ff : 0x10151a));
+  if (lampBulbIM.instanceColor) lampBulbIM.instanceColor.needsUpdate = true;
+}
+function buildLampInstances() {
+  const mk = (arr, geo, mat) => { if (!arr.length) return null; const im = new THREE.InstancedMesh(geo, mat, arr.length); for (let i = 0; i < arr.length; i++) im.setMatrixAt(i, arr[i]); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; scene.add(im); return im; };
+  mk(LAMPI.pole, new THREE.CylinderGeometry(.07, .1, 5, 6), metal);
+  mk(LAMPI.arm, new THREE.BoxGeometry(.9, .08, .08), metal);
+  lampBulbIM = mk(LAMPI.bulb, new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  for (const l of lamps) if (l.i !== undefined) setLampBulb(l.i, l.on);
 }
 const carSpots = []; const procCars = []; let carGeo = null;
 const swayers = [];
@@ -1630,7 +1648,7 @@ function lightBudget() {
 }
 let budgetReady = false;
 function perfTick(dt) {
-  if (!budgetReady) { budgetReady = true; collectBudgetLights(); lightBudget(); }
+  if (!budgetReady) { budgetReady = true; buildLampInstances(); collectBudgetLights(); lightBudget(); }
   lightT -= dt;
   if (lightT <= 0) { lightT = .35; lightBudget(); }
   perfAcc += dt; perfN++;
@@ -1659,7 +1677,7 @@ function scareTick(dt) {
   const san = S.san == null ? 100 : S.san;
   scareCd = rr(20, 42) * (san < 55 ? .62 : 1);
   const roll = Math.random();
-  if (roll < .24) scareSlide(); else if (roll < .5) scareApparition(); else if (roll < .68) scareSlam(); else if (roll < .82) scareFlicker(); else if (roll < .93) scareSteps(); else scareFaceFlash();
+  if (roll < .2) scareSlide(); else if (roll < .4) scareApparition(); else if (roll < .55) scareSlam(); else if (roll < .68) scareFlicker(); else if (roll < .78) scareSteps(); else if (roll < .9) scareFaceFlash(); else if (roll < .96) scareShadowPass(); else scareDoorCreak();
 }
 function scareSlide() {
   const cand = PROPS.filter(p => { const d = Math.hypot(p.m.position.x - S.pos.x, p.m.position.z - S.pos.z); return d > 2.4 && d < 15; });
@@ -1700,7 +1718,34 @@ function scareSlam() {
   sfxNoise(.5, .24, 300, 'lowpass'); tone(82, .5, 'sawtooth', .2, 44);
   S.scare = Math.max(S.scare, .8);
 }
-let FACEFL = null;
+let FACEFL = null, SHADOWP = null;
+function scareShadowPass() {
+  if (!SHADOWP) {
+    const [c, x] = cv(128, 160);
+    const g = x.createRadialGradient(64, 90, 6, 64, 80, 78);
+    g.addColorStop(0, 'rgba(0,0,0,.96)'); g.addColorStop(.5, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 160);
+    x.fillStyle = 'rgba(0,0,0,.9)'; x.beginPath(); x.ellipse(64, 44, 19, 23, 0, 0, 6.3); x.fill();
+    SHADOWP = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: .92 }));
+    SHADOWP.visible = false; scene.add(SHADOWP);
+  }
+  const a = S.yaw + Math.PI, side = rr(-1, 1);
+  const cx0 = S.pos.x + Math.sin(a) * 4.4, cz0 = S.pos.z + Math.cos(a) * 4.4;
+  const ox = Math.cos(a) * 2.5 * side, oz = -Math.sin(a) * 2.5 * side;
+  SHADOWP.position.set(cx0 + ox, 1.5, cz0 + oz); SHADOWP.lookAt(camera.position); SHADOWP.visible = true;
+  scareAnim.push({ m: SHADOWP, t: 0, dur: 1.15, x0: cx0 + ox, z0: cz0 + oz, x1: cx0 - ox, z1: cz0 - oz, rot: false, done: () => { SHADOWP.visible = false; } });
+  sfxNoise(1.1, .05, 900, 'bandpass', 2); tone(70, .9, 'sine', .06, 48);
+  S.scare = Math.max(S.scare, .45);
+}
+function scareDoorCreak() {
+  const a = S.yaw + rr(-.9, .9), x = S.pos.x + Math.sin(a) * 3.4, z = S.pos.z + Math.cos(a) * 3.4;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.2, .1), wood);
+  door.position.set(x, 1.1, z);
+  const r0 = a + Math.PI / 2 - .15; door.rotation.y = r0; scene.add(door);
+  scareAnim.push({ m: door, t: 0, dur: 1.3, x0: x, z0: z, x1: x, z1: z, rot: true, r0, r1: r0 - 1.0, done: () => setTimeout(() => scene.remove(door), 900) });
+  sfxNoise(1.3, .1, 1800, 'bandpass', 6); tone(240, 1.2, 'sawtooth', .04, 150);
+  S.danger = Math.max(S.danger, .3);
+}
 function scareSteps() {
   for (let i = 0; i < 5; i++) setTimeout(() => { sfxNoise(.12, .13, 480, 'bandpass', 1.2); tone(60, .13, 'sine', .13, 38); }, i * 340);
   S.danger = Math.max(S.danger, .32);
@@ -1715,10 +1760,10 @@ function scareFaceFlash() {
   setTimeout(() => { if (FACEFL && !window.__holdFace) FACEFL.visible = false; }, 430);
 }
 function scareFlicker() {
-  for (const L of lamps) { if (L.on) { L.on0 = true; L.on = false; if (L.bulb && L.bulb.material && L.bulb.material.color) L.bulb.material.color.setHex(0x1c2733); } }
+  for (const L of lamps) { if (L.on) { L.on0 = true; L.on = false; setLampBulb(L.i, false); } }
   flickT = 1.4;
   sfxNoise(1.1, .06, 240, 'lowpass'); tone(58, 1.25, 'sine', .1, 40);
-  setTimeout(() => { for (const L of lamps) { if (L.on0) { L.on = true; if (L.bulb && L.bulb.material && L.bulb.material.color) L.bulb.material.color.setHex(0xf2f7ff); } } }, 1400);
+  setTimeout(() => { for (const L of lamps) { if (L.on0) { L.on = true; setLampBulb(L.i, true); } } }, 1400);
 }
 const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
@@ -2204,7 +2249,7 @@ function frame() {
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
   lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl : 0; });
-  lamps.forEach(l => { if (!(l.bulb.userData && l.bulb.userData.culled)) l.bulb.visible = l.on; });
+  lamps.forEach(l => setLampBulb(l.i, l.on));
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
   renderer.render(scene, camera);
@@ -2345,7 +2390,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get SCARE() { return { steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
