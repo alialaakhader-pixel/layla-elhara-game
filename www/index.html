@@ -45,9 +45,24 @@ button.go:active{background:#a01c15}
 #errbox small{color:#e0b0b0;word-break:break-word;font-size:12px;display:block;margin:6px 0}
 #errbox button{margin-top:8px;background:#7d1510;border:1px solid #c0392b;color:#fff;border-radius:8px;padding:8px 16px;font-size:15px;font-family:inherit}
 button.go[disabled]{opacity:.55}
+#load{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 30%,#160505,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s;font-family:Tahoma,Arial,sans-serif}
+#load.gone{opacity:0;pointer-events:none}
+#load .drip{position:absolute;top:0;left:0;right:0;height:34vh;overflow:hidden;pointer-events:none}
+#load .drip i{position:absolute;top:0;width:9px;background:linear-gradient(#8b0d0d,#3d0000 70%,rgba(60,0,0,0));border-radius:0 0 50% 50%;animation:dr 9s ease-in-out infinite}
+@keyframes dr{0%{height:8vh}50%{height:26vh}100%{height:8vh}}
+#load h1{font-size:clamp(34px,10vw,64px);margin:0;color:#b3140d;letter-spacing:2px;text-shadow:0 0 18px #6b0000,0 0 3px #000,0 3px 0 #3d0000;animation:tflick 5s infinite}
+#load .sub{margin:10px 0 0;color:#8d8474;font-size:14px;letter-spacing:1px}
+#load .bar{margin-top:26px;width:min(320px,74vw);height:7px;background:rgba(255,255,255,.09);border-radius:6px;overflow:hidden;box-shadow:0 0 14px rgba(120,0,0,.5) inset}
+#load .bar i{display:block;height:100%;width:2%;background:linear-gradient(90deg,#4a0000,#c0392b,#ff5a4a);transition:width .35s}
+#load .ln{margin-top:14px;color:#cfc7b4;font-size:16px;min-height:22px;opacity:.9}
+#load .cnt{margin-top:6px;color:#6f6858;font-size:12px}
 </style>
 </head>
 <body>
+<div id="load"><div class="drip"><i style="left:8%;animation-delay:0s"></i><i style="left:22%;animation-delay:1.4s;width:6px"></i><i style="left:41%;animation-delay:.7s;width:12px"></i><i style="left:63%;animation-delay:2.1s"></i><i style="left:78%;animation-delay:1.1s;width:7px"></i><i style="left:92%;animation-delay:2.8s;width:10px"></i></div>
+<h1>ليالي الحارة</h1><div class="sub">جوّه الحارة، بعد نص الليل</div>
+<div class="bar"><i id="ldb"></i></div><div class="ln" id="ldt">بنجهّز الحارة...</div><div class="cnt" id="ldc"></div></div>
+
 <canvas id="c"></canvas><div id="vig"></div><div id="vigr"></div><canvas id="grain" width="256" height="256"></canvas><div id="flash"></div>
 <div id="hud"><div class="box" id="hTal"></div><div class="box"><span id="arrow">⬆</span> <span id="hDist"></span></div></div>
 <div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;top:74px;left:8px;border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div><div id="hpw"><i id="hpb"></i></div><div id="chantw" style="display:none;position:fixed;top:66px;left:14px;width:150px;height:9px;background:rgba(255,255,255,.13);border-radius:4px;z-index:6;box-shadow:0 0 8px #000"><div id="chantb" style="width:0%;height:100%;background:#8ef;border-radius:3px"></div></div><div id="sanw" style="position:fixed;top:45px;left:14px;width:150px;height:6px;background:rgba(255,255,255,.13);border-radius:4px;z-index:5;box-shadow:0 0 6px #000"><div id="sanb" style="width:100%;height:100%;background:#a56cf0;border-radius:3px"></div></div><div id="batw" style="position:fixed;top:53px;left:14px;width:150px;height:7px;background:rgba(255,255,255,.13);border-radius:4px;z-index:5;box-shadow:0 0 6px #000"><div id="batb" style="width:100%;height:100%;background:#4c5;border-radius:3px"></div></div>
@@ -177,6 +192,26 @@ sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3
 })();
 </script>
 <script>document.getElementById("fsBtn").addEventListener("click",function(){ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else if(window.__fsGo){ window.__fsGo(); } });</script>
-<script type="module" src="game.js?v=38" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
+<script>
+(function(){
+  var L=document.getElementById('load'); if(!L) return;
+  var bar=document.getElementById('ldb'), txt=document.getElementById('ldt'), cnt=document.getElementById('ldc');
+  var done=0, bytes=0, lines=['بنجهّز الحارة...','بندوّر على الحجب...','في حد واقف وراك...','الست صاحية...','متقفلش الصفحة، الحارة بتفتح'], li=0, t0=Date.now();
+  var of=window.fetch;
+  window.fetch=function(u,o){ var s=String(u&&u.url||u); var asset=/\.(glb|gltf|bin|jpe?g|png|mp3|ogg|wav)(\?|$)/i.test(s);
+    return of.apply(this,arguments).then(function(r){ if(asset){ done++; try{ var cl=+(r.headers.get('content-length')||0); if(cl) bytes+=cl; }catch(e){} } return r; }); };
+  setInterval(function(){ li=(li+1)%lines.length; txt.textContent=lines[li]; }, 1900);
+  var iv=setInterval(function(){
+    var ready=!!(window.__game&&window.__game.S);
+    var p=ready?100:Math.min(94,Math.round(done/13*100)+Math.min(20,Math.round((Date.now()-t0)/900)));
+    bar.style.width=Math.max(3,p)+'%';
+    if(bytes>1048576) cnt.textContent='حمّلنا '+(bytes/1048576).toFixed(1)+' م.ب في '+done+' ملف';
+    else if(done) cnt.textContent='حمّلنا '+done+' ملف';
+    if(ready){ clearInterval(iv); txt.textContent='الحارة جاهزة. ادخل.'; setTimeout(function(){ L.classList.add('gone'); setTimeout(function(){ L.style.display='none'; },900); },450); }
+    if(Date.now()-t0>45000 && !ready){ txt.textContent='التحميل بطيء... جرّب تعمل تحديث للصفحة'; }
+  },250);
+})();
+</script>
+<script type="module" src="game.js?v=39" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>
