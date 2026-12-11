@@ -1598,14 +1598,28 @@ $('act').addEventListener('click', actTrigger);
 
 // ---------- audio ----------
 let AC, master, droneG, windG, breathG, heart = { next: 0 }, voiceOK = 'speechSynthesis' in window;
+const SCENE_AUD = {
+  hara: { d: .1, w: .085, b: 0, sc: [0, 3, 5, 7, 10], base: 110, v: .03, gap: [3.4, 5.6] },
+  house: { d: .17, w: .028, b: .028, sc: [0, 1, 3, 5, 8], base: 82.4, v: .038, gap: [2.6, 4.4] },
+  cellar: { d: .23, w: .008, b: .06, sc: [0, 1, 6, 7], base: 55, v: .045, gap: [3.2, 5.2] }
+};
+let curScene = '', sceneFade = 0;
+function musicScene() { if (S.gy < -1) return 'cellar'; for (const h of [[26, -52], [-52, 52], [-52, -26], [-26, 52], [-78, 52]]) if (Math.hypot(S.pos.x - h[0], S.pos.z - h[1]) < 9.5) return 'house'; return 'hara'; }
+function sceneTick(dt) {
+  if (!AC || !S.run || S.over) return;
+  const sc = musicScene();
+  if (sc === curScene) return;
+  curScene = sc; const A = SCENE_AUD[sc]; const t = AC.currentTime;
+  for (const [g, val] of [[droneG, A.d], [windG, A.w], [breathG, A.b]]) { if (!g) continue; try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(val, t, .8); } catch (e) { g.gain.value = val; } }
+}
 function musicTick(dt) {
   if (!AC || !S.run || S.over) return;
   S.musicT = (S.musicT || 0) - dt;
   if (S.musicT > 0) return;
-  S.musicT = rr(2.2, 3.8) * (1 - S.danger * .35);
-  const SC = [0, 3, 5, 7, 10];
-  const base = 110 * Math.pow(2, (SC[(rnd() * SC.length) | 0] + (rnd() < .35 ? 12 : 0)) / 12);
-  const v = .035 + S.danger * .03;
+  const A = SCENE_AUD[curScene] || SCENE_AUD.hara;
+  S.musicT = rr(A.gap[0], A.gap[1]) * (1 - S.danger * .35);
+  const base = A.base * Math.pow(2, (A.sc[(rnd() * A.sc.length) | 0] + (rnd() < .35 ? 12 : 0)) / 12);
+  const v = A.v + S.danger * .03;
   tone(base, 2.6, 'sine', v, base * .995);
   tone(base * 2, 1.8, 'triangle', v * .35, base * 1.99);
   if (rnd() < .3) tone(base * 3, 1.2, 'sine', v * .2, base * 2.9);
@@ -2191,18 +2205,19 @@ function update(dt) {
   }
   // heartbeat
   S.hbT = (S.hbT || 0) - dt;
-  if (S.danger > .1) {
+  {
     if (S.hbT <= 0) {
-      const hv = Math.min(1, .22 + S.danger * .95);
-      thump(hv); setTimeout(() => thump(hv * .6), 155);
-      S.hbT = 1.42 - S.danger * 1.02;
-      if (S.danger > .6) burst(.45, .03 + S.danger * .05, 900, 'bandpass');
+      const dn = Math.max(0, Math.min(1, S.danger));
+      const hv = Math.min(1, .1 + dn * 1.15);
+      thump(hv); setTimeout(() => thump(hv * .62), 150);
+      S.hbT = 2.05 - dn * 1.62 - (S.stam < .25 ? .12 : 0);
+      if (dn > .6) burst(.45, .03 + dn * .05, 900, 'bandpass');
     }
-  } else S.hbT = Math.min(S.hbT, .6);
+  }
   scareTick(dt); perfTick(dt);
-  if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
-  if (breathG) breathG.gain.value = .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
-  musicTick(dt); ambTick(dt);
+  if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w + Math.sin(S.t * .3) * .03; }
+  if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
+  musicTick(dt); ambTick(dt); sceneTick(dt);
   // looking at ghost close = scare shake
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
@@ -2454,7 +2469,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
