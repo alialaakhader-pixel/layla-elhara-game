@@ -868,6 +868,46 @@ addSpirit(SCH.x + 5, SCH.z - 6.8, 0, 0x8a8472, 'school', 'ماتسبنيش لو�
 addSpirit(KHA.x + 1.5, KHA.z + 3, 3.1, 0x6a604a, 'kharaba', 'كنت مستنيك', { crouch: true });
 addSpirit(GRA.x - 5.6, GRA.z + 1.4, -1.57, 0x9a9486, 'grandma', 'يا يوسف... تعالى', {});
 addSpirit(CEM.x - 2, CEM.z - 2, 3.1, 0x8a8472, 'cemetery', 'ده مكانك', {});
+
+// ---------- تفاصيل جو الرعب: كتابة على الحيطة، جثث وآثار دم، مخابي إضافية ----------
+const wallSigns = [];
+const WALL_LINES = ['متبصش وراك', 'هي شايفاني', 'الست مش ستك', 'يوسف ارجع', 'مفيش خروج من هنا', 'اللي سمع كلامها مارجعش'];
+function wallSignMesh(x, z, rotY, text) {
+  const g = new THREE.Group();
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.3, .14), new THREE.MeshStandardMaterial({ color: 0x120f0d, roughness: 1 }));
+  panel.position.y = 1.15; g.add(panel);
+  const [cc, cx] = cv(512, 384);
+  cx.clearRect(0, 0, 512, 384);
+  cx.font = 'bold 76px Tahoma'; cx.textAlign = 'center'; cx.direction = 'rtl';
+  cx.fillStyle = 'rgba(198,26,26,1)';
+  cx.fillText(text, 256, 200);
+  const tt = new THREE.CanvasTexture(cc); tt.needsUpdate = true;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.95), new THREE.MeshBasicMaterial({ map: tt, transparent: true, opacity: .6 }));
+  face.position.set(0, 1.2, .081); g.add(face);
+  g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
+  colliders.push({ x0: x - 1.4, x1: x + 1.4, z0: z - .3, z1: z + .3 });
+  wallSigns.push({ m: face, x, z });
+}
+{
+  const spots = [[streetC[1] + 9, streetC[0] - 9], [streetC[3] - 10, streetC[4] + 8], [SCH.x - 8, SCH.z + 6], [KHA.x + 7, KHA.z - 6], [GRA.x + 6, GRA.z + 5], [CEM.x - 6, CEM.z + 6]];
+  spots.forEach((sp, i) => { const f = freeSpot(sp[0], sp[1], 1.6); if (f) wallSignMesh(f[0], f[1], Math.atan2(streetC[2] - f[0], streetC[2] - f[1]), WALL_LINES[i]); });
+}
+function corpseAt(x, z, rotY) {
+  const g = new THREE.Group();
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x39352f, roughness: 1 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, 1.0, 8), cloth); body.rotation.z = Math.PI / 2; body.position.y = .2; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9a8a74, roughness: 1 })); head.position.set(.62, .22, 0); g.add(head);
+  for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(.09, .08, .72, 6), cloth); leg.rotation.z = Math.PI / 2; leg.rotation.y = sd * .12; leg.position.set(-.72, .16, sd * .16); g.add(leg); }
+  const [bc, bx] = cv(128, 128);
+  const gr = bx.createRadialGradient(64, 64, 4, 64, 64, 60); gr.addColorStop(0, 'rgba(92,8,8,.85)'); gr.addColorStop(1, 'rgba(60,4,4,0)');
+  bx.fillStyle = gr; bx.fillRect(0, 0, 128, 128);
+  const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, opacity: .9, depthWrite: false }));
+  bl.rotation.x = -Math.PI / 2; bl.position.set(-.3, .012, 0); g.add(bl);
+  g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
+}
+[[streetC[2] + 12, streetC[1] - 12], [KHA.x - 9, KHA.z + 9], [CEM.x + 8, CEM.z - 8], [GRA.x - 7, GRA.z - 7]].forEach((sp, i) => { const f = freeSpot(sp[0], sp[1], 1.2); if (f) corpseAt(f[0], f[1], i * 1.3); });
+[[streetC[1] - 8, streetC[2] + 8], [streetC[4] - 8, streetC[3] + 7], [SCH.x + 9, SCH.z + 9]].forEach((sp, i) => { const f = freeSpot(sp[0], sp[1], 1.3); if (f) wardrobe(f[0], f[1], i % 2 ? Math.PI / 2 : 0); });
+
 function spiritTick(dt) {
   for (const sp of spirits) {
     const d = Math.hypot(sp.m.position.x - S.pos.x, sp.m.position.z - S.pos.z);
@@ -1613,6 +1653,12 @@ function update(dt) {
     if (S.san < 30 && !S.sanWarn) { S.sanWarn = 1; say('عقلك مش معاك... اهدى شوية', 3000); speak('يوسف'); }
     if (S.san > 55) S.sanWarn = 0;
   }
+  if (wallSigns && wallSigns.length) for (const ws of wallSigns) {
+    const dd = Math.hypot(ws.x - S.pos.x, ws.z - S.pos.z);
+    const lit = flashOn && dd < 11;
+    const o = lit ? .92 + Math.sin(S.t * 2.5) * .06 : .45;
+    if (ws.m.material.opacity !== o) ws.m.material.opacity = o;
+  }
   if (mGhost.visible) { mGhost.userData.hT = (mGhost.userData.hT || 0) - dt; const kk = Math.max(0, mGhost.userData.hT / 1.8); mGhost.scale.setScalar(.55 + kk * .45); if (mGhost.userData.hT <= 0) mGhost.visible = false; }
   const shake = S.danger > .5 && look > .6 ? (S.danger - .5) * .02 : 0;
   const sh2 = S.danger * S.danger * .014; camera.rotation.x += (Math.random() - .5) * sh2; camera.rotation.y += (Math.random() - .5) * sh2; camera.rotation.x += (Math.random() - .5) * shake; camera.rotation.y += (Math.random() - .5) * shake;
@@ -1812,7 +1858,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; } };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get hideSpots() { return hideSpots; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
