@@ -1614,6 +1614,34 @@ const S = { bat: 100, run: false, over: false, hp: 100, inv: 0, hidden: false, s
 // ---------- مخرج الرعب: أحداث بتحصل في اللعبة ----------
 let scareCd = 26, flickT = 0, SCARESP = null;
 const scareAnim = [];
+// ---------- ميزانية الإضاءة (أكبر سبب بطء على الموبايل) + دقة متغيرة ----------
+const BUDGET_LIGHTS = [];
+let lightT = 0, perfAcc = 0, perfN = 0;
+function collectBudgetLights() {
+  scene.traverse(o => { if (o.isPointLight && o.parent === scene) BUDGET_LIGHTS.push(o); });
+}
+function lightBudget() {
+  const N = 10;
+  if (BUDGET_LIGHTS.length <= N) return;
+  const cp = camera.position;
+  for (const l of BUDGET_LIGHTS) l.userData.d = l.position.distanceToSquared(cp);
+  BUDGET_LIGHTS.sort((a, b) => a.userData.d - b.userData.d);
+  for (let i = 0; i < BUDGET_LIGHTS.length; i++) BUDGET_LIGHTS[i].visible = i < N;
+}
+let budgetReady = false;
+function perfTick(dt) {
+  if (!budgetReady) { budgetReady = true; collectBudgetLights(); lightBudget(); }
+  lightT -= dt;
+  if (lightT <= 0) { lightT = .35; lightBudget(); }
+  perfAcc += dt; perfN++;
+  if (perfAcc >= 2.5) {
+    const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
+    const cur = renderer.getPixelRatio();
+    const maxPr = Math.min(window.devicePixelRatio || 1, (Q && Q.pr) || 1.5);
+    if (avg > .045 && cur > .62) { renderer.setPixelRatio(Math.max(.6, cur - .12)); resize(); }
+    else if (avg < .021 && cur < maxPr - .05) { renderer.setPixelRatio(Math.min(maxPr, cur + .1)); resize(); }
+  }
+}
 function scareTick(dt) {
   if (!S.run || S.over) return;
   for (let i = scareAnim.length - 1; i >= 0; i--) {
@@ -2048,7 +2076,7 @@ function update(dt) {
       if (S.danger > .6) burst(.45, .03 + S.danger * .05, 900, 'bandpass');
     }
   } else S.hbT = Math.min(S.hbT, .6);
-  scareTick(dt);
+  scareTick(dt); perfTick(dt);
   if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
   if (breathG) breathG.gain.value = .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
   musicTick(dt); ambTick(dt);
