@@ -56,10 +56,18 @@ function asphaltTex() {
   return tex(c, 60, 60);
 }
 const WALL_COLORS = ['#a9916c', '#8d7a5c', '#b39a78', '#7e8a7c', '#9a6f55', '#a58c8c', '#8f9a9d'];
-function facadeTex(col, floors) {
+function facadeTex(col, floors, ph) {
   const W = 512, H = 128 * floors; const [c, x] = cv(W, H); const [e, ex] = cv(W, H);
-  x.fillStyle = col; x.fillRect(0, 0, W, H); noise(x, W, H, 14000, .2);
-  ex.fillStyle = '#000'; ex.fillRect(0, 0, W, H);
+  const base = (img) => {
+    x.globalAlpha = 1; x.clearRect(0, 0, W, H); ex.fillStyle = '#000'; ex.fillRect(0, 0, W, H);
+    if (img) {
+      const S = 256;
+      for (let ty = 0; ty < Math.ceil(H / S); ty++) for (let tx = 0; tx < Math.ceil(W / S); tx++) x.drawImage(img, tx * S, ty * S, S, S);
+      x.globalAlpha = .42; x.fillStyle = col; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+    } else { x.fillStyle = col; x.fillRect(0, 0, W, H); }
+    noise(x, W, H, 14000, .2);
+  };
+  base(null);
   for (let i = 0; i < 40; i++) { const g = x.createLinearGradient(0, 0, 0, 1); const px = Math.random() * W; x.fillStyle = `rgba(20,15,10,${rr(.05, .18)})`; x.fillRect(px, 0, rr(2, 14), H); }
   for (let f = 0; f < floors; f++) for (let k = 0; k < 4; k++) {
     const wx = 28 + k * 122, wy = f * 128 + 26, ww = 66, wh = 78;
@@ -72,23 +80,26 @@ function facadeTex(col, floors) {
     if (Math.random() < .35) { x.fillStyle = '#6b4a2e'; x.fillRect(wx - 10, wy + wh + 2, ww + 20, 6); }
   }
   x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 25; i++) { const g = x.createLinearGradient(0, H - 60, 0, H); x.fillRect(Math.random() * W, H - rr(10, 70), rr(10, 60), 90); }
-  return [tex(c), tex(e)];
+  const tm = tex(c), te = tex(e);
+  if (ph) { const im = new Image(); im.onload = () => { const paint = base; base(im); for (let f = 0; f < floors; f++) for (let k = 0; k < 4; k++) { const wx = 28 + k * 122, wy = f * 128 + 26, ww = 66, wh = 78; x.fillStyle = '#4b3b2a'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); const lit = Math.random() < .13; x.fillStyle = lit ? '#d89a40' : '#05080b'; x.fillRect(wx, wy, ww, wh); if (lit) { ex.fillStyle = '#c07a25'; ex.fillRect(wx, wy, ww, wh); } x.fillStyle = '#3a2a1a'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh); x.fillRect(wx, wy + wh / 2 - 2, ww, 4); if (Math.random() < .5) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(wx, wy + wh, ww, 40); } if (Math.random() < .35) { x.fillStyle = '#6b4a2e'; x.fillRect(wx - 10, wy + wh + 2, ww + 20, 6); } } x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 25; i++) x.fillRect(Math.random() * W, H - rr(10, 70), rr(10, 60), 90); tm.needsUpdate = true; te.needsUpdate = true; }; im.src = ph; }
+  return [tm, te];
 }
 function woodTex() { const [c, x] = cv(128, 128); x.fillStyle = '#3d2a1b'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(0,0,0,${rr(.1, .4)})`; x.fillRect(i * 6.4, 0, 2, 128); } noise(x, 128, 128, 800, .15); return tex(c); }
 
-const asphalt = new THREE.MeshStandardMaterial({ map: photoTex('tex/cobble.jpg', 80, 80), roughness: .9, metalness: .02 });
+const asphalt = new THREE.MeshStandardMaterial({ map: phTex('cobblestone_floor_08', 90, 90), color: 0xb4b4b4, roughness: .92, metalness: .02 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), asphalt);
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
 const facadeMats = [];
+const FACADE_PH = ['tex/painted_plaster_wall.jpg', 'tex/worn_plaster_wall.jpg', 'tex/yellow_plaster.jpg', 'tex/red_plaster_weathered.jpg', 'tex/concrete_wall_006.jpg', 'tex/plastered_wall_02.jpg', 'tex/rough_plaster_brick.jpg'];
 for (let i = 0; i < 7; i++) {
   const floors = 3 + (i % 3);
-  const [m, e] = facadeTex(WALL_COLORS[i], floors);
+  const [m, e] = facadeTex(WALL_COLORS[i], floors, FACADE_PH[i]);
   facadeMats.push({ mat: new THREE.MeshStandardMaterial({ map: m, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .95 }), floors });
 }
-const roofMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 1 });
-const wood = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: .9 });
-const metal = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: .5, metalness: .8 });
+const roofMat = new THREE.MeshStandardMaterial({ map: phTex('concrete_wall_006', 3, 3), color: 0x4a4a4a, roughness: 1 });
+const wood = new THREE.MeshStandardMaterial({ map: phTex('wood_planks', 2, 2), color: 0x9a7a52, roughness: .92 });
+const metal = new THREE.MeshStandardMaterial({ map: phTex('rusty_metal', 2, 2), color: 0x8a8e92, roughness: .62, metalness: .55 });
 const dark = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 1 });
 
 // ---------- world ----------
@@ -208,7 +219,7 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
   else { building(cx, cz - 5.5, 18, 7.0); building(cx, cz + 5.5, 18, 7.0); }
 }
 // outer wall
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 1 });
+const wallMat = new THREE.MeshStandardMaterial({ map: phTex('rough_plaster_brick', 6, 2), color: 0x3a3d44, roughness: 1 });
 addBox(0, -HALF - 1, 2 * HALF + 4, 2, wallMat, 14); addBox(0, HALF + 1, 2 * HALF + 4, 2, wallMat, 14);
 addBox(-HALF - 1, 0, 2, 2 * HALF, wallMat, 14);
 addBox(HALF + 1, (-HALF + (GATE.z - 4)) / 2, 2, GATE.z - 4 + HALF, wallMat, 14);
@@ -401,9 +412,15 @@ function kkProps() {
 function plasterTex(col) { const [c, x] = cv(256, 256); x.fillStyle = col; x.fillRect(0, 0, 256, 256); noise(x, 256, 256, 5000, .18); for (let i = 0; i < 12; i++) { const g = x.createRadialGradient(0, 0, 2, 0, 0, rr(20, 60)); g.addColorStop(0, 'rgba(40,30,15,.45)'); g.addColorStop(1, 'rgba(40,30,15,0)'); x.save(); x.translate(Math.random() * 256, Math.random() * 256); x.fillStyle = g; x.fillRect(-70, -70, 140, 140); x.restore(); } return tex(c, 3, 1); }
 function floorTexF(a, b) { const [c, x] = cv(256, 256); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? a : b; x.fillRect(i * 32, j * 32, 32, 32); } noise(x, 256, 256, 4000, .25); x.strokeStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 8; i++) { x.strokeRect(i * 32, 0, 1, 256); x.strokeRect(0, i * 32, 256, 1); } return tex(c, 6, 6); }
 function photoTex(url, rx, ry) { const t = new THREE.TextureLoader().load(url); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t; }
-function dirtTex() { return photoTex('tex/mud.jpg', 5, 5); }
+function phTex(name, rx = 1, ry = 1) { return photoTex('tex/' + name + '.jpg', rx, ry); }
+function dirtTex() { return phTex('dirt', 6, 6); }
 function dirtTexOld() { const [c, x] = cv(256, 256); x.fillStyle = '#2b2a1c'; x.fillRect(0, 0, 256, 256); noise(x, 256, 256, 9000, .3); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${30 + Math.random() * 30},${50 + Math.random() * 40},20,.5)`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 5); } return tex(c, 8, 8); }
-const plasters = { school: new THREE.MeshStandardMaterial({ map: plasterTex('#8a8a6a'), roughness: 1 }), ruin: new THREE.MeshStandardMaterial({ map: plasterTex('#6b6458'), roughness: 1 }), house: new THREE.MeshStandardMaterial({ map: plasterTex('#a89572'), roughness: 1 }), stone: new THREE.MeshStandardMaterial({ map: plasterTex('#77746c'), roughness: 1 }) };
+const plasters = {
+  school: new THREE.MeshStandardMaterial({ map: phTex('concrete_wall_006', 3, 1), color: 0x9a9a86, roughness: 1 }),
+  ruin: new THREE.MeshStandardMaterial({ map: phTex('rough_plaster_brick', 3, 1), color: 0x8e897c, roughness: 1 }),
+  house: new THREE.MeshStandardMaterial({ map: phTex('painted_plaster_wall', 3, 1), color: 0xa89572, roughness: 1 }),
+  stone: new THREE.MeshStandardMaterial({ map: phTex('preconcrete_wall_001', 3, 1), color: 0x8e8c84, roughness: 1 })
+};
 function floorPlane(cx, cz, w, d, mat, y = .03) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(cx, y, cz); m.receiveShadow = true; scene.add(m); }
 // wall along a side with door gaps: side n(-z) s(+z) w(-x) e(+x); doors: [{p:offset along wall, w:width}]
 function wallSide(cx, cz, w, d, h, mat, side, doors = [], t = .4, ceilY = 0) {

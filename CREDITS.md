@@ -14,7 +14,26 @@
 - **اتقفلت:** ملاحظة ترخيص ghost.glb اتشالت — الموديل القديم اتشال من اللعبة نهائيًا واستبدله موديل CC-BY-4.0 موثّق (Horror Humanoid Creature).
 - الأصوات كلها مولّدة برمجيًا جوه اللعبة بـ WebAudio (خطوات، التقاط، أبواب، كشاف، واجهة، رياح، دقات قلب) — مفيش أي ملف صوت خارجي، فمفيش ترخيص صوت مطلوب.
 
-## أرضيات (خرائط لون مصغّرة 512px)
+## تكتشرات واقعية (صور حقيقية) — Poly Haven — رخصة CC0 (كل الموقع CC0، مفيش شروط)
+مصدرها https://polyhaven.com — الملفات مصغّرة لـ512px وJPEG عشان حجم الموبايل، وموجودة في `www/tex/`:
+- `painted_plaster_wall.jpg` — https://polyhaven.com/a/painted_plaster_wall
+- `worn_plaster_wall.jpg` — https://polyhaven.com/a/worn_plaster_wall
+- `yellow_plaster.jpg` — https://polyhaven.com/a/yellow_plaster
+- `red_plaster_weathered.jpg` — https://polyhaven.com/a/red_plaster_weathered
+- `plastered_wall_02.jpg` — https://polyhaven.com/a/plastered_wall_02
+- `concrete_wall_006.jpg` — https://polyhaven.com/a/concrete_wall_006
+- `preconcrete_wall_001.jpg` — https://polyhaven.com/a/preconcrete_wall_001
+- `rough_plaster_brick.jpg` — https://polyhaven.com/a/rough_plaster_brick
+- `red_bricks_02.jpg` — https://polyhaven.com/a/red_bricks_02
+- `cobblestone_floor_08.jpg` — https://polyhaven.com/a/cobblestone_floor_08
+- `stone_floor.jpg` — https://polyhaven.com/a/stone_floor
+- `rusty_metal.jpg` — https://polyhaven.com/a/rusty_metal
+- `wood_planks.jpg` — https://polyhaven.com/a/wood_planks
+- `dirt.jpg` — https://polyhaven.com/a/dirt
+بقت شغالة على: واجهات العمارات (تحت الشبابيك)، حوائط الحواري والقبو، أرضية الحارة (بدل cobble.jpg)، أرضية المقبرة والطين (بدل mud.jpg)، الخشب، المعدن، السطوح.
+**بكده `tex/cobble.jpg` (CC-BY) و`tex/mud.jpg` (Sketchfab Standard) مش مستخدمين خلاص** — اتشالوا من الكود، وده بيشيل خطر ترخيص mud.jpg قبل Play.
+
+## أرضيات قديمة (مش مستخدمة دلوقتي)
 - "Overgrown Puddled Cobblestone - PBR Seamless" by -Arthur- (https://sketchfab.com/.arthur), CC-BY-4.0 — https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f — مستخدمة كأرضية الحارة (tex/cobble.jpg، خريطة اللون فقط، مصغّرة ومعتّمة).
 - "Mud Grassland" by abhayexe (https://sketchfab.com/abhayexe), Sketchfab Standard license — https://sketchfab.com/3d-models/mud-grassland-9d49d4797ee24d9bb617aa4142dc4006 — مستخدمة كأرضية الطين (tex/mud.jpg). ترخيص Sketchfab Standard ممنوع إعادة توزيع الملف الخام؛ هنا مستخدمة كنسيج مدمج مصغّر داخل لعبة، ويفضّل مراجعتها قبل النشر على Play.
 
