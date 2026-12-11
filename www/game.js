@@ -1233,7 +1233,7 @@ function tone(f, dur, type = 'sine', vol = .3, f2) { if (!AC) return; const o = 
 function burst(dur, vol, freq = 1200, type = 'lowpass') { if (!AC) return; const s = AC.createBufferSource(); s.buffer = window._noise; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = AC.createGain(); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur); s.connect(f).connect(g).connect(master); s.start(AC.currentTime, Math.random()); s.stop(AC.currentTime + dur); }
 const thump = v => { tone(60, .18, 'sine', .55 * v, 38); setTimeout(() => tone(52, .2, 'sine', .4 * v, 34), 140); };
 function roar() { if (!AC) return; tone(72, .85, 'sawtooth', .3, 40); tone(108, .6, 'square', .1, 62); burst(.7, .22, 340, 'lowpass'); }
-function startChant(idx) { if (!S.run || S.over || S.chant) return; S.chant = { idx, t: 0, need: 2.6, x: S.pos.x, z: S.pos.z }; S.ritualNoise = 5; roar(); say('اتلو التعويذة... واقف مكانك', 2600); }
+function startChant(idx) { if (!S.run || S.over || S.chant) return; S.chant = { idx, t: 0, need: 2.6, x: S.pos.x, z: S.pos.z }; S.ritualNoise = 5; roar(); say('اتلو الحجاب... واقف مكانك', 2600); }
 // ---------- SFX: كل الأصوات مولّدة برمجيًا بـ WebAudio (مفيش ملفات صوت) ----------
 function env(g, t0, a, d, peak) { g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0008, t0 + a + d); }
 function sfxTone(f, dur, type, vol, f2, delay) { if (!AC) return; const t0 = AC.currentTime + (delay || 0); const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); env(g, t0, .006, dur, vol); o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + .08); }
@@ -1277,7 +1277,7 @@ const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
 function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? 'linear-gradient(90deg,#7a1208,#e04a2a)' : S.bat < 50 ? 'linear-gradient(90deg,#7a5a08,#e0a52a)' : 'linear-gradient(90deg,#5a6a2a,#a9c04a)'; } }
-function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · التعاويذ: ${S.got}/${LV.need}`; }
+function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need}`; }
 
 function resetGame() {
   S.hp = 100; S.inv = 0; S.hidden = false; S.seenHide = false; S.sleeping = false; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; updHp();
@@ -1293,24 +1293,24 @@ let ghostSpeed = 2.6;
 
 // ---------- levels: 3 لفلات، قصة قصيرة + هدف واضح لكل لفل ----------
 const LEVELS = [
-  { n: 'المستوى 1 — الحارة', obj: 'اجمع تعويذتين من الحارة', need: 2, ts: [0, 2], spawn: SPAWN.l1, yaw: Math.PI, gs: 1, drain: .42, end: 'next',
+  { n: 'المستوى 1 — الشارع', obj: 'هات حجاب الشارع', need: 1, ts: [4], spawn: SPAWN.l1, yaw: Math.PI, gs: 1, drain: .42, end: 'next',
     fog: [0x0d0a12, .037], skel: false,
-    story: 'ست الحارة ماتت من سنين، وكل ليلة بتدور على اللي ياخد مكانها. خد التعويذتين واطلع.' },
-  { n: 'المستوى 2 — المقبرة والخرابة', obj: 'تعويذة في المقبرة وتعويذة في الخرابة', need: 2, ts: [3, 1], spawn: SPAWN.l2, gs: 1.12, drain: .52, end: 'next',
-    fog: [0x140b0b, .045], skel: true,
-    story: 'التعاويذ الباقية مدفونة هناك... واللي مدفون مش بيرتاح. عظام المقابر صحيت.' },
-  { n: 'المستوى 3 — البوابة', obj: 'هات آخر تعويذة واجري للبوابة الشرقية', need: 1, ts: [4], spawn: SPAWN.l3, gs: 1.28, drain: .6, end: 'gate',
-    fog: [0x0a0810, .05], skel: true,
-    story: 'آخر تعويذة عند طرف الحارة. خدها واجري للبوابة الشرقية... ومتبصلش وراك.' },
-  { n: 'المستوى 4 — المقابر', obj: 'تعويذة واحدة وسط القبور، والعضم بيصحى', need: 1, ts: [3], spawn: SPAWN.l2, yaw: 0, gs: 1.42, drain: .55, end: 'next',
+    story: 'ست الحارة «أم السيد» اختفت من سنين، وكل ليلة بتدور على اللي ياخد مكانها. أول حجاب في الشارع... خده ومتركضش.' },
+  { n: 'المستوى 2 — المدرسة المهجورة', obj: 'حجاب جوه المدرسة اللي ولعت', need: 1, ts: [0], spawn: SPAWN.l3, yaw: Math.PI, gs: 1.1, drain: .5, end: 'next',
+    fog: [0x0c0b10, .045], skel: false,
+    story: 'المدرسة اللي ولعت سنة ٩٣. السبورة لسه مكتوبة، والحجاب في آخر الفصل.' },
+  { n: 'المستوى 3 — الخرابة', obj: 'حجاب في الخرابة', need: 1, ts: [1], spawn: SPAWN.l2, gs: 1.2, drain: .52, end: 'next',
+    fog: [0x120c0c, .048], skel: false,
+    story: 'الخرابة اللي ورا بيت ستك. اللي كان ساكن فيها مطلعش منها.' },
+  { n: 'المستوى 4 — بيت الست', obj: 'حجاب في أوضة أم السيد', need: 1, ts: [2], spawn: SPAWN.l3, yaw: Math.PI, gs: 1.32, drain: .55, end: 'next',
+    fog: [0x140b0b, .05], skel: false,
+    story: 'أوضة أم السيد زي ما هي. الصور مقلوبة، والكرسي بيتحرك لوحده.' },
+  { n: 'المستوى 5 — المقابر', obj: 'آخر حجاب عند الضريح، وبعدها البوابة الشرقية', need: 1, ts: [3], spawn: SPAWN.l2, yaw: 0, gs: 1.42, drain: .55, end: 'gate',
     fog: [0x0a1712, .052], skel: true,
-    story: 'القبور بقت مفتوحة، واللي كان مدفون بقى واقف. خد التعويذة واطلع منها.' },
-  { n: 'المستوى 5 — السوق الفاضي', obj: 'تعويذتين والسوق مقفول بالليل', need: 2, ts: [1, 4], spawn: SPAWN.l3, yaw: Math.PI, gs: 1.5, drain: .58, end: 'next',
-    fog: [0x120b14, .05], skel: false,
-    story: 'السوق اللي كان مليان ناس بقى فاضي، والبضاعة مقلوبة. التعويذتين هنا... وهو كمان هنا.' },
-  { n: 'المستوى 6 — النفق', obj: 'هات التعويذة الأخيرة واهرب من الباب اللي في آخر النفق', need: 1, ts: [5], spawn: SPAWN.l4, gs: 1.34, drain: .5, end: 'tunnel',
+    story: 'آخر حجاب مدفون عند الضريح. خده واجري للبوابة الشرقية... ومتبصلش وراك.' },
+  { n: 'المستوى 6 — البوابة الشرقية', obj: 'اهرب من الباب اللي في آخر النفق', need: 0, ts: [], spawn: SPAWN.l4, gs: 1.34, drain: .5, end: 'tunnel',
     fog: [0x07080b, .058], skel: false,
-    story: 'البوابة طلعت على نفق مترو مهجور... ومفيش رجوع. التعويذة الأخيرة جوه، والباب اللي في آخر النفق هو خلاصك.' }
+    story: 'البوابة طلعت على نفق مترو مهجور. الحجب الخمسة اتكملوا... والباب اللي في آخر النفق هو خلاصك.' }
 ];
 function showLevelCard(LV) {
   const c = $('lvlcard'); if (!c) return;
@@ -1339,6 +1339,7 @@ function startLevel(i) {
   S.got = 0; S.nextT = 0; updHud();
   if (LV.yaw != null) S.yaw = LV.yaw;
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
+  if (LV.end === 'tunnel') openTunnelExit();
   skelReset();
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
   S.lure = { st: 0, t: 0, cd: 5 }; S.san = 100; S.stareT = 0; S.sanWarn = 0; S.sanT = 4; if (mGhost) mGhost.visible = false; if (typeof lureLight !== 'undefined') lureLight.visible = false;
@@ -1415,7 +1416,7 @@ function begin() { window.__playStarted = true; try { if (window.__updRot) windo
   initAudio(); startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
   $('hud').style.display = 'flex'; $('stam').style.display = 'block'; $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
   if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
-  say('هات التعاويذ الخضرا... وماتبصلش وراك.', 4500); setTimeout(() => speak('هي صاحية'), 6000);
+  say('هات الحجب... وماتبصلش وراك.', 4500); setTimeout(() => speak('هي صاحية'), 6000);
 }
 $('start').addEventListener('click', begin); $('again').addEventListener('click', begin);
 
@@ -1465,7 +1466,7 @@ function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got =
     else if (LV.end === 'tunnel') openTunnelExit();
     else { say('خلصت ' + LV.n + '! استعد...', 3000); S.nextT = 2.4; }
   }
-  else say(STORY[idx] + `  (فاضل ${5 - S.got})`, 8000); }
+  else say(STORY[idx] + `  (فاضل ${Math.max(0, LV.need - S.got)})`, 8000); }
 function update(dt) {
   S.t += dt;
   // movement
@@ -1697,7 +1698,7 @@ function update(dt) {
   let near = null, nd = 1e9;
   S.chantHintT = Math.max(0, (S.chantHintT || 0) - dt);
   for (const [idx, t] of talismans.entries()) { if (t.got || !t.m.visible) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; }
-    if (d < 2.3 && !S.chant && !(S.chantHintT > 0)) { S.chantHintT = 15; say('اضغط ✋ واقف مكانك عشان تتلو التعويذة', 3200); } }
+    if (d < 2.3 && !S.chant && !(S.chantHintT > 0)) { S.chantHintT = 15; say('اضغط ✋ واقف مكانك عشان تفك الحجاب', 3200); } }
   // --- ritual chant: stay still 2.6s, the noise pulls the monster to you ---
   if (S.chant) { const C = S.chant, tt = talismans[C.idx];
     if (!tt || tt.got || !tt.m.visible) S.chant = null;
@@ -1705,13 +1706,13 @@ function update(dt) {
     else { C.t += dt; S.ritualNoise = Math.max(S.ritualNoise || 0, .6);
       const cb = $('chantb'); if (cb) cb.style.width = Math.min(100, C.t / C.need * 100).toFixed(1) + '%';
       if (Math.random() < dt * 7) tone(200 + C.t * 170, .13, 'triangle', .09);
-      if (C.t >= C.need) { S.chant = null; pickup(C.idx); tone(880, .55, 'sine', .3, 1400); tone(1320, .4, 'sine', .18, 1760); say('التعويذة اتفتحت!', 3000); } } }
+      if (C.t >= C.need) { S.chant = null; pickup(C.idx); tone(880, .55, 'sine', .3, 1400); tone(1320, .4, 'sine', .18, 1760); say('الحجاب اتفك!', 3000); } } }
   { const cw = $('chantw'); if (cw) cw.style.display = S.chant ? 'block' : 'none'; }
   const tgt = S.tunOpen ? { x: TUN.end - 1.2, z: TUN.z } : S.gOpen ? { x: GATE.x, z: GATE.z } : near ? { x: near.m.position.x, z: near.m.position.z } : { x: GATE.x, z: GATE.z };
   const d2g = Math.hypot(tgt.x - S.pos.x, tgt.z - S.pos.z);
   const ang = Math.atan2(tgt.x - S.pos.x, tgt.z - S.pos.z) - (S.yaw + Math.PI);
   $('arrow').style.transform = `rotate(${ -((Math.atan2(-(tgt.x - S.pos.x), -(tgt.z - S.pos.z)) - S.yaw)) }rad)`;
-  $('hDist').textContent = `${S.tunOpen ? 'الباب' : S.gOpen ? 'البوابة' : 'أقرب تعويذة'}: ${Math.round(d2g)}م`;
+  $('hDist').textContent = `${S.tunOpen ? 'الباب' : S.gOpen ? 'البوابة' : 'أقرب حجاب'}: ${Math.round(d2g)}م`;
   if (S.gOpen && S.pos.x > HALF - 1.5 && Math.abs(S.pos.z - GATE.z) < 4) {
     if ((S.level || 0) < LEVELS.length - 1) startLevel((S.level || 0) + 1); else endGame(true);
     return;
