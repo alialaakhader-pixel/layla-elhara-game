@@ -204,8 +204,8 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
     if (!nearSpawn(cx + 3, cz - 2)) barrel(cx + 3, cz - 2); continue;
   }
   if (r < .55) { if (rnd() < .3) mhSpots.push([cx, cz, rr(0, 6.28)]); else building(cx, cz, 18, 18); }
-  else if (r < .8) { building(cx - 4.6, cz, 8.8, 18); building(cx + 4.6, cz, 8.8, 18); }
-  else { building(cx, cz - 4.6, 18, 8.8); building(cx, cz + 4.6, 18, 8.8); }
+  else if (r < .8) { building(cx - 5.5, cz, 7.0, 18); building(cx + 5.5, cz, 7.0, 18); }
+  else { building(cx, cz - 5.5, 18, 7.0); building(cx, cz + 5.5, 18, 7.0); }
 }
 // outer wall
 const wallMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 1 });
@@ -911,6 +911,133 @@ function corpseAt(x, z, rotY) {
 [[streetC[2] + 12, streetC[1] - 12], [KHA.x - 9, KHA.z + 9], [CEM.x + 8, CEM.z - 8], [GRA.x - 7, GRA.z - 7]].forEach((sp, i) => { const f = freeSpot(sp[0], sp[1], 1.2); if (f) corpseAt(f[0], f[1], i * 1.3); });
 [[streetC[1] - 8, streetC[2] + 8], [streetC[4] - 8, streetC[3] + 7], [SCH.x + 9, SCH.z + 9]].forEach((sp, i) => { const f = freeSpot(sp[0], sp[1], 1.3); if (f) wardrobe(f[0], f[1], i % 2 ? Math.PI / 2 : 0); });
 
+// ---------- مناطق جديدة: قبو تحت الأرض + سطح بيت ----------
+const ZONES = { base: { x: 210, z: 210, gy: -3.2 }, roof: { x: 210, z: 120, gy: 12 } };
+const zoneProps = [];
+function zoneLabel(x, y, z, rotY, text, color) {
+  const [cc, cx] = cv(512, 176);
+  cx.clearRect(0, 0, 512, 176);
+  cx.font = 'bold 44px Tahoma'; cx.textAlign = 'center'; cx.direction = 'rtl';
+  cx.fillStyle = color || 'rgba(190,190,170,.9)';
+  const lines = [''];
+  for (const w of text.split(' ')) {
+    const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
+    if (cx.measureText(t).width > 480 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t;
+  }
+  lines.slice(0, 2).forEach((l, i) => cx.fillText(l, 256, lines.length > 1 ? 78 + i * 56 : 108));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .756), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cc), transparent: true, opacity: .92, side: THREE.DoubleSide, fog: false }));
+  m.position.set(x, y, z); m.rotation.y = rotY; scene.add(m);
+}
+function buildZones() {
+  const B = ZONES.base, R = ZONES.roof;
+  const stone = new THREE.MeshStandardMaterial({ color: 0x3a2f24, roughness: 1 });
+  const darkStone = new THREE.MeshStandardMaterial({ color: 0x2e261d, roughness: 1 });
+  // ---- القبو ----
+  const bf = new THREE.Mesh(new THREE.BoxGeometry(22, .3, 22), darkStone); bf.position.set(B.x, B.gy - .15, B.z); scene.add(bf);
+  for (const e of [[0, -11, 22, 1], [0, 11, 22, 1], [-11, 0, 1, 22], [11, 0, 1, 22]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(e[2], 3.6, e[3]), stone);
+    m.position.set(B.x + e[0], B.gy + 1.8, B.z + e[1]); scene.add(m);
+    colliders.push({ x0: B.x + e[0] - e[2] / 2, x1: B.x + e[0] + e[2] / 2, z0: B.z + e[1] - e[3] / 2, z1: B.z + e[1] + e[3] / 2 });
+  }
+  const bceil = new THREE.Mesh(new THREE.BoxGeometry(22, .3, 22), stone); bceil.position.set(B.x, B.gy + 3.6, B.z); scene.add(bceil);
+  for (const d of [[-6.5, -6.5], [6.5, 6.5], [0, 0], [-7, 7]]) { const l = new THREE.PointLight(0xffa05a, 22, 28, 2); l.position.set(B.x + d[0], B.gy + 2.6, B.z + d[1]); scene.add(l); }
+  for (const d of [[-6.5, -6.5], [6.5, 6.5], [0, 0], [-7, 7]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .6, 6), new THREE.MeshBasicMaterial({ color: 0xffc184 })); st.position.set(B.x + d[0], B.gy + .3, B.z + d[1]); scene.add(st); }
+  // مشاعل على الحيطة
+  for (const d of [[0, -10.6, 0], [0, 10.6, Math.PI], [-10.6, 0, Math.PI / 2], [10.6, 0, -Math.PI / 2]]) {
+    const ho = new THREE.Group();
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .5), metal); arm.position.set(0, 2.5, .25); ho.add(arm);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(.13, .45, 7), new THREE.MeshBasicMaterial({ color: 0xff9a3c })); fl.position.set(0, 2.75, .48); ho.add(fl);
+    const gl = new THREE.PointLight(0xff8a3a, 7, 11, 2); gl.position.set(0, 2.75, .6); ho.add(gl);
+    ho.position.set(B.x + d[0], B.gy, B.z + d[1]); ho.rotation.y = d[2]; scene.add(ho);
+  }
+  // صناديق وبراميل
+  for (const d of [[-7.4, 3.6, 1.1], [-6.0, 5.4, .9], [6.6, -5.6, 1.2], [4.4, 7.2, 1.0]]) {
+    const cr = new THREE.Mesh(new THREE.BoxGeometry(d[2], d[2] * .8, d[2]), wood);
+    cr.position.set(B.x + d[0], B.gy + d[2] * .4, B.z + d[1]); cr.rotation.y = d[0] * .7; scene.add(cr);
+    colliders.push({ x0: B.x + d[0] - d[2] / 2, x1: B.x + d[0] + d[2] / 2, z0: B.z + d[1] - d[2] / 2, z1: B.z + d[1] + d[2] / 2 });
+  }
+  for (const d of [[-8.6, -3.2], [8.4, 4.8]]) { const br = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1.15, 10), metal); br.position.set(B.x + d[0], B.gy + .58, B.z + d[1]); scene.add(br); }
+  corpseAt(B.x - 3, B.z + 4, .7);
+  zoneLabel(B.x, B.gy + 1.7, B.z - 10.9, 0, 'اللي نزل هنا مطلعش', 'rgba(180,30,30,.95)');
+  // ladder up out of the basement
+  const lad = new THREE.Group();
+  for (const sd of [-1, 1]) { const r1 = new THREE.Mesh(new THREE.BoxGeometry(.09, 3.2, .09), wood); r1.position.set(sd * .3, 1.6, 0); lad.add(r1); }
+  for (let i = 0; i < 7; i++) { const st2 = new THREE.Mesh(new THREE.BoxGeometry(.7, .07, .07), wood); st2.position.set(0, .3 + i * .45, 0); lad.add(st2); }
+  lad.position.set(B.x + 9, B.gy, B.z - 9); scene.add(lad);
+  zoneProps.push({ x: B.x + 9, z: B.z - 9, back: true, label: 'اطلع من السلم' });
+  // ---- السطح ----
+  const rf = new THREE.Mesh(new THREE.BoxGeometry(18, .4, 18), new THREE.MeshStandardMaterial({ color: 0x3a332c, roughness: 1 }));
+  rf.position.set(R.x, R.gy - .2, R.z); scene.add(rf);
+  for (const e of [[0, -9, 18, .6], [0, 9, 18, .6], [-9, 0, .6, 18], [9, 0, .6, 18]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(e[2], 1.1, e[3]), parapetMat);
+    m.position.set(R.x + e[0], R.gy + .55, R.z + e[1]); scene.add(m);
+    colliders.push({ x0: R.x + e[0] - e[2] / 2, x1: R.x + e[0] + e[2] / 2, z0: R.z + e[1] - e[3] / 2, z1: R.z + e[1] + e[3] / 2 });
+  }
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2, 12), metal); tank.position.set(R.x + 4, R.gy + 1, R.z - 4); scene.add(tank);
+  const rl = new THREE.PointLight(0xffd9a0, 13, 30, 2); rl.position.set(R.x, R.gy + 2.4, R.z); scene.add(rl);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); bulb.position.set(R.x, R.gy + 2.3, R.z); scene.add(bulb);
+  // street far below, so the roof reads as high up
+  const below = new THREE.Mesh(new THREE.BoxGeometry(160, .2, 160), new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 1 }));
+  below.position.set(R.x, 0, R.z); scene.add(below);
+  for (const d of [[-14, 6], [10, -12], [-8, -16]]) { const pl = new THREE.PointLight(0x9fb4ff, 4, 22, 2); pl.position.set(R.x + d[0], 4.5, R.z + d[1]); scene.add(pl); }
+  // حبل غسيل على السطح
+  for (const sd of [-1, 1]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.5, 6), metal); pole.position.set(R.x + sd * 6, R.gy + 1.25, R.z + 5.6); scene.add(pole); }
+  const cline = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 12, 4), new THREE.MeshBasicMaterial({ color: 0xbdb6a4 })); cline.rotation.z = Math.PI / 2; cline.position.set(R.x, R.gy + 2.4, R.z + 5.6); scene.add(cline);
+  [[-3.6, 0x8d7f6a], [-1.2, 0x6f6357], [1.6, 0x9a8b74], [4.0, 0x5d554b]].forEach(([dx, cc]) => {
+    const cl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), new THREE.MeshStandardMaterial({ color: cc, roughness: 1, side: THREE.DoubleSide }));
+    cl.position.set(R.x + dx, R.gy + 1.6, R.z + 5.6); cl.rotation.y = .05; scene.add(cl);
+  });
+  // أوضة السلم (بيت الدرج) على السطح
+  const bh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 3), new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 1 })); bh.position.set(R.x - 3.6, R.gy + 1.3, R.z - 4.6); scene.add(bh);
+  colliders.push({ x0: R.x - 5.3, x1: R.x - 1.9, z0: R.z - 6.1, z1: R.z - 3.1 });
+  const bdoor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.9), new THREE.MeshStandardMaterial({ color: 0x1d1712, roughness: 1 })); bdoor.position.set(R.x - 1.88, R.gy + .95, R.z - 4.6); bdoor.rotation.y = Math.PI / 2; scene.add(bdoor);
+  // طبق دش
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(.85, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a8a86, roughness: .8, side: THREE.DoubleSide })); dish.rotation.set(Math.PI * .68, 0, .5); dish.position.set(R.x + 5.4, R.gy + 1.5, R.z + 3.4); scene.add(dish);
+  // بيوت الحارة تحت السطح
+  for (const d of [[-26, 30, 16, 14], [22, 34, 14, 18], [-30, -24, 18, 12], [30, -30, 12, 16]]) {
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(d[2], 7, d[3]), new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 1 }));
+    bl.position.set(R.x + d[0], 3.5, R.z + d[1]); scene.add(bl);
+  }
+  corpseAt(R.x - 2, R.z + 3, 2.1);
+  zoneLabel(R.x, R.gy + 1.4, R.z - 8.6, 0, 'من هنا شايفة كل حاجة', 'rgba(190,190,170,.9)');
+  zoneProps.push({ x: R.x - 7, z: R.z + 7, back: true, label: 'انزل من السلم' });
+  const rladder = new THREE.Group();
+  for (const sd of [-1, 1]) { const r1 = new THREE.Mesh(new THREE.BoxGeometry(.09, 3.2, .09), wood); r1.position.set(sd * .3, 1.6, 0); rladder.add(r1); }
+  for (let i = 0; i < 7; i++) { const st3 = new THREE.Mesh(new THREE.BoxGeometry(.7, .07, .07), wood); st3.position.set(0, .3 + i * .45, 0); rladder.add(st3); }
+  rladder.position.set(R.x - 7, R.gy, R.z + 7); scene.add(rladder);
+}
+buildZones();
+// props in the town that lead to the zones
+function zoneEntrance(x, z, zone, label, col) {
+  const g = new THREE.Group();
+  const hatch = new THREE.Mesh(new THREE.BoxGeometry(1.5, .12, 1.5), new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 }));
+  hatch.position.y = .06; g.add(hatch);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.7, .18, .12), wood); rim.position.set(0, .12, -.8); g.add(rim);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.85, 1.15, 24), new THREE.MeshBasicMaterial({ color: 0xff3b22, transparent: true, opacity: .55, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .04; g.add(ring);
+  const gl2 = new THREE.PointLight(0xff5a33, 3.4, 7.5, 2); gl2.position.set(0, 1.1, 0); g.add(gl2);
+  g.position.set(x, 0, z); scene.add(g);
+  zoneProps.push({ x, z, zone, label, tx: x, tz: z, ring });
+  zoneLabel(x, 1.5, z - .1, Math.PI, label, col || 'rgba(210,210,190,.95)');
+  return g;
+}
+{ const a1 = freeSpot(KHA.x + 13, KHA.z - 5, 2.4); if (a1) zoneEntrance(a1[0], a1[1], 'base', 'فتحة القبو — اضغط زر الايد');
+  const a2 = freeSpot(SCH.x - 13, SCH.z - 5, 2.4); if (a2) zoneEntrance(a2[0], a2[1], 'roof', 'سلم السطح — اضغط زر الايد'); }
+function useZone(zp) {
+  if (zp.zone) {
+    const Z = ZONES[zp.zone];
+    S.zoneBack = { x: S.pos.x, z: S.pos.z };
+    S.pos.set(Z.x, 1.65, Z.z); S.gy = Z.gy; S.san = Math.max(0, (S.san == null ? 100 : S.san) - 6);
+    burst(.6, .3, 700, 'lowpass');
+    say(zp.zone === 'base' ? 'قبو تحت الأرض... الهوا تقيل هنا' : 'السطح... الحارة كلها تحت رجلك', 3500);
+  } else if (zp.back) {
+    const b = S.zoneBack || { x: streetC[0], z: streetC[0] };
+    S.pos.set(b.x, 1.65, b.z); S.gy = 0;
+    burst(.5, .25, 800, 'lowpass'); say('رجعت للحارة', 2200);
+  }
+}
+
+
 function spiritTick(dt) {
   for (const sp of spirits) {
     const d = Math.hypot(sp.m.position.x - S.pos.x, sp.m.position.z - S.pos.z);
@@ -1164,6 +1291,7 @@ function actTrigger() {
   if (!S.run || S.over) return;
   if (S.hidden) { exitHide(); return; }
   if (S.sleeping) return;
+  for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { useZone(zp); return; }
   for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { startChant(idx); return; }
   for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { enterHide(sp); return; }
   for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { startSleep(sp); return; }
@@ -1342,7 +1470,7 @@ function startLevel(i) {
   if (LV.end === 'tunnel') openTunnelExit();
   skelReset();
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
-  S.lure = { st: 0, t: 0, cd: 5 }; S.san = 100; S.stareT = 0; S.sanWarn = 0; S.sanT = 4; if (mGhost) mGhost.visible = false; if (typeof lureLight !== 'undefined') lureLight.visible = false;
+  S.lure = { st: 0, t: 0, cd: 5 }; S.gy = 0; S.zoneBack = null; S.san = 100; S.stareT = 0; S.sanWarn = 0; S.sanT = 4; if (mGhost) mGhost.visible = false; if (typeof lureLight !== 'undefined') lureLight.visible = false;
   showLevelCard(LV);
   say(LV.story, 7000);
 }
@@ -1490,7 +1618,7 @@ function update(dt) {
   // sprint feel: FOV kick + stronger bob + roll
   S.fovK = (S.fovK || 0) + ((wantRun && speed > 2 ? 1 : 0) - (S.fovK || 0)) * Math.min(1, dt * 4.5);
   const bobK = Math.min(1, speed / 3), bobA = .045 + S.fovK * .04;
-  camera.position.set(S.pos.x, 1.65 + Math.sin(S.bob * 2) * bobA * bobK - S.fovK * .035, S.pos.z);
+  camera.position.set(S.pos.x, (S.gy || 0) + 1.65 + Math.sin(S.bob * 2) * bobA * bobK - S.fovK * .035, S.pos.z);
   camera.rotation.set(S.pitch + Math.sin(S.bob * 2) * .004 * S.fovK, S.yaw, Math.sin(S.bob) * (.006 + S.fovK * .011) * bobK);
   { const fovT = 72 + S.fovK * 9; if (Math.abs(camera.fov - fovT) > .05) { camera.fov = fovT; camera.updateProjectionMatrix(); } }
   // ghost AI
@@ -1882,7 +2010,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; } };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
