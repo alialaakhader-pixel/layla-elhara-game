@@ -31,7 +31,7 @@
 - `wood_planks.jpg` — https://polyhaven.com/a/wood_planks
 - `dirt.jpg` — https://polyhaven.com/a/dirt
 بقت شغالة على: واجهات العمارات (تحت الشبابيك)، حوائط الحواري والقبو، أرضية الحارة (بدل cobble.jpg)، أرضية المقبرة والطين (بدل mud.jpg)، الخشب، المعدن، السطوح.
-**بكده `tex/cobble.jpg` (CC-BY) و`tex/mud.jpg` (Sketchfab Standard) مش مستخدمين خلاص** — اتشالوا من الكود، وده بيشيل خطر ترخيص mud.jpg قبل Play.
+**الملفين `tex/cobble.jpg` (CC-BY) و`tex/mud.jpg` (Sketchfab Standard) اتشالوا من الكود ومن المستودع خالص** — مش بيتقدّموا من الموقع ومش جوه الـAPK (اتأكدنا من الاتنين)، فخطر ترخيص mud.jpg قبل Play اتشال.
 
 ## أرضيات قديمة (مش مستخدمة دلوقتي)
 - "Overgrown Puddled Cobblestone - PBR Seamless" by -Arthur- (https://sketchfab.com/.arthur), CC-BY-4.0 — https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f — مستخدمة كأرضية الحارة (tex/cobble.jpg، خريطة اللون فقط، مصغّرة ومعتّمة).
