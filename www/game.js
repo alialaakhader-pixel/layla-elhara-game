@@ -357,11 +357,69 @@ for (let n = 0; n < 22; n++) {
   if (nearSpawn(x, z, 8)) continue;
   if (rnd() < .45) car(x, z, alongX ? 0 : Math.PI / 2); else if (rnd() < .5) crate(x, z); else barrel(x, z);
 }
-// laundry lines across streets
-for (let n = 0; n < 26; n++) {
-  const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-80, 80); const y = rr(7, 11);
-  const line = new THREE.Mesh(new THREE.BoxGeometry(alongX ? .02 : 8, .02, alongX ? 8 : .02), dark); line.position.set(alongX ? t : sc, y, alongX ? sc : t); scene.add(line);
-  for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1), new THREE.MeshStandardMaterial({ color: [0x8a8a7a, 0x6a4a4a, 0x4a5a6a][k % 3], side: THREE.DoubleSide, roughness: 1 })); c.position.set(line.position.x + (alongX ? 0 : -3 + k * 2), y - .5, line.position.z + (alongX ? -3 + k * 2 : 0)); c.rotation.y = alongX ? Math.PI / 2 : 0; scene.add(c); swayers.push({ m: c, ax: 'z', base: 0, amp: .13, sp: 1.1 + rnd(), ph: rnd() * 6.28 }); }
+// ---------- small real props ----------
+function clayJar(x, z, sc = 1, y0 = 0) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x8a5533, roughness: .95 });
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.3 * sc, .2 * sc, .5 * sc, 12), m); body.position.y = .25 * sc; g.add(body);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.15 * sc, .22 * sc, .2 * sc, 12), m); neck.position.y = .57 * sc; g.add(neck);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.16 * sc, .026 * sc, 6, 12), m); rim.rotation.x = Math.PI / 2; rim.position.y = .68 * sc; g.add(rim);
+  g.position.set(x, y0, z); scene.add(g); return g;
+}
+function sack(x, z, y0 = 0, rot = 0) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x9a8a63, roughness: 1 });
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.3, .36, .72, 9), m); b.position.y = .36; g.add(b);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(.3, 9, 6), m); top.scale.y = .5; top.position.y = .72; g.add(top);
+  g.position.set(x, y0, z); g.rotation.y = rot; scene.add(g); return g;
+}
+function pipeRun(x, y, z, len, rotY = 0) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x4a4640, metalness: .6, roughness: .6 });
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, len, 8), m);
+  p.rotation.z = Math.PI / 2; p.rotation.y = rotY; p.position.set(x, y, z); scene.add(p);
+  for (const t of [-len / 2 + .4, len / 2 - .4]) { const br = new THREE.Mesh(new THREE.TorusGeometry(.1, .03, 6, 10), m); br.position.set(x + Math.cos(rotY) * t, y - .12, z + Math.sin(rotY) * t); br.rotation.y = rotY; scene.add(br); }
+  return p;
+}
+function wallClock(x, y, z, rotY) {
+  const g = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .05, 18), new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: .8 }));
+  face.rotation.x = Math.PI / 2; g.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.22, .028, 6, 18), metal); g.add(rim);
+  for (const [a, l] of [[0, .13], [Math.PI / 2, .09]]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.012, l, .012), dark); h.position.set(Math.sin(a) * l / 2, Math.cos(a) * l / 2, .035); h.rotation.z = -a; g.add(h); }
+  g.position.set(x, y, z); g.rotation.y = rotY; scene.add(g); return g;
+}
+function teaTray(x, y, z) {
+  const g = new THREE.Group();
+  const tray = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .03, 16), metal); g.add(tray);
+  for (const [dx, dz] of [[-.12, .08], [.12, .08], [0, -.12]]) { const gl = new THREE.Mesh(new THREE.CylinderGeometry(.045, .035, .09, 10), new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: .3 })); gl.position.set(dx, .06, dz); g.add(gl); }
+  const pot = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), metal); pot.scale.y = .8; pot.position.set(0, .08, .12); g.add(pot);
+  g.position.set(x, y, z); scene.add(g); return g;
+}
+// laundry lines across streets (instanced: 2 draw calls instead of 130)
+{
+  const L = [];
+  for (let n = 0; n < 26; n++) { const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-80, 80); const y = rr(7, 11); L.push({ alongX, sc, t, y }); }
+  const lineM = new THREE.InstancedMesh(new THREE.BoxGeometry(8, .02, .02), dark, L.length);
+  const clothM = new THREE.InstancedMesh(new THREE.PlaneGeometry(.7, 1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), L.length * 4);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(1, 1, 1), p3 = new THREE.Vector3(), eu = new THREE.Euler();
+  const cols = [0x8a8a7a, 0x6a4a4a, 0x4a5a6a]; const cc = new THREE.Color();
+  let ci = 0;
+  for (let i2 = 0; i2 < L.length; i2++) {
+    const l = L[i2];
+    p3.set(l.alongX ? l.t : l.sc, l.y, l.alongX ? l.sc : l.t);
+    eu.set(0, l.alongX ? 0 : Math.PI / 2, 0); q.setFromEuler(eu);
+    m4.compose(p3, q, s3); lineM.setMatrixAt(i2, m4);
+    for (let k = 0; k < 4; k++) {
+      p3.set(p3.x + (l.alongX ? 0 : 0), l.y - .5, p3.z);
+      p3.x = (l.alongX ? l.t : l.sc) + (l.alongX ? 0 : -3 + k * 2);
+      p3.z = (l.alongX ? l.sc : l.t) + (l.alongX ? -3 + k * 2 : 0);
+      eu.set(0, l.alongX ? Math.PI / 2 : 0, 0); q.setFromEuler(eu);
+      m4.compose(p3, q, s3); clothM.setMatrixAt(ci, m4);
+      cc.setHex(cols[k % 3]); clothM.setColorAt(ci, cc); ci++;
+    }
+  }
+  lineM.instanceMatrix.needsUpdate = true; clothM.instanceMatrix.needsUpdate = true; if (clothM.instanceColor) clothM.instanceColor.needsUpdate = true;
+  scene.add(lineM); scene.add(clothM);
 }
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
@@ -1053,7 +1111,8 @@ const GRA = { x: blockCenters[3], z: blockCenters[0] };
     for (const sx of [-1.19, 1.19]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .92, 10), cm); arm.rotation.x = Math.PI / 2; arm.position.set(sx, .55, 0); cg.add(arm); }
     for (const sx of [-.8, 0, .8]) { const cu = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5a4732, roughness: 1 })); cu.scale.set(1, .42, 1.25); cu.position.set(sx, .56, .06); cg.add(cu); }
     cg.position.set(cx - 5, 0, cz + 3.5); cg.rotation.y = Math.PI / 2; scene.add(cg); colliders.push({ x0: cx - 5.5, x1: cx - 4.5, z0: cz + 2.2, z1: cz + 4.8 }); }
-  const tv = tvSet(cx - 6.2, cz - 2, Math.PI / 2); const pic = board(cx + 6.8, 1.8, cz + 3, -Math.PI / 2, 1, 1.3, '#2a2018', 'جدتي\nأم السيد');
+  const tv = tvSet(cx - 6.2, cz - 2, Math.PI / 2);
+  clayJar(cx - 5.6, cz + 4.4, 1.05); wallClock(cx + 1, 2.25, cz + 1.6, -Math.PI / 2); teaTray(cx - 5.0, .52, cz + 3.2); const pic = board(cx + 6.8, 1.8, cz + 3, -Math.PI / 2, 1, 1.3, '#2a2018', 'جدتي\nأم السيد');
   ilamp(cx - 3, 2.6, cz, true); ilamp(cx + 4, 2.4, cz - 2, false);
   makeMirror(cx + .8, 1.5, cz - 4.5, -Math.PI / 2, 1.2, 1.9); // hall mirror facing -x? placed on inner wall
   door(cx - w / 2, cz - .8, -Math.PI / 2, .5); }
@@ -1159,7 +1218,7 @@ function makeSpirit(dress, scale = 1) {
   const arms = [];
   for (const sd of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(sd * .32, 1.35, .22); sh.rotation.set(-.9, 0, sd * -.15); hip.add(sh);
-    const a = new THREE.Mesh(new THREE.CylinderGeometry(.04, .03, 1.1, 6), skin); a.position.y = -.55; sh.add(a);
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(.055, .04, 1.1, 6), dm); a.position.y = -.55; sh.add(a);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), skin); hand.position.y = -1.12; sh.add(hand);
     arms.push(sh);
   }
@@ -1184,10 +1243,10 @@ function spiritAnim(g, dt, moving, speed = 1) {
 }
 const spirits = [];
 function addSpirit(x, z, rotY, dress, name, line, opts = {}) { const m = makeSpirit(dress, opts.scale || 1); m.position.set(x, 0, z); m.rotation.y = rotY; if (opts.crouch) m.scale.y = .62; spirits.push({ m, x, z, rotY, line, state: 0, t: 0, name, home: m.position.clone() }); }
-addSpirit(SCH.x + 5, SCH.z - 6.8, 0, 0x8a8472, 'school', 'ماتسبنيش لوحدي', {});
-addSpirit(KHA.x + 1.5, KHA.z + 3, 3.1, 0x6a604a, 'kharaba', 'كنت مستنيك', { crouch: true });
-addSpirit(GRA.x - 5.6, GRA.z + 1.4, -1.57, 0x9a9486, 'grandma', 'يا يوسف... تعالى', {});
-addSpirit(CEM.x - 2, CEM.z - 2, 3.1, 0x8a8472, 'cemetery', 'ده مكانك', {});
+addSpirit(SCH.x + 5, SCH.z - 6.8, 0, 0x232326, 'school', 'ماتسبنيش لوحدي', {});
+addSpirit(KHA.x + 1.5, KHA.z + 3, 3.1, 0x1c1c20, 'kharaba', 'كنت مستنيك', { crouch: true });
+addSpirit(GRA.x - 5.6, GRA.z + 1.4, -1.57, 0x17171b, 'grandma', 'يا يوسف... تعالى', {});
+addSpirit(CEM.x - 2, CEM.z - 2, 3.1, 0x232326, 'cemetery', 'ده مكانك', {});
 
 // ---------- تفاصيل جو الرعب: كتابة على الحيطة، جثث وآثار دم، مخابي إضافية ----------
 const vanishFigs = [];
@@ -1273,6 +1332,13 @@ function buildZones() {
   // صناديق وبراميل
   for (const d of [[-7.4, 3.6, 1.1], [-6.0, 5.4, .9], [6.6, -5.6, 1.2], [4.4, 7.2, 1.0]]) crateAt(B.x + d[0], B.z + d[1], d[2], d[0] * .7);
   for (const d of [[-8.6, -3.2], [8.4, 4.8]]) { const br = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1.15, 10), metal); br.position.set(B.x + d[0], B.gy + .58, B.z + d[1]); scene.add(br); }
+  // جرار وخيش ومواسير وحبكة نور
+  for (let i = 0; i < 5; i++) clayJar(B.x - 7.4 + i * 1.15, B.z - 9.5 + (i % 2) * .35, .9 + (i % 3) * .12, B.gy);
+  sack(B.x + 6.6, B.z - 8.4, B.gy, .4); sack(B.x + 7.5, B.z - 7.6, B.gy, 1.1); sack(B.x + 5.9, B.z - 7.9, B.gy, -.5);
+  pipeRun(B.x, B.gy + 3.32, B.z - 4.2, 13); pipeRun(B.x + 3, B.gy + 3.32, B.z + 5.4, 11);
+  { const wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.1, 5), dark); wire.position.set(B.x - 2.5, B.gy + 3.0, B.z + 2.2); scene.add(wire);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); bulb.position.set(B.x - 2.5, B.gy + 2.42, B.z + 2.2); scene.add(bulb);
+    const bl = new THREE.PointLight(0xffc98a, 9, 10, 2); bl.position.set(B.x - 2.5, B.gy + 2.3, B.z + 2.2); scene.add(bl); }
   corpseAt(B.x - 3, B.z + 4, .7);
   zoneLabel(B.x, B.gy + 1.7, B.z - 10.9, 0, 'اللي نزل هنا مطلعش', 'rgba(180,30,30,.95)');
   // ladder up out of the basement
