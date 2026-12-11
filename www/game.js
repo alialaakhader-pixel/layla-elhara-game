@@ -682,10 +682,10 @@ function tickLure(dt) {
 const MASKED = [];
 function makeMasked(o) {
   const g = new THREE.Group();
-  const cloth = new THREE.MeshStandardMaterial({ color: o.cloth || 0x191521, roughness: 1 });
+  const cloth = new THREE.MeshBasicMaterial({ color: 0x0d0a12 });
   const skin = new THREE.MeshStandardMaterial({ color: 0x9a8672, roughness: 1 });
-  const dress = new THREE.Mesh(new THREE.CylinderGeometry(.21, .5, 1.36, 16), cloth); dress.position.y = .68; g.add(dress);
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), cloth); hips.position.y = 1.06; hips.scale.set(1, .82, .86); g.add(hips);
+  const dress = new THREE.Mesh(new THREE.CylinderGeometry(.20, .37, 1.42, 16), cloth); dress.position.y = .71; g.add(dress);
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(.215, 12, 10), cloth); hips.position.y = 1.08; hips.scale.set(1, .82, .86); g.add(hips);
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .52, 12), cloth); torso.position.y = 1.36; g.add(torso);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .1, 8), skin); neck.position.y = 1.63; g.add(neck);
   const head = new THREE.Mesh(new THREE.SphereGeometry(.115, 14, 12), skin); head.position.y = 1.75; head.scale.set(.92, 1.1, .95); g.add(head);
@@ -703,15 +703,15 @@ function makeMasked(o) {
   mx2.strokeStyle = 'rgba(45,34,26,.5)'; mx2.lineWidth = 3;
   for (const q of [[62, 44, 116, 152], [152, 30, 134, 122], [128, 152, 92, 238], [172, 92, 214, 158]]) { mx2.beginPath(); mx2.moveTo(q[0], q[1]); mx2.lineTo(q[2], q[3]); mx2.stroke(); }
   mx2.fillStyle = '#050506';
-  mx2.beginPath(); mx2.ellipse(94, 112, 25, 16, 0, 0, 6.3); mx2.fill();
-  mx2.beginPath(); mx2.ellipse(162, 112, 25, 16, 0, 0, 6.3); mx2.fill();
+  mx2.beginPath(); mx2.ellipse(92, 110, 34, 22, -.06, 0, 6.3); mx2.fill();
+  mx2.beginPath(); mx2.ellipse(164, 110, 34, 22, .06, 0, 6.3); mx2.fill();
   mx2.strokeStyle = 'rgba(24,12,12,.8)'; mx2.lineWidth = 4; mx2.beginPath(); mx2.moveTo(102, 190); mx2.quadraticCurveTo(128, 204, 154, 190); mx2.stroke();
-  const maskM = new THREE.Mesh(new THREE.PlaneGeometry(.29, .35), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(mc), transparent: true, roughness: .85, side: THREE.DoubleSide }));
+  const maskM = new THREE.Mesh(new THREE.PlaneGeometry(.34, .42), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(mc), transparent: true, roughness: .85, side: THREE.DoubleSide }));
   maskM.position.set(0, 1.75, .115); g.add(maskM);
   const eyes = [];
-  for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff2a12 })); e.position.set(sd * .072, 1.765, .1); e.visible = false; g.add(e); eyes.push(e); }
+  for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a18 })); e.position.set(sd * .072, 1.765, .1); e.visible = false; g.add(e); eyes.push(e); }
   const voidFace = new THREE.Mesh(new THREE.SphereGeometry(.121, 12, 10), new THREE.MeshBasicMaterial({ color: 0x05040a })); voidFace.position.set(0, 1.75, .05); voidFace.visible = false; g.add(voidFace);
-  const rim = new THREE.PointLight(0xff2233, 1.5, 6, 2); rim.position.set(0, 1.55, .55); g.add(rim);
+  const rim = new THREE.PointLight(0xff2233, .9, 4, 2); rim.position.set(0, 1.5, -1.05); g.add(rim);
   g.position.set(o.x, 0, o.z); g.rotation.y = o.yaw || 0; scene.add(g);
   const M = { g, maskM, eyes, voidFace, arms, rim, kind: o.kind, home: { x: o.x, z: o.z }, to: o.to || null, t: 0, ph: rr(0, 6.3), st: 0, slip: 0, cd: 0, said: 0, followT: 0 };
   MASKED.push(M); return M;
@@ -738,11 +738,11 @@ function tickMasked(dt) {
     // القناع بيتزحلق
     if (M.slip > 0) {
       M.slip += dt;
-      const k = Math.min(1, M.slip / .9);
+      const k = Math.min(1, M.slip / 1.5);
       M.maskM.position.y = 1.75 - k * .3; M.maskM.rotation.x = k * .5;
       if (k > .45) { M.voidFace.visible = true; M.eyes.forEach(e => e.visible = true); }
       M.rim.intensity = 2.4 + Math.sin(M.t * 22) * 1.6;
-      if (M.slip > 2.2) { M.slip = 0; M.st = 4; M.cd = 45; M.g.visible = false; M.rim.intensity = 1.5; }
+      if (M.slip > 3.4) { M.slip = 0; M.st = 4; M.cd = 45; M.g.visible = false; M.rim.intensity = 1.5; }
       continue;
     }
     if (M.kind === 'lure') {
