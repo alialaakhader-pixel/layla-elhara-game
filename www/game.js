@@ -270,7 +270,19 @@ function car(x, z, rot) {
   colliders.push({ x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd });
 }
 const PROPS = [];
-function crate(x, z) { const s = rr(.8, 1.4); const m = addBox(x, z, s, s, wood, s); PROPS.push({ m }); }
+const CRATES = [];
+function crateAt(x, z, s, ry) {
+  CRATES.push({ x, z, s });
+  const c = Math.cos(ry), sn = Math.sin(ry);
+  const put = (lx, ly, lz, sx, sy, sz) => instPush(INST.wood, x + lx * c + lz * sn, ly, z - lx * sn + lz * c, sx, sy, sz, ry);
+  const t = .06;
+  put(0, s / 2, s / 2, s, s, t); put(0, s / 2, -s / 2, s, s, t);
+  put(s / 2, s / 2, 0, t, s, s); put(-s / 2, s / 2, 0, t, s, s);
+  for (const ax of [-1, 1]) for (const az of [-1, 1]) put(ax * (s / 2 - .02), s / 2, az * (s / 2 - .02), .09, s * 1.01, .09);
+  put(0, s * .18, s / 2 + .01, s * .96, .09, .05); put(0, s * .82, s / 2 + .01, s * .96, .09, .05);
+  colliders.push({ x0: x - s / 2, x1: x + s / 2, z0: z - s / 2, z1: z + s / 2 });
+}
+function crate(x, z) { const s = rr(.8, 1.4); crateAt(x, z, s, rr(0, 3.14)); }
 function barrel(x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1, 10), new THREE.MeshStandardMaterial({ color: 0x5a2a1a, roughness: .7, metalness: .5 })); m.position.set(x, .5, z); scene.add(m); PROPS.push({ m }); colliders.push({ x0: x - .45, x1: x + .45, z0: z - .45, z1: z + .45 }); }
 function mosque(cx, cz) {
   const stone = new THREE.MeshStandardMaterial({ color: 0xa89d84, roughness: .95 });
@@ -308,7 +320,7 @@ addBox(0, -HALF - 1, 2 * HALF + 4, 2, wallMat, 14); addBox(0, HALF + 1, 2 * HALF
 addBox(-HALF - 1, 0, 2, 2 * HALF, wallMat, 14);
 addBox(HALF + 1, (-HALF + (GATE.z - 4)) / 2, 2, GATE.z - 4 + HALF, wallMat, 14);
 addBox(HALF + 1, (GATE.z + 4 + HALF) / 2, 2, HALF - GATE.z - 4, wallMat, 14);
-buildInstances();
+
 // gate (closed until all talismans)
 const gateMat = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .8, metalness: .3 });
 const gateMesh = addBox(HALF + 1, GATE.z, 2, 8, gateMat, 8, 0, false);
@@ -1175,11 +1187,7 @@ function buildZones() {
     ho.position.set(B.x + d[0], B.gy, B.z + d[1]); ho.rotation.y = d[2]; scene.add(ho);
   }
   // صناديق وبراميل
-  for (const d of [[-7.4, 3.6, 1.1], [-6.0, 5.4, .9], [6.6, -5.6, 1.2], [4.4, 7.2, 1.0]]) {
-    const cr = new THREE.Mesh(new THREE.BoxGeometry(d[2], d[2] * .8, d[2]), wood);
-    cr.position.set(B.x + d[0], B.gy + d[2] * .4, B.z + d[1]); cr.rotation.y = d[0] * .7; scene.add(cr);
-    colliders.push({ x0: B.x + d[0] - d[2] / 2, x1: B.x + d[0] + d[2] / 2, z0: B.z + d[1] - d[2] / 2, z1: B.z + d[1] + d[2] / 2 });
-  }
+  for (const d of [[-7.4, 3.6, 1.1], [-6.0, 5.4, .9], [6.6, -5.6, 1.2], [4.4, 7.2, 1.0]]) crateAt(B.x + d[0], B.z + d[1], d[2], d[0] * .7);
   for (const d of [[-8.6, -3.2], [8.4, 4.8]]) { const br = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1.15, 10), metal); br.position.set(B.x + d[0], B.gy + .58, B.z + d[1]); scene.add(br); }
   corpseAt(B.x - 3, B.z + 4, .7);
   zoneLabel(B.x, B.gy + 1.7, B.z - 10.9, 0, 'اللي نزل هنا مطلعش', 'rgba(180,30,30,.95)');
@@ -1648,7 +1656,7 @@ function lightBudget() {
 }
 let budgetReady = false;
 function perfTick(dt) {
-  if (!budgetReady) { budgetReady = true; buildLampInstances(); collectBudgetLights(); lightBudget(); }
+  if (!budgetReady) { budgetReady = true; buildInstances(); buildLampInstances(); collectBudgetLights(); lightBudget(); }
   lightT -= dt;
   if (lightT <= 0) { lightT = .35; lightBudget(); }
   perfAcc += dt; perfN++;
@@ -2390,7 +2398,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;

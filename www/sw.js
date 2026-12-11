@@ -1,4 +1,4 @@
-const C='hara-v49';
+const C='hara-v50';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{
