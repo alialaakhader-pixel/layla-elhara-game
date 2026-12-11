@@ -1659,7 +1659,7 @@ function scareTick(dt) {
   const san = S.san == null ? 100 : S.san;
   scareCd = rr(20, 42) * (san < 55 ? .62 : 1);
   const roll = Math.random();
-  if (roll < .3) scareSlide(); else if (roll < .62) scareApparition(); else if (roll < .84) scareSlam(); else scareFlicker();
+  if (roll < .24) scareSlide(); else if (roll < .5) scareApparition(); else if (roll < .68) scareSlam(); else if (roll < .82) scareFlicker(); else if (roll < .93) scareSteps(); else scareFaceFlash();
 }
 function scareSlide() {
   const cand = PROPS.filter(p => { const d = Math.hypot(p.m.position.x - S.pos.x, p.m.position.z - S.pos.z); return d > 2.4 && d < 15; });
@@ -1699,6 +1699,20 @@ function scareSlam() {
   scareAnim.push({ m: door, t: 0, dur: .16, x0: x, z0: z, x1: x, z1: z, rot: true, r0, r1: r0 + 1.05, done: () => setTimeout(() => scene.remove(door), 1500) });
   sfxNoise(.5, .24, 300, 'lowpass'); tone(82, .5, 'sawtooth', .2, 44);
   S.scare = Math.max(S.scare, .8);
+}
+let FACEFL = null;
+function scareSteps() {
+  for (let i = 0; i < 5; i++) setTimeout(() => { sfxNoise(.12, .13, 480, 'bandpass', 1.2); tone(60, .13, 'sine', .13, 38); }, i * 340);
+  S.danger = Math.max(S.danger, .32);
+}
+function scareFaceFlash() {
+  if (!FACEFL) { FACEFL = new THREE.Mesh(new THREE.PlaneGeometry(.72, .92), faceMat.clone()); FACEFL.visible = false; scene.add(FACEFL); }
+  const a = S.yaw + Math.PI + rr(-.35, .35), r = rr(7, 11);
+  const x = clampG(S.pos.x + Math.sin(a) * r, 'x'), z = clampG(S.pos.z + Math.cos(a) * r, 'z');
+  FACEFL.position.set(x, 1.62, z); FACEFL.lookAt(camera.position); FACEFL.visible = true;
+  tone(1500, .26, 'sawtooth', .055, 620); sfxNoise(.32, .12, 3000, 'highpass');
+  S.scare = Math.max(S.scare, .7);
+  setTimeout(() => { if (FACEFL && !window.__holdFace) FACEFL.visible = false; }, 430);
 }
 function scareFlicker() {
   for (const L of lamps) { if (L.on) { L.on0 = true; L.on = false; if (L.bulb) L.bulb.material.color.setHex(0x1c2733); } }
@@ -2331,7 +2345,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get SCARE() { return { sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get SCARE() { return { steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
