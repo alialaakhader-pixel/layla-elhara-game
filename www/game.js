@@ -398,11 +398,11 @@ function teaTray(x, y, z) {
 // laundry lines across streets (instanced: 2 draw calls instead of 130)
 {
   const L = [];
-  for (let n = 0; n < 26; n++) { const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-80, 80); const y = rr(7, 11); L.push({ alongX, sc, t, y }); }
+  for (let n = 0; n < 26; n++) { const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-80, 80); const y = rr(5.4, 7.6); L.push({ alongX, sc, t, y }); }
   const lineM = new THREE.InstancedMesh(new THREE.BoxGeometry(8, .02, .02), dark, L.length);
-  const clothM = new THREE.InstancedMesh(new THREE.PlaneGeometry(.7, 1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), L.length * 4);
+  const clothM = new THREE.InstancedMesh(new THREE.PlaneGeometry(.62, .95), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, emissive: 0x24241e, emissiveIntensity: 1 }), L.length * 4);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(1, 1, 1), p3 = new THREE.Vector3(), eu = new THREE.Euler();
-  const cols = [0x8a8a7a, 0x6a4a4a, 0x4a5a6a]; const cc = new THREE.Color();
+  const cols = [0xbdbdab, 0x9c6262, 0x6b7d95, 0xa89a6a]; const cc = new THREE.Color();
   let ci = 0;
   for (let i2 = 0; i2 < L.length; i2++) {
     const l = L[i2];
