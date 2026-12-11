@@ -545,6 +545,20 @@ function doorTick(dt) {
     if (Math.abs(d.a - prev) > .003 && d.snd <= 0 && dist < 14 && AC) { d.snd = 1.6; sfxDoor(want > d.a); }
   }
 }
+function tvSet(x, z, rot) {
+  const g = new THREE.Group();
+  const wt = new THREE.MeshStandardMaterial({ map: phTex('wood_planks', 1, 1), color: 0x8a6a46, roughness: .9 });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(.94, .06, .6), wt); top.position.y = .5; g.add(top);
+  for (const sx of [-.4, .4]) for (const sz of [-.24, .24]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.03, .025, .5, 6), wt); l.position.set(sx, .25, sz); g.add(l); }
+  const body = new THREE.Mesh(new THREE.BoxGeometry(.64, .52, .44), new THREE.MeshStandardMaterial({ color: 0x2b2824, roughness: .8 })); body.position.y = .8; g.add(body);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.47, .35), new THREE.MeshStandardMaterial({ color: 0x090b0e, roughness: .22, metalness: .35, emissive: 0x04070a }));
+  scr.position.set(0, .8, .226); g.add(scr);
+  for (const i of [-1, 1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .03, 8), metal); k.rotation.x = Math.PI / 2; k.position.set(.2 + i * .055, .68, .226); g.add(k); }
+  for (const sd of [-1, 1]) { const a = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .36, 4), metal); a.position.set(sd * .09, 1.13, -.02); a.rotation.z = sd * .55; g.add(a); }
+  g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  colliders.push({ x0: x - .5, x1: x + .5, z0: z - .35, z1: z + .35 });
+  return g;
+}
 function desk(x, z, rot = 0) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, .6), wood); t.position.set(x, .75, z); t.rotation.y = rot; scene.add(t); for (const [dx, dz] of [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .75, .05), metal); l.position.set(x + dx * Math.cos(rot) - dz * Math.sin(rot) * 0, .37, z + dz); scene.add(l); } colliders.push({ x0: x - .55, x1: x + .55, z0: z - .3, z1: z + .3 }); }
 function board(x, y, z, rot, w, h, col, label) { const [c, ctx] = cv(512, 256); ctx.fillStyle = col; ctx.fillRect(0, 0, 512, 256); noise(ctx, 512, 256, 3000, .2); if (label) { ctx.fillStyle = 'rgba(235,235,225,.85)'; ctx.font = 'bold 44px Tahoma'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; label.split('\n').forEach((l, i) => ctx.fillText(l, 256, 80 + i * 64)); } const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 1 })); m.position.set(x, y, z); m.rotation.y = rot; scene.add(m); return m; }
 const bedSpots = [];
@@ -1011,7 +1025,7 @@ const GRA = { x: blockCenters[3], z: blockCenters[0] };
     for (const sx of [-1.19, 1.19]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .92, 10), cm); arm.rotation.x = Math.PI / 2; arm.position.set(sx, .55, 0); cg.add(arm); }
     for (const sx of [-.8, 0, .8]) { const cu = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5a4732, roughness: 1 })); cu.scale.set(1, .42, 1.25); cu.position.set(sx, .56, .06); cg.add(cu); }
     cg.position.set(cx - 5, 0, cz + 3.5); cg.rotation.y = Math.PI / 2; scene.add(cg); colliders.push({ x0: cx - 5.5, x1: cx - 4.5, z0: cz + 2.2, z1: cz + 4.8 }); }
-  const tv = addBox(cx - 6.2, cz - 2, .7, 1, dark, .9); const pic = board(cx + 6.8, 1.8, cz + 3, -Math.PI / 2, 1, 1.3, '#2a2018', 'جدتي\nأم السيد');
+  const tv = tvSet(cx - 6.2, cz - 2, Math.PI / 2); const pic = board(cx + 6.8, 1.8, cz + 3, -Math.PI / 2, 1, 1.3, '#2a2018', 'جدتي\nأم السيد');
   ilamp(cx - 3, 2.6, cz, true); ilamp(cx + 4, 2.4, cz - 2, false);
   makeMirror(cx + .8, 1.5, cz - 4.5, -Math.PI / 2, 1.2, 1.9); // hall mirror facing -x? placed on inner wall
   door(cx - w / 2, cz - .8, -Math.PI / 2, .5); }
