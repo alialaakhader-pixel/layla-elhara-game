@@ -1715,10 +1715,10 @@ function scareFaceFlash() {
   setTimeout(() => { if (FACEFL && !window.__holdFace) FACEFL.visible = false; }, 430);
 }
 function scareFlicker() {
-  for (const L of lamps) { if (L.on) { L.on0 = true; L.on = false; if (L.bulb) L.bulb.material.color.setHex(0x1c2733); } }
+  for (const L of lamps) { if (L.on) { L.on0 = true; L.on = false; if (L.bulb && L.bulb.material && L.bulb.material.color) L.bulb.material.color.setHex(0x1c2733); } }
   flickT = 1.4;
   sfxNoise(1.1, .06, 240, 'lowpass'); tone(58, 1.25, 'sine', .1, 40);
-  setTimeout(() => { for (const L of lamps) { if (L.on0) { L.on = true; if (L.bulb) L.bulb.material.color.setHex(0xf2f7ff); } } }, 1400);
+  setTimeout(() => { for (const L of lamps) { if (L.on0) { L.on = true; if (L.bulb && L.bulb.material && L.bulb.material.color) L.bulb.material.color.setHex(0xf2f7ff); } } }, 1400);
 }
 const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
