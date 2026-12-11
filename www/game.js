@@ -559,7 +559,17 @@ function tvSet(x, z, rot) {
   colliders.push({ x0: x - .5, x1: x + .5, z0: z - .35, z1: z + .35 });
   return g;
 }
-function desk(x, z, rot = 0) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, .6), wood); t.position.set(x, .75, z); t.rotation.y = rot; scene.add(t); for (const [dx, dz] of [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .75, .05), metal); l.position.set(x + dx * Math.cos(rot) - dz * Math.sin(rot) * 0, .37, z + dz); scene.add(l); } colliders.push({ x0: x - .55, x1: x + .55, z0: z - .3, z1: z + .3 }); }
+function desk(x, z, rot = 0) {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, .6), wood); t.position.y = .75; g.add(t);
+  for (const [dx, dz] of [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(.07, .75, .07), metal); l.position.set(dx, .37, dz); g.add(l);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(.1, .03, .1), metal); f.position.set(dx, .015, dz); g.add(f);
+  }
+  const sb = new THREE.Mesh(new THREE.BoxGeometry(1.0, .04, .04), metal); sb.position.set(0, .18, -.25); g.add(sb);
+  g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  colliders.push({ x0: x - .55, x1: x + .55, z0: z - .3, z1: z + .3 });
+}
 function board(x, y, z, rot, w, h, col, label) { const [c, ctx] = cv(512, 256); ctx.fillStyle = col; ctx.fillRect(0, 0, 512, 256); noise(ctx, 512, 256, 3000, .2); if (label) { ctx.fillStyle = 'rgba(235,235,225,.85)'; ctx.font = 'bold 44px Tahoma'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; label.split('\n').forEach((l, i) => ctx.fillText(l, 256, 80 + i * 64)); } const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 1 })); m.position.set(x, y, z); m.rotation.y = rot; scene.add(m); return m; }
 const bedSpots = [];
 function bed(x, z, rot) {
