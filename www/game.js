@@ -56,7 +56,7 @@ function asphaltTex() {
   return tex(c, 60, 60);
 }
 const WALL_COLORS = ['#a9916c', '#8d7a5c', '#b39a78', '#7e8a7c', '#9a6f55', '#a58c8c', '#8f9a9d'];
-function facadeTex(col, floors, ph) {
+function facadeTex(col, floors, ph, noWin) {
   const W = 512, H = 128 * floors; const [c, x] = cv(W, H); const [e, ex] = cv(W, H);
   const base = (img) => {
     x.globalAlpha = 1; x.clearRect(0, 0, W, H); ex.fillStyle = '#000'; ex.fillRect(0, 0, W, H);
@@ -69,7 +69,7 @@ function facadeTex(col, floors, ph) {
   };
   base(null);
   for (let i = 0; i < 40; i++) { const g = x.createLinearGradient(0, 0, 0, 1); const px = Math.random() * W; x.fillStyle = `rgba(20,15,10,${rr(.05, .18)})`; x.fillRect(px, 0, rr(2, 14), H); }
-  for (let f = 0; f < floors; f++) for (let k = 0; k < 4; k++) {
+  for (let f = 0; f < floors && !noWin; f++) for (let k = 0; k < 4; k++) {
     const wx = 28 + k * 122, wy = f * 128 + 26, ww = 66, wh = 78;
     x.fillStyle = '#4b3b2a'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
     const lit = Math.random() < .13;
@@ -81,7 +81,7 @@ function facadeTex(col, floors, ph) {
   }
   x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 25; i++) { const g = x.createLinearGradient(0, H - 60, 0, H); x.fillRect(Math.random() * W, H - rr(10, 70), rr(10, 60), 90); }
   const tm = tex(c), te = tex(e);
-  if (ph) { const im = new Image(); im.onload = () => { const paint = base; base(im); for (let f = 0; f < floors; f++) for (let k = 0; k < 4; k++) { const wx = 28 + k * 122, wy = f * 128 + 26, ww = 66, wh = 78; x.fillStyle = '#4b3b2a'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); const lit = Math.random() < .13; x.fillStyle = lit ? '#d89a40' : '#05080b'; x.fillRect(wx, wy, ww, wh); if (lit) { ex.fillStyle = '#c07a25'; ex.fillRect(wx, wy, ww, wh); } x.fillStyle = '#3a2a1a'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh); x.fillRect(wx, wy + wh / 2 - 2, ww, 4); if (Math.random() < .5) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(wx, wy + wh, ww, 40); } if (Math.random() < .35) { x.fillStyle = '#6b4a2e'; x.fillRect(wx - 10, wy + wh + 2, ww + 20, 6); } } x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 25; i++) x.fillRect(Math.random() * W, H - rr(10, 70), rr(10, 60), 90); tm.needsUpdate = true; te.needsUpdate = true; }; im.src = ph; }
+    if (ph) { const im = new Image(); im.onload = () => { base(im); for (let f = 0; f < floors && !noWin; f++) for (let k = 0; k < 4; k++) { x.fillStyle = '#4b3b2a'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); const lit = Math.random() < .13; x.fillStyle = lit ? '#d89a40' : '#05080b'; x.fillRect(wx, wy, ww, wh); if (lit) { ex.fillStyle = '#c07a25'; ex.fillRect(wx, wy, ww, wh); } x.fillStyle = '#3a2a1a'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh); x.fillRect(wx, wy + wh / 2 - 2, ww, 4); if (Math.random() < .5) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(wx, wy + wh, ww, 40); } if (Math.random() < .35) { x.fillStyle = '#6b4a2e'; x.fillRect(wx - 10, wy + wh + 2, ww + 20, 6); } } x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 25; i++) x.fillRect(Math.random() * W, H - rr(10, 70), rr(10, 60), 90); tm.needsUpdate = true; te.needsUpdate = true; }; im.src = ph; }
   return [tm, te];
 }
 function woodTex() { const [c, x] = cv(128, 128); x.fillStyle = '#3d2a1b'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(0,0,0,${rr(.1, .4)})`; x.fillRect(i * 6.4, 0, 2, 128); } noise(x, 128, 128, 800, .15); return tex(c); }
@@ -94,7 +94,7 @@ const facadeMats = [];
 const FACADE_PH = ['tex/painted_plaster_wall.jpg', 'tex/worn_plaster_wall.jpg', 'tex/yellow_plaster.jpg', 'tex/red_plaster_weathered.jpg', 'tex/concrete_wall_006.jpg', 'tex/plastered_wall_02.jpg', 'tex/rough_plaster_brick.jpg'];
 for (let i = 0; i < 7; i++) {
   const floors = 3 + (i % 3);
-  const [m, e] = facadeTex(WALL_COLORS[i], floors, FACADE_PH[i]);
+  const [m, e] = facadeTex(WALL_COLORS[i], floors, FACADE_PH[i], true);
   facadeMats.push({ mat: new THREE.MeshStandardMaterial({ map: m, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .95 }), floors });
 }
 const roofMat = new THREE.MeshStandardMaterial({ map: phTex('concrete_wall_006', 3, 3), color: 0x4a4a4a, roughness: 1 });
@@ -119,6 +119,39 @@ const START = { x: streetC[0], z: streetC[0] };
 const GATE = { x: HALF - 2, z: streetC[3] };
 
 const parapetGeo = new THREE.BoxGeometry(1, .7, 1), parapetMat = new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 1 });
+// ---------- تفاصيل مبنية بالهندسة (مش رسم على الحيطة) + InstancedMesh ----------
+const INST = { reveal: [], glass: [], lit: [], sill: [], trim: [], wood: [] };
+function instPush(arr, x, y, z, sx, sy, sz, ry) {
+  const m = new THREE.Matrix4();
+  m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry || 0, 0)), new THREE.Vector3(sx, sy, sz));
+  arr.push(m);
+}
+const instMats = {
+  reveal: new THREE.MeshStandardMaterial({ color: 0x171513, roughness: .95 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: .18, metalness: .55 }),
+  lit: new THREE.MeshStandardMaterial({ color: 0xd89a40, emissive: 0xc07a25, emissiveIntensity: 1.1, roughness: .5 }),
+  sill: new THREE.MeshStandardMaterial({ map: phTex('preconcrete_wall_001', 1, 1), color: 0x9a948a, roughness: .9 }),
+  trim: new THREE.MeshStandardMaterial({ map: phTex('painted_plaster_wall', 2, 1), color: 0xb0a692, roughness: .95 }),
+  wood: new THREE.MeshStandardMaterial({ map: phTex('wood_planks', 1, 1), color: 0x9a7a52, roughness: .9 })
+};
+let instMeshes = [];
+function buildInstances() {
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const plane = new THREE.PlaneGeometry(1, 1);
+  const mk = (arr, geo, mat) => {
+    if (!arr.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, arr.length);
+    for (let i = 0; i < arr.length; i++) im.setMatrixAt(i, arr[i]);
+    im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.matrixAutoUpdate = false;
+    scene.add(im); instMeshes.push(im);
+  };
+  mk(INST.reveal, unitBox, instMats.reveal);
+  mk(INST.glass, plane, instMats.glass);
+  mk(INST.lit, plane, instMats.lit);
+  mk(INST.sill, unitBox, instMats.sill);
+  mk(INST.trim, unitBox, instMats.trim);
+  mk(INST.wood, unitBox, instMats.wood);
+}
 const pipeGeo = new THREE.CylinderGeometry(.09, .09, 1, 6), winGlowGeo = new THREE.PlaneGeometry(1.05, 1.35);
 const litMat = new THREE.MeshBasicMaterial({ color: 0xffc987, transparent: true, opacity: .92 });
 const shopGeo = new THREE.PlaneGeometry(2.6, 2.4), shopMat = new THREE.MeshStandardMaterial({ color: 0x5a5a52, roughness: .8, metalness: .5 });
@@ -129,6 +162,31 @@ function building(cx, cz, w, d) {
   const mats = [f.mat, f.mat, roofMat, roofMat, f.mat, f.mat];
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); m.position.set(cx, h / 2, cz); scene.add(m);
   colliders.push({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 });
+  const pitch = 2.85, WY = 1.95, WH = 1.42;
+  for (let face = 0; face < 4; face++) {
+    const horiz = face < 2, len = horiz ? w : d;
+    const n = Math.max(1, Math.round(len / pitch)), step = len / n;
+    const nrm = face === 0 ? [0, 1] : face === 1 ? [0, -1] : face === 2 ? [1, 0] : [-1, 0];
+    const ry = face === 0 ? 0 : face === 1 ? Math.PI : face === 2 ? Math.PI / 2 : -Math.PI / 2;
+    const bx = cx + nrm[0] * (w / 2), bz = cz + nrm[1] * (d / 2);
+    for (let fl = 1; fl < f.floors; fl++) {
+      const y = fl * 3.6 + WY;
+      for (let k = 0; k < n; k++) {
+        const off = -len / 2 + step * (k + .5);
+        const px = horiz ? bx + off : bx, pz = horiz ? bz : bz + off;
+        if (rnd() < .08) continue;
+        const o = .06;
+        instPush(INST.reveal, px + nrm[0] * o, y, pz + nrm[1] * o, 1.16, WH + .22, .13, ry);
+        instPush(rnd() < .14 ? INST.lit : INST.glass, px + nrm[0] * (o + .05), y, pz + nrm[1] * (o + .05), .94, WH, 1, ry);
+        instPush(INST.sill, px + nrm[0] * (o + .03), y - WH / 2 - .12, pz + nrm[1] * (o + .03), 1.32, .1, .26, ry);
+        if (rnd() < .3) instPush(INST.wood, px + nrm[0] * (o + .02), y + WH / 2 + .18, pz + nrm[1] * (o + .02), 1.34, .12, .3, ry);
+      }
+    }
+    for (let fl = 1; fl < f.floors; fl++) instPush(INST.trim, cx, fl * 3.6, cz, horiz ? w + .26 : .26, .16, horiz ? .26 : d + .26, 0);
+  }
+  instPush(INST.trim, cx, h - .12, cz, w + .44, .26, d + .44, 0);
+  instPush(INST.trim, cx, h + .02, cz, w + .28, .16, d + .28, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) instPush(INST.trim, cx + sx * (w / 2 - .12), h / 2, cz + sz * (d / 2 - .12), .46, h, .46, 0);
   // mashrabiya balconies
   for (let k = 0; k < 2; k++) if (rnd() < .6) {
     const side = rnd() < .5 ? 1 : -1, ax = rnd() < .5; const fl = 1 + ((rnd() * (f.floors - 1)) | 0);
@@ -171,23 +229,31 @@ function lamp(x, z) {
   const lo = rnd() < .85; hl.visible = lo; lamps.push({ x: x + .8, z, y: 4.7, on: lo, bulb, t: rnd() * 10 });
   colliders.push({ x0: x - .15, x1: x + .15, z0: z - .15, z1: z + .15 });
 }
-const carSpots = []; const procCars = [];
+const carSpots = []; const procCars = []; let carGeo = null;
 const swayers = [];
 function swayTick(dt) { const t = S.t; for (const s of swayers) s.m.rotation[s.ax] = s.base + Math.sin(t * s.sp + s.ph) * s.amp; }
 function car(x, z, rot) {
   carSpots.push({ x, z, rot });
   const g = new THREE.Group(); const col = [0x4a2a22, 0x2c3b46, 0x40423a, 0x59503a][(rnd() * 4) | 0];
   const bm = new THREE.MeshStandardMaterial({ color: col, roughness: .6, metalness: .4 });
-  const b = new THREE.Mesh(new THREE.BoxGeometry(4.2, .9, 1.8), bm); b.position.y = .75; g.add(b);
-  const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, .75, 1.6), bm); t.position.set(-.2, 1.5, 0); g.add(t);
-  const gl = new THREE.Mesh(new THREE.BoxGeometry(2.25, .5, 1.62), new THREE.MeshStandardMaterial({ color: 0x050709, roughness: .2, metalness: .9 })); gl.position.set(-.2, 1.5, 0); g.add(gl);
+  if (!carGeo) {
+    const P = [[-2.12, .26], [-2.16, .58], [-1.62, .74], [-.92, 1.30], [.42, 1.36], [1.06, .84], [1.94, .70], [2.10, .34], [1.98, .20], [-1.98, .20]];
+    const sh = new THREE.Shape(); sh.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) sh.lineTo(P[i][0], P[i][1]); sh.closePath();
+    carGeo = new THREE.ExtrudeGeometry(sh, { depth: 1.56, bevelEnabled: true, bevelSize: .07, bevelThickness: .07, bevelSegments: 2, curveSegments: 4 });
+    carGeo.translate(0, 0, -.78); carGeo.computeVertexNormals();
+  }
+  const b = new THREE.Mesh(carGeo, bm); b.position.y = .18; g.add(b);
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(1.72, .42, 1.42), new THREE.MeshStandardMaterial({ color: 0x050709, roughness: .18, metalness: .9 })); gl.position.set(-.24, 1.24, 0); g.add(gl);
+  const bump = new THREE.Mesh(new THREE.BoxGeometry(.22, .18, 1.5), dark); bump.position.set(2.02, .46, 0); g.add(bump);
+  const bump2 = bump.clone(); bump2.position.x = -2.04; g.add(bump2);
   for (const wx of [-1.4, 1.4]) for (const wz of [-.9, .9]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, .25, 10), dark); w.rotation.x = Math.PI / 2; w.position.set(wx, .35, wz); g.add(w); }
   g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); procCars.push(g);
   const c = Math.abs(Math.cos(rot)) > .5; const hw = c ? 2.3 : 1.1, hd = c ? 1.1 : 2.3;
   colliders.push({ x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd });
 }
-function crate(x, z) { const s = rr(.8, 1.4); addBox(x, z, s, s, wood, s); }
-function barrel(x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1, 10), new THREE.MeshStandardMaterial({ color: 0x5a2a1a, roughness: .7, metalness: .5 })); m.position.set(x, .5, z); scene.add(m); colliders.push({ x0: x - .45, x1: x + .45, z0: z - .45, z1: z + .45 }); }
+const PROPS = [];
+function crate(x, z) { const s = rr(.8, 1.4); const m = addBox(x, z, s, s, wood, s); PROPS.push({ m }); }
+function barrel(x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1, 10), new THREE.MeshStandardMaterial({ color: 0x5a2a1a, roughness: .7, metalness: .5 })); m.position.set(x, .5, z); scene.add(m); PROPS.push({ m }); colliders.push({ x0: x - .45, x1: x + .45, z0: z - .45, z1: z + .45 }); }
 function mosque(cx, cz) {
   const stone = new THREE.MeshStandardMaterial({ color: 0xa89d84, roughness: .95 });
   addBox(cx, cz, 14, 14, stone, 7);
@@ -224,6 +290,7 @@ addBox(0, -HALF - 1, 2 * HALF + 4, 2, wallMat, 14); addBox(0, HALF + 1, 2 * HALF
 addBox(-HALF - 1, 0, 2, 2 * HALF, wallMat, 14);
 addBox(HALF + 1, (-HALF + (GATE.z - 4)) / 2, 2, GATE.z - 4 + HALF, wallMat, 14);
 addBox(HALF + 1, (GATE.z + 4 + HALF) / 2, 2, HALF - GATE.z - 4, wallMat, 14);
+buildInstances();
 // gate (closed until all talismans)
 const gateMat = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .8, metalness: .3 });
 const gateMesh = addBox(HALF + 1, GATE.z, 2, 8, gateMat, 8, 0, false);
@@ -1525,6 +1592,74 @@ const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... 
 
 const NET = { on: false, host: false, conn: null, rp: null, gp: null, acc: 0, send(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (e) { } }, tick(dt) { this.acc += dt; if (this.acc < .1) return; this.acc = 0; this.send({ t: 'p', x: S.pos.x, z: S.pos.z, y: S.yaw }); if (this.host) this.send({ t: 'g', x: ghost.position.x, z: ghost.position.z }); } };
 const S = { bat: 100, run: false, over: false, hp: 100, inv: 0, hidden: false, seenHide: false, sleeping: false, sleepT: 0, roamX: 0, roamZ: 0, roamT: 0, yaw: 0, pitch: 0, pos: new THREE.Vector3(START.x, 1.65, START.z), vel: new THREE.Vector3(), got: 0, stam: 1, bob: 0, stepT: 0, gOpen: false, scare: 0, t: 0, danger: 0, whisperT: 20 };
+
+// ---------- مخرج الرعب: أحداث بتحصل في اللعبة ----------
+let scareCd = 26, flickT = 0, SCARESP = null;
+const scareAnim = [];
+function scareTick(dt) {
+  if (!S.run || S.over) return;
+  for (let i = scareAnim.length - 1; i >= 0; i--) {
+    const a = scareAnim[i]; a.t += dt; const k = Math.min(1, a.t / a.dur);
+    if (a.m) {
+      a.m.position.x = a.x0 + (a.x1 - a.x0) * k; a.m.position.z = a.z0 + (a.z1 - a.z0) * k;
+      if (a.rot) a.m.rotation.y = a.r0 + (a.r1 - a.r0) * k;
+    }
+    if (k >= 1) { if (a.done) a.done(); scareAnim.splice(i, 1); }
+  }
+  if (flickT > 0) flickT -= dt;
+  if (window.__scareNow) { window.__scareNow = 0; scareCd = 0; }
+  scareCd -= dt;
+  if (scareCd > 0) return;
+  const san = S.san == null ? 100 : S.san;
+  scareCd = rr(20, 42) * (san < 55 ? .62 : 1);
+  const roll = Math.random();
+  if (roll < .3) scareSlide(); else if (roll < .62) scareApparition(); else if (roll < .84) scareSlam(); else scareFlicker();
+}
+function scareSlide() {
+  const cand = PROPS.filter(p => { const d = Math.hypot(p.m.position.x - S.pos.x, p.m.position.z - S.pos.z); return d > 2.4 && d < 15; });
+  if (!cand.length) return scareSlam();
+  const p = cand[(Math.random() * cand.length) | 0];
+  const a = Math.atan2(p.m.position.x - S.pos.x, p.m.position.z - S.pos.z) + rr(-.7, .7), d = rr(1.1, 2.0);
+  scareAnim.push({ m: p.m, t: 0, dur: .55, x0: p.m.position.x, z0: p.m.position.z, x1: p.m.position.x + Math.sin(a) * d, z1: p.m.position.z + Math.cos(a) * d, rot: true, r0: p.m.rotation.y, r1: p.m.rotation.y + rr(-.6, .6) });
+  sfxNoise(.75, .1, 540, 'bandpass', 1.7); tone(118, .55, 'sawtooth', .07, 68);
+  S.scare = Math.max(S.scare, .34);
+}
+function scareApparition() {
+  if (!SCARESP) {
+    SCARESP = makeSpirit(0xcfc6b2, 1.06);
+    SCARESP.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x2e2c26); o.material.emissiveIntensity = 1; } });
+    const pl = new THREE.PointLight(0xffd9c0, 6, 7, 2); pl.position.set(0, 1.5, .4); SCARESP.add(pl);
+    SCARESP.visible = false; scene.add(SCARESP);
+  }
+  let px = null, pz = null, pa = 0;
+  for (let i = 0; i < 10; i++) {
+    const a = S.yaw + Math.PI + rr(-1.5, 1.5), r = rr(5, 8.5);
+    const x = clampG(S.pos.x + Math.sin(a) * r, 'x'), z = clampG(S.pos.z + Math.cos(a) * r, 'z');
+    if (spotFree(x, z, .9)) { px = x; pz = z; pa = a; break; }
+  }
+  if (px === null) return scareSlam();
+  SCARESP.position.set(px, 0, pz);
+  SCARESP.rotation.y = pa + Math.PI; SCARESP.visible = true;
+  tone(300, 1.4, 'sine', .05, 205); sfxNoise(1.25, .05, 1650, 'bandpass', 2);
+  S.danger = Math.max(S.danger, .45); S.scare = Math.max(S.scare, .3);
+  setTimeout(() => { if (SCARESP && !window.__holdSpirit) SCARESP.visible = false; }, 2600);
+}
+function scareSlam() {
+  const a = S.yaw + rr(-1.0, 1.0), x = S.pos.x + Math.sin(a) * 3.1, z = S.pos.z + Math.cos(a) * 3.1;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.2, .1), wood);
+  door.position.set(x, 1.1, z);
+  const r0 = a + Math.PI / 2 - 1.05; door.rotation.y = r0;
+  scene.add(door);
+  scareAnim.push({ m: door, t: 0, dur: .16, x0: x, z0: z, x1: x, z1: z, rot: true, r0, r1: r0 + 1.05, done: () => setTimeout(() => scene.remove(door), 1500) });
+  sfxNoise(.5, .24, 300, 'lowpass'); tone(82, .5, 'sawtooth', .2, 44);
+  S.scare = Math.max(S.scare, .8);
+}
+function scareFlicker() {
+  for (const L of lamps) { if (L.on) { L.on0 = true; L.on = false; if (L.bulb) L.bulb.material.color.setHex(0x1c2733); } }
+  flickT = 1.4;
+  sfxNoise(1.1, .06, 240, 'lowpass'); tone(58, 1.25, 'sine', .1, 40);
+  setTimeout(() => { for (const L of lamps) { if (L.on0) { L.on = true; if (L.bulb) L.bulb.material.color.setHex(0xf2f7ff); } } }, 1400);
+}
 const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
@@ -1851,6 +1986,8 @@ function update(dt) {
   gtimer += dt;
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = clampG(ghost.position.x, 'x'); ghost.position.z = clampG(ghost.position.z, 'z'); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
+  for (const M2 of MASKED) { if (!M2.g.visible) continue; const md2 = Math.hypot(S.pos.x - M2.g.position.x, S.pos.z - M2.g.position.z); if (md2 < 24) S.danger = Math.max(S.danger, Math.min(1, (24 - md2) / 15)); }
+  if (S.san != null && S.san < 45) S.danger = Math.max(S.danger, (45 - S.san) / 90);
   // battery drain + pickups
   if (flashOn) { S.bat = Math.max(0, S.bat - dt * (LEVELS[S.level || 0].drain || .45)); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
   for (const b2 of batItems) { if (b2.got) continue; b2.m.rotation.y += dt * 2; b2.m.position.y = .6 + Math.sin(S.t * 2.4 + b2.m.position.x) * .1; if (Math.hypot(b2.m.position.x - S.pos.x, b2.m.position.z - S.pos.z) < 1.7) { b2.got = true; scene.remove(b2.m); S.bat = Math.min(100, S.bat + 60); tone(740, .18, 'sine', .35, 1180); say('بطارية! الكشاف اشتغل تاني'); updBat(); } }
@@ -1884,7 +2021,16 @@ function update(dt) {
     }
   }
   // heartbeat
-  S.hbT = (S.hbT || 0) - dt; if (S.hbT <= 0 && S.danger > .12) { thump(.4 + S.danger * .8); S.hbT = 1.2 - S.danger * .95; if (S.danger > .55) burst(.55, .04 + S.danger * .09, 780, 'bandpass'); }
+  S.hbT = (S.hbT || 0) - dt;
+  if (S.danger > .1) {
+    if (S.hbT <= 0) {
+      const hv = Math.min(1, .22 + S.danger * .95);
+      thump(hv); setTimeout(() => thump(hv * .6), 155);
+      S.hbT = 1.42 - S.danger * 1.02;
+      if (S.danger > .6) burst(.45, .03 + S.danger * .05, 900, 'bandpass');
+    }
+  } else S.hbT = Math.min(S.hbT, .6);
+  scareTick(dt);
   if (droneG) { droneG.gain.value = .1 + S.danger * .28; windG.gain.value = .08 + Math.sin(S.t * .3) * .03; }
   if (breathG) breathG.gain.value = .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
   musicTick(dt); ambTick(dt);
@@ -2139,7 +2285,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED };
+window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get SCARE() { return { sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
