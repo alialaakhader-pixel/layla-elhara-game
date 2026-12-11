@@ -1058,6 +1058,21 @@ const talismanSpots = [[SCH.x - 4, SCH.z - 5], [KHA.x + 3, KHA.z - 3], [GRA.x - 
 function sconce(x, y, z, rot) { const b = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); b.position.set(x, y, z); scene.add(b); halo(x, y, z, 1.6, 0xffcf90); ilamp(x, y, z, true); }
 function windowPane(x, y, z, rot, w = 1.1, h = 1.5) { const g = new THREE.Group(); const [c, ctx] = cv(128, 160); ctx.fillStyle = '#b8c8e8'; ctx.fillRect(0, 0, 128, 160); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(0, 0, 128, 160); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, 122, 154); ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(64, 160); ctx.moveTo(0, 80); ctx.lineTo(128, 80); ctx.stroke(); ctx.fillStyle = 'rgba(210,205,190,.55)'; ctx.fillRect(0, 0, 30, 160); ctx.fillRect(98, 0, 30, 160); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex(c), color: 0x7a8aa8 })); g.add(m); g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); }
 const hideSpots = [];
+// ---------- safe spots (أماكن حماية) ----------
+const SAFE = [];
+function safeSpot(x, z, r = 3.4) {
+  SAFE.push({ x, z, r });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r * .62, r, 40), new THREE.MeshBasicMaterial({ color: 0x64c08a, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, .07, z); scene.add(ring);
+  const l = new THREE.PointLight(0x74d29a, .7, 9, 2); l.position.set(x, 1.7, z); scene.add(l);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(r * .55, r * .8, 2.6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fd08a, transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false })); col.position.set(x, 1.3, z); scene.add(col);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xbdf7d2 })); lamp.position.set(x, 2.05, z); scene.add(lamp);
+}
+function safeFree(x, z) { return !colliders.some(c => x > c.x0 - .7 && x < c.x1 + .7 && z > c.z0 - .7 && z < c.z1 + .7); }
+function safeAround(ax, az, r = 3.4) { for (let k = 0; k < 60; k++) { const a = k * 2.399, rad = 1.2 + k * .45; const x = ax + Math.cos(a) * rad, z = az + Math.sin(a) * rad; if (safeFree(x, z)) { safeSpot(x, z, r); return; } } }
+let safeBuilt = false;
+function buildSafe() { if (safeBuilt) return; safeBuilt = true; safeAround(-26, 52 + 9, 3.6); safeAround(26, -52 + 8, 3.4); safeAround(-52, -26 + 8, 3.4); }
+function inSafe() { for (const s of SAFE) if (Math.hypot(s.x - S.pos.x, s.z - S.pos.z) < s.r) return s; return null; }
 function wardrobe(x, z, rot) {
   hideSpots.push({ x, z }); const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, .6), wood); m.position.set(x, 1.1, z); m.rotation.y = rot; scene.add(m); const c = Math.abs(Math.sin(rot)) > .5; colliders.push({ x0: x - (c ? .3 : .7), x1: x + (c ? .3 : .7), z0: z - (c ? .7 : .3), z1: z + (c ? .7 : .3) }); }
 function nightstand(x, z) { addBox(x, z, .5, .5, wood, .55); const l = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); l.position.set(x, .7, z); scene.add(l); halo(x, .7, z, 1.2, 0xffcf90); ilamp(x, .9, z, rnd() < .7); }
@@ -1450,7 +1465,7 @@ function playSkel(name, fade, once) {
   a.play(); skelCur = a;
 }
 function skelHit(d) {
-  if (S.inv > 0 || S.over) return;
+  if (S.inv > 0 || S.over || inSafe()) return;
   S.hp -= d; updHp(); S.inv = 2.6; S.scare = 1; S.shake = 1; $('flash').style.opacity = 1;
   burst(.7, .6, 2400, 'bandpass'); tone(420, .7, 'sawtooth', .35, 90);
   if (S.hp <= 0) { endGame(false); return; }
@@ -1522,6 +1537,7 @@ function clampG(v, ax) { const b = gB(); return Math.max(ax === 'x' ? b.x0 : b.z
 function ghostFlee(dist) { const a = S.yaw + Math.PI + rr(-.8, .8); ghost.position.set(clampG(S.pos.x + Math.sin(a) * dist, 'x'), 0, clampG(S.pos.z + Math.cos(a) * dist, 'z')); }
 function hpHit(d, fromHide) { S.atkT = .9; scream();
   if (S.inv > 0 || S.over) return;
+  if (inSafe()) { S.inv = 1.2; say('مش هيقرب منك هنا', 2200); return; }
   S.hp -= d; updHp(); S.inv = 3; S.scare = 1; S.shake = 1; $('flash').style.opacity = 1;
   burst(.9, .9, 3200, 'highpass'); tone(700, .8, 'sawtooth', .4, 110); scream();
   if (S.sleeping) wakeUp(true);
@@ -1556,12 +1572,15 @@ function actTrigger() {
   for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { startSleep(sp); return; }
 }
 function actTick() {
+  buildSafe();
   const b = $('act'); let lab = '';
   if (S.hidden) lab = 'اخرج';
   else if (S.sleeping) lab = '';
-  else { for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'اختبى'; break; }
+  else { for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { lab = zp.back ? 'اطلع' : 'انزل'; break; }
+    if (!lab) for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { lab = 'خد'; break; }
+    if (!lab) for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'اختبى'; break; }
     if (!lab) for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'نام'; break; } }
-  b.textContent = lab; b.style.display = lab && S.run ? 'flex' : 'none';
+  b.innerHTML = lab ? '✋ ' + lab : '✋'; b.style.display = S.run && !S.over ? 'flex' : 'none'; b.classList.toggle('on', !!lab);
 }
 $('act').addEventListener('touchstart', e => { e.preventDefault(); actTrigger(); }, { passive: false });
 $('act').addEventListener('click', actTrigger);
@@ -2123,8 +2142,10 @@ function update(dt) {
   gtimer += dt;
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = clampG(ghost.position.x, 'x'); ghost.position.z = clampG(ghost.position.z, 'z'); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
+
   for (const M2 of MASKED) { if (!M2.g.visible) continue; const md2 = Math.hypot(S.pos.x - M2.g.position.x, S.pos.z - M2.g.position.z); if (md2 < 24) S.danger = Math.max(S.danger, Math.min(1, (24 - md2) / 15)); }
   if (S.san != null && S.san < 45) S.danger = Math.max(S.danger, (45 - S.san) / 90);
+  { const sf = inSafe(); if (sf) { S.danger = Math.min(S.danger * .25, .1); S.safeT = (S.safeT || 0) + (1 / 60); if (S.hp < 100) { S.hp = Math.min(100, S.hp + .05); updHp(); } if (!S.safeMsg || S.t - S.safeMsg > 9) { S.safeMsg = S.t; say('أنت في أمان هنا... بس متطولش', 2400); } const gd = Math.hypot(ghost.position.x - sf.x, ghost.position.z - sf.z); if (gd < sf.r + 1.2) { const a = Math.atan2(ghost.position.z - sf.z, ghost.position.x - sf.x) || .7; ghost.position.x = sf.x + Math.cos(a) * (sf.r + 2.4); ghost.position.z = sf.z + Math.sin(a) * (sf.r + 2.4); } } }
   // battery drain + pickups
   if (flashOn) { S.bat = Math.max(0, S.bat - dt * (LEVELS[S.level || 0].drain || .45)); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
   for (const b2 of batItems) { if (b2.got) continue; b2.m.rotation.y += dt * 2; b2.m.position.y = .6 + Math.sin(S.t * 2.4 + b2.m.position.x) * .1; if (Math.hypot(b2.m.position.x - S.pos.x, b2.m.position.z - S.pos.z) < 1.7) { b2.got = true; scene.remove(b2.m); S.bat = Math.min(100, S.bat + 60); tone(740, .18, 'sine', .35, 1180); say('بطارية! الكشاف اشتغل تاني'); updBat(); } }
@@ -2422,7 +2443,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
