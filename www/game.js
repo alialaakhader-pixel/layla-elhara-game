@@ -519,7 +519,18 @@ function desk(x, z, rot = 0) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.
 function board(x, y, z, rot, w, h, col, label) { const [c, ctx] = cv(512, 256); ctx.fillStyle = col; ctx.fillRect(0, 0, 512, 256); noise(ctx, 512, 256, 3000, .2); if (label) { ctx.fillStyle = 'rgba(235,235,225,.85)'; ctx.font = 'bold 44px Tahoma'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; label.split('\n').forEach((l, i) => ctx.fillText(l, 256, 80 + i * 64)); } const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 1 })); m.position.set(x, y, z); m.rotation.y = rot; scene.add(m); return m; }
 const bedSpots = [];
 function bed(x, z, rot) {
-  bedSpots.push({ x, z }); const g = new THREE.Group(); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.1, .5, 2.1), wood); fr.position.y = .25; g.add(fr); const mt = new THREE.Mesh(new THREE.BoxGeometry(1, .22, 2), new THREE.MeshStandardMaterial({ color: 0x6b5a4a, roughness: 1 })); mt.position.y = .6; g.add(mt); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); const c = Math.abs(Math.sin(rot)) > .5; colliders.push({ x0: x - (c ? 1.05 : .55), x1: x + (c ? 1.05 : .55), z0: z - (c ? .55 : 1.05), z1: z + (c ? .55 : 1.05) }); }
+  bedSpots.push({ x, z });
+  const g = new THREE.Group();
+  for (const sx of [-.46, .46]) for (const sz of [-.95, .95]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.045, .035, .28, 8), wood); l.position.set(sx, .14, sz); g.add(l); }
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(1.08, .16, 2.06), wood); fr.position.y = .34; g.add(fr);
+  const mt = new THREE.Mesh(new THREE.BoxGeometry(1.0, .26, 1.96), new THREE.MeshStandardMaterial({ color: 0x6b5a4a, roughness: 1 })); mt.position.y = .55; g.add(mt);
+  const bl = new THREE.Mesh(new THREE.BoxGeometry(1.04, .13, 1.32), new THREE.MeshStandardMaterial({ color: 0x453b4e, roughness: 1 })); bl.position.set(0, .72, .34); bl.rotation.x = .02; g.add(bl);
+  for (const sx of [-.24, .24]) { const p = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0xb9b2a2, roughness: 1 })); p.scale.set(1, .48, .78); p.position.set(sx, .72, -.76); g.add(p); }
+  const hb = new THREE.Mesh(new THREE.BoxGeometry(1.14, .92, .1), wood); hb.position.set(0, .76, -1.04); g.add(hb);
+  const hc = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.14, 8), wood); hc.rotation.z = Math.PI / 2; hc.position.set(0, 1.22, -1.04); g.add(hc);
+  g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  const c = Math.abs(Math.sin(rot)) > .5; colliders.push({ x0: x - (c ? 1.05 : .55), x1: x + (c ? 1.05 : .55), z0: z - (c ? .55 : 1.05), z1: z + (c ? .55 : 1.05) });
+}
 function tomb(x, z, rot) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(.7, rr(.8, 1.4), .18), plasters.stone); b.position.y = b.geometry.parameters.height / 2; g.add(b); const base = new THREE.Mesh(new THREE.BoxGeometry(.8, .25, 1.8), plasters.stone); base.position.set(0, .12, .9); g.add(base); g.position.set(x, 0, z); g.rotation.y = rot; g.rotation.z = rr(-.08, .08); scene.add(g); colliders.push({ x0: x - .4, x1: x + .4, z0: z - .3, z1: z + .3 }); }
 function deadTree(x, z) { const m = new THREE.MeshStandardMaterial({ color: 0x1a140e, roughness: 1 }); const t = new THREE.Mesh(new THREE.CylinderGeometry(.15, .3, 5, 6), m); t.position.set(x, 2.5, z); scene.add(t); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.03, .08, 2.2, 5), m); const a = rnd() * 6.28; b.position.set(x + Math.cos(a) * .8, 4 + rnd() * 1.2, z + Math.sin(a) * .8); b.rotation.set(Math.sin(a) * 1, 0, -Math.cos(a) * 1); scene.add(b); } colliders.push({ x0: x - .3, x1: x + .3, z0: z - .3, z1: z + .3 }); }
 
@@ -962,7 +973,14 @@ const GRA = { x: blockCenters[3], z: blockCenters[0] };
   floorPlane(cx, cz, w - .6, d - .6, new THREE.MeshStandardMaterial({ map: floorTexF('#5a4030', '#4a3426'), roughness: .75 }));
   wallSide(cx + 1, cz, 0, d, h, plasters.house, 'e', [{ p: 2, w: 1.5 }], .3); // inner wall (e side of zero-width box at cx+1)
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshStandardMaterial({ color: 0x6a2a2a, roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(cx - 3.5, .05, cz); scene.add(rug);
-  bed(cx + 4.5, cz - 3.5, Math.PI / 2); const couch = addBox(cx - 5, cz + 3.5, 2.6, .9, new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 }), .9);
+  bed(cx + 4.5, cz - 3.5, Math.PI / 2); { const cm = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 });
+    const cg = new THREE.Group();
+    for (const sx of [-1.1, 1.1]) for (const sz of [-.34, .34]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .22, 8), wood); l.position.set(sx, .11, sz); cg.add(l); }
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.5, .3, .9), cm); seat.position.y = .36; cg.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(2.5, .8, .22), cm); back.position.set(0, .72, -.36); back.rotation.x = -.1; cg.add(back);
+    for (const sx of [-1.19, 1.19]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .92, 10), cm); arm.rotation.x = Math.PI / 2; arm.position.set(sx, .55, 0); cg.add(arm); }
+    for (const sx of [-.8, 0, .8]) { const cu = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5a4732, roughness: 1 })); cu.scale.set(1, .42, 1.25); cu.position.set(sx, .56, .06); cg.add(cu); }
+    cg.position.set(cx - 5, 0, cz + 3.5); cg.rotation.y = Math.PI / 2; scene.add(cg); colliders.push({ x0: cx - 5.5, x1: cx - 4.5, z0: cz + 2.2, z1: cz + 4.8 }); }
   const tv = addBox(cx - 6.2, cz - 2, .7, 1, dark, .9); const pic = board(cx + 6.8, 1.8, cz + 3, -Math.PI / 2, 1, 1.3, '#2a2018', 'جدتي\nأم السيد');
   ilamp(cx - 3, 2.6, cz, true); ilamp(cx + 4, 2.4, cz - 2, false);
   makeMirror(cx + .8, 1.5, cz - 4.5, -Math.PI / 2, 1.2, 1.9); // hall mirror facing -x? placed on inner wall
