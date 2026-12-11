@@ -1312,12 +1312,21 @@ function useZone(zp) {
 }
 
 
+function nearestHide(x, z) { let best = null, bd = 1e9; for (const sp of hideSpots) { const dd = Math.hypot(sp.x - x, sp.z - z); if (dd < bd) { bd = dd; best = sp; } } return best; }
 function spiritTick(dt) {
   for (const sp of spirits) {
     const d = Math.hypot(sp.m.position.x - S.pos.x, sp.m.position.z - S.pos.z);
     if (sp.state === 0) { sp.m.visible = true; sp.m.position.copy(sp.home); sp.m.rotation.y = sp.rotY; spiritAnim(sp.m, dt, false); if (d < 5) { sp.state = 1; sp.t = 0; S.scare = 1; if (AC) { burst(.7, .7, 2500, 'highpass'); tone(520, .9, 'sawtooth', .3, 90); } speak(sp.line); say('في حد جوه البيت...', 2500); } }
     else if (sp.state === 1) { sp.t += dt; spiritAnim(sp.m, dt, true, 1);
-      sp.stepT = (sp.stepT || 0) - dt; if (sp.stepT <= 0 && d < 15 && AC) { sp.stepT = .52; burst(.09, .1, 320, 'lowpass'); tone(58, .16, 'sine', .16); } sp.m.rotation.y = Math.atan2(S.pos.x - sp.m.position.x, S.pos.z - sp.m.position.z); const dir = _v.set(S.pos.x - sp.m.position.x, 0, S.pos.z - sp.m.position.z).normalize(); if (d > 1.6) { sp.m.position.x += dir.x * 2.2 * dt; sp.m.position.z += dir.z * 2.2 * dt; } S.danger = Math.max(S.danger, .7); if (sp.t > 2.6) { sp.state = 2; sp.t = 0; sp.m.visible = false; } }
+      sp.stepT = (sp.stepT || 0) - dt; if (sp.stepT <= 0 && d < 15 && AC) { sp.stepT = .52; burst(.09, .1, 320, 'lowpass'); tone(58, .16, 'sine', .16); } sp.m.rotation.y = Math.atan2(S.pos.x - sp.m.position.x, S.pos.z - sp.m.position.z); const dir = _v.set(S.pos.x - sp.m.position.x, 0, S.pos.z - sp.m.position.z).normalize(); if (d > 1.6) { sp.m.position.x += dir.x * 2.2 * dt; sp.m.position.z += dir.z * 2.2 * dt; } S.danger = Math.max(S.danger, .7); if (d < 2.2 || sp.t > 2.6) { sp.state = 2; sp.t = 0; sp.hide = nearestHide(sp.m.position.x, sp.m.position.z); } }
+    else if (sp.state === 2) { sp.t += dt; spiritAnim(sp.m, dt, true, 1.4);
+      const hx = sp.hide ? sp.hide.x : sp.home.x, hz = sp.hide ? sp.hide.z : sp.home.z;
+      const hd = Math.hypot(hx - sp.m.position.x, hz - sp.m.position.z);
+      sp.m.rotation.y = Math.atan2(hx - sp.m.position.x, hz - sp.m.position.z);
+      if (hd > .9) { const k = Math.min(hd, 3.6 * dt); sp.m.position.x += (hx - sp.m.position.x) / hd * k; sp.m.position.z += (hz - sp.m.position.z) / hd * k; }
+      if (hd <= .95 || sp.t > 3.5) { sp.state = 3; sp.t = 0; sp.m.visible = false; }
+    }
+    else if (sp.state === 3) { sp.t += dt; if (d > 20 && sp.t > 12) { sp.state = 0; sp.t = 0; sp.m.visible = true; sp.m.position.copy(sp.home); } }
     else if (sp.state === 2) { sp.t += dt; if (d > 22 && sp.t > 6) sp.state = 0; }
   }
 }
@@ -2445,7 +2454,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
