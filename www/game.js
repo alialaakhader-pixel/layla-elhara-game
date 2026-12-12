@@ -2735,7 +2735,7 @@ function loadArms() {
         const r = a[i], gg = a[i + 1], bb = a[i + 2];
         const skin = r > gg && gg >= bb && r > 70;
         if (skin) {
-          const m = (Math.random() - .5) * 18;
+          const m = (Math.random() - .5) * 26;
           a[i] = Math.max(0, Math.min(255, r + m)); a[i + 1] = Math.max(0, Math.min(255, gg + m * .82)); a[i + 2] = Math.max(0, Math.min(255, bb + m * .62));
           if (Math.random() < .05) { a[i] -= 12; a[i + 1] -= 16; a[i + 2] -= 12; }
         } else {
@@ -2749,7 +2749,7 @@ function loadArms() {
       for (let i = 0; i < 30; i++) { x.lineWidth = .5 + Math.random() * 1.3; x.beginPath(); let px = Math.random() * W, py = Math.random() * H; x.moveTo(px, py); for (let k = 0; k < 3; k++) { px += (Math.random() - .5) * 52; py += (Math.random() - .5) * 40; x.lineTo(px, py); } x.stroke(); }
       const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
       const m2 = mat.clone(); m2.map = t; m2.color = new THREE.Color(0xffffff); m2.metalness = 0; m2.roughness = .56;
-      m2.emissive = new THREE.Color(0x1c0d07); m2.emissiveIntensity = .5; m2.needsUpdate = true;
+      m2.emissive = new THREE.Color(0x241009); m2.emissiveIntensity = .62; m2.needsUpdate = true;
       return m2;
     };
     root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; if (o.material) { o.material = skinDetail(o.material); } } });
@@ -2758,7 +2758,7 @@ function loadArms() {
     const tipBones = [], baseBones = [];
     root.traverse(o => { if (!o.isBone) return; if (/Finger_\dR_end/i.test(o.name)) tipBones.push(o); else if (/Finger_\d2R_/i.test(o.name)) baseBones.push(o); });
     for (const bn of tipBones) { const n = new THREE.Mesh(new THREE.BoxGeometry(.0115, .0035, .015), nailMat); bn.add(n); }
-    for (const bn of baseBones) { const k = new THREE.Mesh(new THREE.SphereGeometry(.0098, 8, 6), knuckleMat); bn.add(k); }
+    for (const bn of baseBones) { const k = new THREE.Mesh(new THREE.SphereGeometry(.0072, 8, 6), knuckleMat); k.position.y = .004; bn.add(k); }
     // one static pose from the model's own clips, then hand animation on top
     if (g.animations && g.animations.length) {
       const clip = g.animations.find(a => new RegExp(params.get('pose') || 'fist', 'i').test(a.name)) || g.animations[0];
@@ -2785,9 +2785,9 @@ function loadArms() {
     const knurlTex = (() => { const [c, x] = cv(64, 64); x.fillStyle = '#232529'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 3) { x.fillStyle = i % 6 ? 'rgba(190,200,210,.20)' : 'rgba(0,0,0,.55)'; x.fillRect(i, 0, 1.4, 64); } for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(0,0,0,${(.1 + Math.random() * .3).toFixed(2)})`; x.fillRect(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 3, 1 + Math.random() * 2); } return tex(c, 3, 1); })();
     const body = new THREE.Mesh(new THREE.CylinderGeometry(.020, .024, .15, 16), new THREE.MeshStandardMaterial({ map: knurlTex, color: 0x2b2e33, roughness: .46, metalness: .8 }));
     body.rotation.x = Math.PI / 2; torch.add(body);
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(.030, .024, .032, 18), new THREE.MeshStandardMaterial({ map: steelTex, color: 0x9aa1a8, roughness: .24, metalness: .92 }));
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(.030, .024, .032, 18), new THREE.MeshStandardMaterial({ map: steelTex, color: 0xc2cad2, roughness: .28, metalness: .55 }));
     head.rotation.x = Math.PI / 2; head.position.z = -.088; torch.add(head);
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(.0285, .0038, 8, 22), new THREE.MeshStandardMaterial({ color: 0xcfd8e0, roughness: .08, metalness: 1 }));
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(.0285, .0038, 8, 22), new THREE.MeshStandardMaterial({ color: 0xdfe7ee, roughness: .12, metalness: .7 }));
     bezel.position.z = -.103; torch.add(bezel);
     const spine = new THREE.Mesh(new THREE.BoxGeometry(.009, .005, .13), new THREE.MeshStandardMaterial({ color: 0x0a0b0d, roughness: .55, metalness: .35 }));
     spine.position.set(0, .021, -.01); torch.add(spine);
