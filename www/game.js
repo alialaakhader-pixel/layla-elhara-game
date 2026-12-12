@@ -395,6 +395,41 @@ function teaTray(x, y, z) {
   const pot = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), metal); pot.scale.y = .8; pot.position.set(0, .08, .12); g.add(pot);
   g.position.set(x, y, z); scene.add(g); return g;
 }
+// ---------- street life: food cart + lanterns + chair ----------
+function foodCart(x, z, rot) {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: 0x54606c, metalness: .35, roughness: .65 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, .9, 1.1), steel); body.position.y = .85; g.add(body);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.12, .08, 1.22), metal); top.position.y = 1.33; g.add(top);
+  for (const sx of [-.72, .72]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .12, 14), new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: .9 })); w.rotation.z = Math.PI / 2; w.position.set(sx, .42, .62); g.add(w); }
+  for (const [dx, dz] of [[-.9, -.45], [.9, -.45], [-.9, .45], [.9, .45]]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5, 6), metal); p2.position.set(dx, 2.05, dz); g.add(p2); }
+  const can = new THREE.Mesh(new THREE.BoxGeometry(2.25, .06, 1.3), new THREE.MeshStandardMaterial({ color: 0x8a2a2a, roughness: 1, side: THREE.DoubleSide })); can.position.y = 2.8; g.add(can);
+  for (const dx of [-.55, .1, .7]) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .3, 12), metal); pot.position.set(dx, 1.52, .12); g.add(pot); }
+  const gl = new THREE.PointLight(0xffb060, 6, 9, 2); gl.position.set(0, 2.2, 0); g.add(gl);
+  g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  colliders.push({ x0: x - 1.15, x1: x + 1.15, z0: z - .85, z1: z + .85 });
+  return g;
+}
+function falus(x, y, z, rot) {
+  const g = new THREE.Group();
+  const frame = new THREE.MeshStandardMaterial({ color: 0x6a5424, metalness: .6, roughness: .5 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, .5, 8), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xff9a3c, emissiveIntensity: .9, roughness: .4, transparent: true, opacity: .92 })); g.add(body);
+  const capT = new THREE.Mesh(new THREE.ConeGeometry(.2, .18, 8), frame); capT.position.y = .33; g.add(capT);
+  const capB = new THREE.Mesh(new THREE.ConeGeometry(.24, .14, 8), frame); capB.rotation.x = Math.PI; capB.position.y = -.31; g.add(capB);
+  const l = new THREE.PointLight(0xffb060, 5, 7, 2); l.position.y = .05; g.add(l);
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 9, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); wire.rotation.z = Math.PI / 2; wire.position.y = .42; g.add(wire);
+  const link = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); link.position.y = .28; g.add(link);
+  g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); return g;
+}
+function woodChair(x, z, rot) {
+  const g = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(.5, .06, .48), wood); seat.position.y = .45; g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.5, .55, .06), wood); back.position.set(0, .74, -.21); g.add(back);
+  for (const [dx, dz] of [[-.21, -.2], [.21, -.2], [-.21, .2], [.21, .2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .45, .05), wood); l.position.set(dx, .22, dz); g.add(l); }
+  g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  PROPS.push({ m: g });
+  return g;
+}
 // laundry lines across streets (instanced: 2 draw calls instead of 130)
 {
   const L = [];
@@ -421,6 +456,10 @@ function teaTray(x, y, z) {
   lineM.instanceMatrix.needsUpdate = true; clothM.instanceMatrix.needsUpdate = true; if (clothM.instanceColor) clothM.instanceColor.needsUpdate = true;
   scene.add(lineM); scene.add(clothM);
 }
+// street life: carts, lanterns, chairs
+{ for (const [ax, az] of [[-7, 7], [45, 19], [-33, -7], [19, -33]]) { let done = false; for (let k = 0; k < 50 && !done; k++) { const a = k * 2.399, rad = 1.6 + k * .4; const x = ax + Math.cos(a) * rad, z = az + Math.sin(a) * rad; if (safeFree(x, z)) { foodCart(x, z, rr(0, 3.1)); done = true; } } } }
+for (const [lx, lz, ly] of [[-13, 13, 3.1], [13, 13, 3.1], [39, 13, 3.1], [-13, -13, 3.1]]) falus(lx, ly, lz, rr(0, 3));
+woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
