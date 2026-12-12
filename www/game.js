@@ -621,6 +621,7 @@ function doorTick(dt) {
     if (Math.abs(d.a - prev) > .003 && d.snd <= 0 && dist < 14 && AC) { d.snd = 1.6; sfxDoor(want > d.a); }
   }
 }
+const TVS = [];
 function tvSet(x, z, rot) {
   const g = new THREE.Group();
   const wt = new THREE.MeshStandardMaterial({ map: phTex('wood_planks', 1, 1), color: 0x8a6a46, roughness: .9 });
@@ -628,7 +629,7 @@ function tvSet(x, z, rot) {
   for (const sx of [-.4, .4]) for (const sz of [-.24, .24]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.03, .025, .5, 6), wt); l.position.set(sx, .25, sz); g.add(l); }
   const body = new THREE.Mesh(new THREE.BoxGeometry(.64, .52, .44), new THREE.MeshStandardMaterial({ color: 0x2b2824, roughness: .8 })); body.position.y = .8; g.add(body);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(.47, .35), new THREE.MeshStandardMaterial({ color: 0x090b0e, roughness: .22, metalness: .35, emissive: 0x04070a }));
-  scr.position.set(0, .8, .226); g.add(scr);
+  scr.position.set(0, .8, .226); g.add(scr); TVS.push({ scr, g });
   for (const i of [-1, 1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .03, 8), metal); k.rotation.x = Math.PI / 2; k.position.set(.2 + i * .055, .68, .226); g.add(k); }
   for (const sd of [-1, 1]) { const a = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .36, 4), metal); a.position.set(sd * .09, 1.13, -.02); a.rotation.z = sd * .55; g.add(a); }
   g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
@@ -1369,6 +1370,19 @@ function buildZones() {
     const cl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), new THREE.MeshStandardMaterial({ color: cc, roughness: 1, side: THREE.DoubleSide }));
     cl.position.set(R.x + dx, R.gy + 1.6, R.z + 5.6); cl.rotation.y = .05; scene.add(cl);
   });
+  // برج حمام + هوائيات + دكة
+  { const pg = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.1, 1.6), new THREE.MeshStandardMaterial({ color: 0x6d5a44, roughness: 1 })); body.position.y = 1.05; pg.add(body);
+    const roofT = new THREE.Mesh(new THREE.ConeGeometry(1.5, .9, 4), new THREE.MeshStandardMaterial({ color: 0x4a3d2e, roughness: 1 })); roofT.position.y = 2.5; roofT.rotation.y = Math.PI / 4; pg.add(roofT);
+    for (let i = 0; i < 9; i++) { const h = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, .1), new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 1 })); h.position.set(-.62 + (i % 3) * .62, .55 + Math.floor(i / 3) * .55, .81); pg.add(h); }
+    for (let i = 0; i < 4; i++) { const pi = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: .9 })); pi.scale.set(1, .8, 1.5); pi.position.set(-1.2 + i * .8, .28, .5 + (i % 2) * .3); pg.add(pi); }
+    pg.position.set(R.x + 5.6, R.gy, R.z - 6.2); pg.rotation.y = -.5; scene.add(pg);
+    colliders.push({ x0: R.x + 4.4, x1: R.x + 6.8, z0: R.z - 7.4, z1: R.z - 5.0 }); }
+  for (const d of [[-6.6, 3.4], [6.2, 4.2]]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3.4, 6), metal); pole.position.set(R.x + d[0], R.gy + 1.7, R.z + d[1]); scene.add(pole);
+    for (let i = 0; i < 3; i++) { const bar = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1.1 - i * .2, 5), metal); bar.rotation.z = Math.PI / 2; bar.position.set(R.x + d[0], R.gy + 2.2 + i * .45, R.z + d[1]); scene.add(bar); } }
+  { const bench = new THREE.Group(); const seat = new THREE.Mesh(new THREE.BoxGeometry(1.7, .08, .5), wood); seat.position.y = .45; bench.add(seat);
+    for (const sx of [-.75, .75]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(.1, .45, .45), wood); lg.position.set(sx, .22, 0); bench.add(lg); }
+    bench.position.set(R.x - 6.2, R.gy, R.z + 2.2); bench.rotation.y = .4; scene.add(bench); }
   // أوضة السلم (بيت الدرج) على السطح
   const bh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 3), new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 1 })); bh.position.set(R.x - 3.6, R.gy + 1.3, R.z - 4.6); scene.add(bh);
   colliders.push({ x0: R.x - 5.3, x1: R.x - 1.9, z0: R.z - 6.1, z1: R.z - 3.1 });
@@ -1727,6 +1741,28 @@ function sceneTick(dt) {
   if (sc === curScene) return;
   curScene = sc; const A = SCENE_AUD[sc]; const t = AC.currentTime;
   for (const [g, val] of [[droneG, A.d], [windG, A.w], [breathG, A.b]]) { if (!g) continue; try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(val, t, .8); } catch (e) { g.gain.value = val; } }
+}
+let tvSt = { on: 0, cd: 9 };
+function tvTick(dt) {
+  if (!S.run || S.over || !TVS.length) return;
+  if (tvSt.on > 0) {
+    tvSt.on -= dt;
+    const f = .3 + Math.random() * .7;
+    for (const t of TVS) { t.scr.material.emissive.setHex(0x9fd8ff); t.scr.material.emissiveIntensity = f * 2.4; }
+    if (Math.random() < dt * 14 && AC) sfxNoise(.07, .05, 3200, 'highpass');
+    if (tvSt.on <= 0) for (const t of TVS) { t.scr.material.emissiveIntensity = 1; t.scr.material.emissive.setHex(0x04070a); }
+    return;
+  }
+  tvSt.cd -= dt;
+  if (tvSt.cd > 0) return;
+  for (const t of TVS) {
+    const d = Math.hypot(t.g.position.x - S.pos.x, t.g.position.z - S.pos.z);
+    if (d < 7) {
+      tvSt.on = 2.6; tvSt.cd = 26; S.scare = Math.max(S.scare, .5);
+      if (AC) { burst(.5, .12, 2200, 'bandpass'); tone(70, .9, 'sawtooth', .12, 50); }
+      say('التليفزيون فتح لوحده...', 2600); break;
+    }
+  }
 }
 function musicTick(dt) {
   if (!AC || !S.run || S.over) return;
@@ -2335,7 +2371,7 @@ function update(dt) {
   scareTick(dt); perfTick(dt);
   if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w + Math.sin(S.t * .3) * .03; }
   if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
-  musicTick(dt); ambTick(dt); sceneTick(dt); keyTick(dt);
+  musicTick(dt); ambTick(dt); sceneTick(dt); keyTick(dt); tvTick(dt);
   // looking at ghost close = scare shake
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
@@ -2587,7 +2623,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
