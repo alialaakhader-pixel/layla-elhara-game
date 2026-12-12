@@ -396,6 +396,17 @@ function teaTray(x, y, z) {
   g.position.set(x, y, z); scene.add(g); return g;
 }
 // ---------- street life: food cart + lanterns + chair ----------
+const LANT = [], CART = [];
+let texWarm = null, texDark = null;
+function glowTex(warm) {
+  if (warm && texWarm) return texWarm; if (!warm && texDark) return texDark;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'); const gd = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  if (warm) { gd.addColorStop(0, 'rgba(255,214,160,1)'); gd.addColorStop(.35, 'rgba(255,160,70,.55)'); gd.addColorStop(1, 'rgba(255,120,30,0)'); }
+  else { gd.addColorStop(0, 'rgba(0,0,0,.85)'); gd.addColorStop(.55, 'rgba(0,0,0,.45)'); gd.addColorStop(1, 'rgba(0,0,0,0)'); }
+  x.fillStyle = gd; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); if (warm) texWarm = t; else texDark = t; return t;
+}
 function foodCart(x, z, rot) {
   const g = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x54606c, metalness: .35, roughness: .65 });
@@ -405,19 +416,29 @@ function foodCart(x, z, rot) {
   for (const [dx, dz] of [[-.9, -.45], [.9, -.45], [-.9, .45], [.9, .45]]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5, 6), metal); p2.position.set(dx, 2.05, dz); g.add(p2); }
   const can = new THREE.Mesh(new THREE.BoxGeometry(2.25, .06, 1.3), new THREE.MeshStandardMaterial({ color: 0x8a2a2a, roughness: 1, side: THREE.DoubleSide })); can.position.y = 2.8; g.add(can);
   for (const dx of [-.55, .1, .7]) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .3, 12), metal); pot.position.set(dx, 1.52, .12); g.add(pot); }
-  const gl = new THREE.PointLight(0xffb060, 6, 9, 2); gl.position.set(0, 2.2, 0); g.add(gl);
+  const gl = new THREE.PointLight(0xffb060, 7, 11, 1.9); gl.position.set(0, 2.05, -.15); g.add(gl);
+  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); lampBulb.position.set(0, 2.12, -.1); g.add(lampBulb);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(true), color: 0xffa850, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .8 }));
+  spr.scale.set(1.9, 1.9, 1); spr.position.set(0, 2.12, -.1); g.add(spr);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.4), new THREE.MeshBasicMaterial({ map: glowTex(false), transparent: true, depthWrite: false, opacity: .5 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = .025; g.add(blob);
+  CART.push({ l: gl, g, spr, blob, ph: rr(0, 6.3) });
   g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
   colliders.push({ x0: x - 1.15, x1: x + 1.15, z0: z - .85, z1: z + .85 });
   return g;
 }
-const LANT = [];
 function falus(x, y, z, rot) {
   const g = new THREE.Group();
   const frame = new THREE.MeshStandardMaterial({ color: 0x6a5424, metalness: .6, roughness: .5 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, .5, 8), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xff9a3c, emissiveIntensity: .9, roughness: .4, transparent: true, opacity: .92 })); g.add(body);
   const capT = new THREE.Mesh(new THREE.ConeGeometry(.2, .18, 8), frame); capT.position.y = .33; g.add(capT);
   const capB = new THREE.Mesh(new THREE.ConeGeometry(.24, .14, 8), frame); capB.rotation.x = Math.PI; capB.position.y = -.31; g.add(capB);
-  const l = new THREE.PointLight(0xffb060, 5, 7, 2); l.position.y = .05; g.add(l); l.userData.base = 5; LANT.push(l);
+  const l = new THREE.PointLight(0xffb060, 6.4, 13, 1.75); l.position.y = .05; g.add(l); l.userData.base = 6.4;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(true), color: 0xffb060, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .85 }));
+  spr.scale.set(2.0, 2.0, 1); spr.position.y = .04; g.add(spr);
+  const poolG = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: glowTex(true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xff9a40, opacity: .45 }));
+  poolG.rotation.x = -Math.PI / 2; poolG.position.y = .04 - y; g.add(poolG);
+  LANT.push({ l, g, spr, poolG, body, ph: rr(0, 6.3) });
   const wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 9, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); wire.rotation.z = Math.PI / 2; wire.position.y = .42; g.add(wire);
   const link = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); link.position.y = .28; g.add(link);
   g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); return g;
@@ -2215,7 +2236,7 @@ function drawMini() {
 
 
 // ---------- quality presets ----------
-const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2, mir: 0 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3, mir: 2 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5, mir: 1 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5, mir: 1 } };
+const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2, mir: 0, lant: 1, cart: 1 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3, mir: 2, lant: 2, cart: 2 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5, mir: 1, lant: 3, cart: 3 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5, mir: 1, lant: 3, cart: 3 } };
 let Q = QUAL.high;
 let curQual = 'high';
 function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
@@ -2420,7 +2441,7 @@ function update(dt) {
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
   { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
   { const dm = 1 - .5 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .52 * dm; moonLight.intensity = .62 * dm; }
-  { const ch = S.gState === 'chase'; if (LANT.length) { const bl = ch ? (Math.random() < .22 ? .12 : 1) : 1; for (const ln of LANT) ln.intensity = (ln.userData.base || 5) * bl; } }
+
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
   if (look > .8 && dist < 22 && !S.hidden) S.stareT += dt; else S.stareT = Math.max(0, S.stareT - dt * 2);
@@ -2512,6 +2533,32 @@ function doResume() { $('pauseov').style.display = 'none'; S.hold = false; S.run
 if ($('flashBtn')) $('flashBtn').addEventListener('click', () => { flashOn = !flashOn; if (typeof sfxFlash === 'function') sfxFlash(flashOn); if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } });
 if ($('pauseBtn')) { $('pauseBtn').addEventListener('click', () => { if (S.run && !S.over) doPause(); }); $('pResume').addEventListener('click', doResume); $('pRestart').addEventListener('click', () => location.reload()); }
 
+function nightTick(px, pz) {
+  const chase = S.gState === 'chase';
+  const bl = (chase && Math.random() < .22) ? .12 : 1;
+  for (const L of LANT) { L.g.rotation.z = Math.sin(S.t * .8 + L.ph) * .055; L.g.rotation.x = Math.cos(S.t * .62 + L.ph) * .035; }
+  if (LANT.length) {
+    const ln = LANT.map(L => ({ L, d: (L.g.position.x - px) ** 2 + (L.g.position.z - pz) ** 2 })).sort((a, b) => a.d - b.d);
+    ln.forEach((n, i) => {
+      const L = n.L, on = i < (Q.lant || 2);
+      const f = on ? ((Math.sin(S.t * 9 + L.ph * 5) > .96) ? .35 : 1) * bl : 0;
+      L.l.intensity = 6.4 * f;
+      if (L.spr) L.spr.material.opacity = .22 + .66 * f;
+      if (L.poolG) L.poolG.material.opacity = .42 * f;
+      if (L.body) L.body.material.emissiveIntensity = .3 + .85 * f;
+    });
+  }
+  if (CART.length) {
+    const cn = CART.map(C => ({ C, d: (C.g.position.x - px) ** 2 + (C.g.position.z - pz) ** 2 })).sort((a, b) => a.d - b.d);
+    cn.forEach((n, i) => {
+      const C = n.C, on = i < (Q.cart || 2);
+      const f = on ? bl * ((Math.sin(S.t * 11 + C.ph * 4) > .94) ? .5 : 1) : 0;
+      C.l.intensity = 7 * f;
+      if (C.spr) C.spr.material.opacity = .2 + .62 * f;
+      if (C.blob) C.blob.material.opacity = .18 + .4 * f;
+    });
+  }
+}
 function frame() {
   const dt = Math.min(clock.getDelta(), .05);
   if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
@@ -2527,6 +2574,7 @@ function frame() {
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
   lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl : 0; });
   lamps.forEach(l => setLampBulb(l.i, l.on));
+  nightTick(px, pz);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
   renderer.render(scene, camera);
@@ -2667,7 +2715,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
