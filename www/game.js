@@ -464,7 +464,7 @@ woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
 const moonLight = new THREE.DirectionalLight(0x7f9be0, .62); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
-scene.add(new THREE.HemisphereLight(0x34476e, 0x181210, .52));
+const hemiL = new THREE.HemisphereLight(0x34476e, 0x181210, .52); scene.add(hemiL);
 
 // lamp light pool
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xdbe6ff, 0, 26, 2); scene.add(l); pool.push(l); }
@@ -786,7 +786,9 @@ function prepGhostModel(o) {
   o.scale.setScalar(s); o.position.y = -b.min.y * s;
   return o;
 }
-function addGhostEyes(g) { for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })); eye.position.set(sx * .15, 2.3, .3); g.add(eye); } }
+let eyeGlowTex = null;
+function eyeGlowTexture() { if (eyeGlowTex) return eyeGlowTex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gd = x.createRadialGradient(32, 32, 0, 32, 32, 32); gd.addColorStop(0, 'rgba(255,70,35,1)'); gd.addColorStop(.32, 'rgba(255,40,18,.6)'); gd.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = gd; x.fillRect(0, 0, 64, 64); eyeGlowTex = new THREE.CanvasTexture(c); return eyeGlowTex; }
+function addGhostEyes(g) { for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a12 })); eye.position.set(sx * .15, 2.3, .3); g.add(eye); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeGlowTexture(), color: 0xff5a30, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); gl.scale.set(.7, .7, 1); gl.position.set(eye.position.x, eye.position.y, eye.position.z + .07); g.add(gl); } }
 function normGhostRoot(o) {
   const b = new THREE.Box3().setFromObject(o); const h = Math.max(1e-4, b.max.y - b.min.y);
   o.scale.setScalar(1 / h); o.updateMatrixWorld(true);
@@ -2415,7 +2417,8 @@ function update(dt) {
   camera.getWorldDirection(fwd); const toG = tmp.set(-dx, 0, -dz).normalize(); const look = fwd.dot(toG);
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
-  { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .85, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
+  { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
+  { const dm = 1 - .5 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .52 * dm; moonLight.intensity = .62 * dm; }
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
   if (look > .8 && dist < 22 && !S.hidden) S.stareT += dt; else S.stareT = Math.max(0, S.stareT - dt * 2);
