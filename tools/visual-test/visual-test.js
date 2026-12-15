@@ -83,6 +83,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.screenshot({ path: path.join(SHOTS, `level-${i + 1}.png`) });
     console.log('level', i + 1, JSON.stringify(info));
   }
+  // v72: phone UI in level 7 after fuse (signal + emergency app)
+  try {
+    const ph = await page.evaluate(() => {
+      const g = window.__game; g.startLevel(6); g.S.hp = 100;
+      g.phone.has = true; g.tasks.fuseIn = true; g.S.pos.set(65, 1.65, 13);
+      g.phoneTick(0.1); g.phToggle(true);
+      const el = document.getElementById('phone');
+      return { open: g.phone.open, signal: g.phone.signal, visible: el && el.style.display, canCall: g.canCallPolice(g.phone, { level: 6, x: 65, z: 13, fuseIn: true }).ok };
+    });
+    await sleep(700);
+    await page.screenshot({ path: path.join(SHOTS, 'phone-level7.png') });
+    report.phone = ph; console.log('phone', JSON.stringify(ph));
+    if (!ph.open || !ph.canCall || ph.signal < 2) errors.push('PHONE CHECK FAILED ' + JSON.stringify(ph));
+  } catch (e) { errors.push('PHONE CHECK ERROR: ' + e.message); }
   report.transferMB = +(bytes / 1048576).toFixed(2);
   fs.writeFileSync(path.join(SHOTS, 'report.json'), JSON.stringify(report, null, 2));
   console.log('transferMB', report.transferMB, 'errors', errors.length, 'failed', failed.length);
