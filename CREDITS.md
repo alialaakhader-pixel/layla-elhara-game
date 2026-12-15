@@ -44,3 +44,6 @@
 
 ## إيدين اللاعب (منظور أول)
 - "FREE GameReady [FPS Female Arms]" by BAMEN (https://sketchfab.com/bamenwo05), CC-BY-4.0 — https://sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15 — الذراع اليمين فقط، بخرائط مصغّرة (1024 لون/نورمال، 512 معدنية) في `www/arms/`.
+
+## خرائط نورمال v72
+- `tex/cobblestone_floor_08_normal.jpg` و`tex/rough_plaster_brick_normal.jpg` و`tex/wood_planks_normal.jpg` — خرائط نورمال 512px مشتقة برمجيًا من خامات Poly Haven CC0 اللي فوق، من غير أصول خارجية جديدة.
