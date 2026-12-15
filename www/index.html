@@ -20,14 +20,72 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tbtn{position:fixed;z-index:3;width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;display:none;align-items:center;justify-content:center;font-size:14px;font-family:inherit}
 .tbtn.on{background:rgba(125,21,16,.75);border-color:#e8b879}
 #crouchBtn{left:24px;bottom:172px}#throwBtn{right:24px;bottom:216px}
+#phoneBtn{left:24px;bottom:252px}
+#phone{position:fixed;right:14px;bottom:10px;z-index:8;width:min(308px,88vw);height:min(600px,92vh);background:#000;border:3px solid #9a9ca3;border-radius:44px;box-shadow:0 22px 60px #000,0 0 0 2px #111,inset 0 0 0 2px #000;display:none;flex-direction:column;overflow:hidden;font-family:Cairo,Tahoma,inherit;transform:translateY(46px) rotate(-2deg);transition:transform .34s cubic-bezier(.2,.9,.25,1.15);touch-action:none;user-select:none;-webkit-user-select:none}
+#phone.open{display:flex;transform:translateY(0) rotate(0)}
+#phone .notch{height:0;display:none}
+#phone .status{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 2px;color:#fff;font-size:13px;font-weight:700;position:relative;z-index:2;text-shadow:0 1px 6px #000}
+#phone .status::after{content:"";position:absolute;left:50%;top:7px;transform:translateX(-50%);width:88px;height:24px;background:#000;border-radius:14px}
+#phone .sig{display:inline-flex;gap:2px;align-items:flex-end;direction:ltr}
+#phone .sig i{width:3.5px;background:rgba(255,255,255,.35);border-radius:1px;display:block}
+#phone .sig i.on{background:#fff}
+#phone .scr{flex:1;overflow-y:auto;padding:12px 16px 10px;scrollbar-width:none;background:
+ radial-gradient(circle at 78% 24%,#f5ecd0 0 26px,rgba(255,240,200,.35) 27px 58px,transparent 110px),
+ linear-gradient(160deg,transparent 62%,#0a0d14 62.2%) ,linear-gradient(200deg,transparent 70%,#07090f 70.2%),
+ linear-gradient(180deg,#04060d,#142040 55%,#3a3220)}
+#phone .scr::-webkit-scrollbar{display:none}
+#phone .clock{font-size:64px;font-weight:300;text-align:center;color:#fff;margin:26px 0 0;text-shadow:0 2px 18px #000;line-height:1.1}
+#phone .date{text-align:center;color:rgba(255,255,255,.9);font-size:15px;margin-bottom:14px}
+#phone .lockhint{text-align:center;color:rgba(255,255,255,.85);font-size:13px;margin-top:18px;animation:lockup 1.6s infinite}
+@keyframes lockup{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-7px);opacity:1}}
+#phone .notif{background:rgba(255,255,255,.22);backdrop-filter:blur(10px);border-radius:22px;padding:12px 14px;margin:14px 2px;color:#fff;font-size:14px;line-height:1.6}
+#phone .lockbtns{display:flex;justify-content:space-between;padding:0 26px;margin-top:26px}
+#phone .lockbtns button{width:52px;height:52px;border-radius:50%;border:0;background:rgba(30,30,34,.78);color:#fff;font-size:23px;cursor:pointer}
+#phone .lockbtns button.on{background:#fff}
+#phone .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:17px 6px;text-align:center;margin-top:8px}
+#phone .app{background:none;border:0;color:#fff;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0;text-shadow:0 1px 5px #000}
+#phone .app:active b{transform:scale(.88)}
+#phone .app b{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 4px;border-radius:15px;font-size:27px;box-shadow:inset 0 1px 0 #ffffff44,0 6px 14px #0009;position:relative;transition:transform .12s}
+#phone .badge{position:absolute;top:-6px;inset-inline-end:-6px;background:#ff3b30;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;text-shadow:none}
+#phone .dock{margin-top:16px;background:rgba(255,255,255,.22);backdrop-filter:blur(12px);border-radius:28px;padding:10px 6px 4px;display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
+#phone .dots{text-align:center;color:#fff;font-size:9px;letter-spacing:4px;margin-top:8px;opacity:.9}
+#phone h3{margin:4px 0 12px;color:#fff;font-size:21px;text-shadow:0 1px 8px #000}
+#phone .row{display:flex;gap:10px;align-items:center;width:100%;text-align:right;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);border:0;color:#fff;border-radius:16px;padding:11px 12px;margin-bottom:9px;font-family:inherit;font-size:15px;cursor:pointer}
+#phone .row small{display:block;color:rgba(255,255,255,.72);font-size:12px;margin-top:2px}
+#phone .msg{background:rgba(255,255,255,.16);backdrop-filter:blur(8px);border-radius:16px;padding:10px 12px;margin-bottom:9px;color:#fff;font-size:14px;line-height:1.7}
+#phone .msg b{color:#ffd60a;display:block;font-size:13px}
+#phone .call{text-align:center;padding-top:26px;color:#fff}
+#phone .avatar{width:92px;height:92px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:44px;background:radial-gradient(circle at 35% 30%,#5a6a8b,#141b2a);box-shadow:0 10px 26px #000}
+#phone .cline{background:rgba(255,255,255,.16);border-radius:16px;padding:12px;line-height:1.8;color:#fff;font-size:15px;margin:14px 0}
+#phone .choice{display:block;width:100%;margin:8px 0;padding:12px;border-radius:16px;border:0;background:#34c759;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#phone .hang{background:#ff3b30;border:0;color:#fff;border-radius:999px;padding:12px 34px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;margin-top:12px}
+#phone .homebar{height:24px;display:flex;align-items:center;justify-content:center;background:transparent;margin-top:-24px;position:relative;z-index:2}
+#phone .homebar button{width:120px;height:5px;border-radius:3px;border:0;background:rgba(255,255,255,.92);cursor:pointer;padding:0;box-shadow:0 1px 5px #000}
+#phone .note{color:rgba(255,255,255,.82);font-size:13px;line-height:1.8;text-align:center}
+#phone .dialnum{font-size:36px;text-align:center;color:#fff;min-height:52px;letter-spacing:2px;direction:ltr}
+#phone .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:6px 18px}
+#phone .pad button{height:62px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:25px;font-family:inherit;cursor:pointer}
+#phone .pad button:active{background:rgba(255,255,255,.45)}
+#phone .pad button small{display:block;font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.7)}
+#phone textarea{width:100%;height:210px;border:0;border-radius:16px;padding:12px;font-family:inherit;font-size:15px;line-height:1.8;background:rgba(255,255,255,.92);color:#222;box-sizing:border-box;resize:none}
+#phone input[type=range]{width:130px;accent-color:#34c759}
+#phone .tgl{margin-inline-start:auto;background:rgba(255,255,255,.25);color:#fff;border:0;border-radius:999px;padding:5px 14px;font-family:inherit;cursor:pointer}
+#phone .tgl.on{background:#34c759}
+#phone .calcscr{font-size:44px;text-align:left;color:#fff;direction:ltr;padding:14px 8px;min-height:64px;word-break:break-all}
+#phone .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#phone .photos img{width:100%;height:74px;object-fit:cover;border-radius:8px}
+#phone .bigbtn{display:block;width:100%;margin:10px 0;padding:14px;border-radius:16px;border:0;background:#0a84ff;color:#fff;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+#phone .compass{width:190px;height:190px;margin:16px auto;border-radius:50%;background:radial-gradient(circle,#1c1c22,#000);border:2px solid rgba(255,255,255,.3);position:relative;color:#fff}
+#phone .needle{position:absolute;left:50%;top:50%;width:4px;height:78px;margin:-78px 0 0 -2px;background:linear-gradient(#ff3b30 50%,#fff 50%);border-radius:3px;transform-origin:50% 100%}
+@media (max-height:500px){#phone{height:96vh;width:min(282px,82vw)}#phone .clock{font-size:40px}#phoneBtn{bottom:190px}#phone .app b{width:48px;height:48px;font-size:23px}}
 .setrow{margin-top:10px;font-size:14px;color:#aaa;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}
 .setrow select,.setrow input[type=range]{background:#111;color:#fff;padding:4px;border-radius:6px;accent-color:#c0392b}
 #stam{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);width:120px;height:4px;background:rgba(255,255,255,.12);display:none;border-radius:3px;opacity:.9}
 #stam i{display:block;height:100%;background:#c9b27a;width:100%;border-radius:3px}
 #arrow{display:inline-block;transition:transform .1s;font-size:20px}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow-y:auto;background:radial-gradient(ellipse at center,rgba(20,10,8,.82),rgba(0,0,0,.97));z-index:5}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:24px;overflow-y:auto;background:radial-gradient(ellipse at center,rgba(20,10,8,.82),rgba(0,0,0,.97));z-index:5}
 @keyframes tflick{0%,100%{opacity:1}90%{opacity:1}91%{opacity:.35}92%{opacity:1}95%{opacity:.55}96%{opacity:1}}
-.screen h1{font-size:clamp(38px,9vw,72px);margin:0 0 6px;color:#b3261e;text-shadow:0 0 22px #5a0000,0 0 4px #000;letter-spacing:1px;animation:tflick 4.5s infinite}
+.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}.screen h1{font-size:clamp(38px,9vw,72px);margin:0 0 6px;color:#b3261e;text-shadow:0 0 22px #5a0000,0 0 4px #000;letter-spacing:1px;animation:tflick 4.5s infinite}
 .screen p{max-width:520px;line-height:1.9;font-size:17px;color:#cfc7b4;margin:6px 0}
 .screen small{color:#8a8372;display:block;margin-top:10px;line-height:1.7}
 button.go{margin-top:18px;background:#7d1510;color:#fff;border:1px solid #c0392b;font-size:22px;padding:12px 44px;border-radius:10px;font-family:inherit;box-shadow:0 0 24px #4a0000}
@@ -73,15 +131,15 @@ button.go[disabled]{opacity:.55}
 <canvas id="c"></canvas><div id="vig"></div><div id="vigr"></div><canvas id="grain" width="256" height="256"></canvas><div id="flash"></div>
 <div id="hud"><div class="box" id="hTal"></div><div class="box"><span id="arrow">⬆</span> <span id="hDist"></span></div></div>
 <div id="obj"></div><div id="noise"></div><div id="msg"></div><div id="hintWipe" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;color:#cfe;text-shadow:0 0 8px #000;pointer-events:none">✋ المرايا مغطية بضباب... اضغط واسحب عشان تمسحها</div><canvas id="mini" width="150" height="150" style="position:fixed;top:74px;left:8px;border:1px solid rgba(255,255,255,.3);border-radius:8px;display:none;opacity:.85;pointer-events:none"></canvas><div id="stam"><i></i></div><div id="hpw"><i id="hpb"></i></div><div id="chantw" style="display:none;position:fixed;top:66px;left:14px;width:150px;height:9px;background:rgba(255,255,255,.13);border-radius:4px;z-index:6;box-shadow:0 0 8px #000"><div id="chantb" style="width:0%;height:100%;background:#8ef;border-radius:3px"></div></div><div id="sanw" style="position:fixed;top:45px;left:14px;width:150px;height:6px;background:rgba(255,255,255,.13);border-radius:4px;z-index:5;box-shadow:0 0 6px #000"><div id="sanb" style="width:100%;height:100%;background:#a56cf0;border-radius:3px"></div></div><div id="batw" style="position:fixed;top:53px;left:14px;width:150px;height:7px;background:rgba(255,255,255,.13);border-radius:4px;z-index:5;box-shadow:0 0 6px #000"><div id="batb" style="width:100%;height:100%;background:#4c5;border-radius:3px"></div></div>
-<div id="joy"><i></i></div><div id="run">جري</div><button class="tbtn" id="crouchBtn">انحناء</button><button class="tbtn" id="throwBtn">ارمي 🥫</button><div id="act"></div><div id="hideov"></div><div id="sleepov"></div><button id="pauseBtn">⏸</button><button id="fsBtn" style="position:fixed;top:64px;right:98px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 10px;font-size:15px;cursor:pointer;font-family:inherit">⛶</button><button id="flashBtn" style="position:fixed;top:64px;right:52px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer;font-family:inherit">🔦</button><div id="pauseov"><div class="panel"><h2>وقفة</h2><button id="pResume">استكمال</button><button id="pRestart">من الأول</button><div class="setrow" style="flex-direction:column;gap:8px"><label>الصوت <input type="range" id="vol2" min="0" max="100" value="90"></label><label>حساسية النظر <input type="range" id="sens2" min="40" max="200" value="100"></label></div></div></div>
+<div id="joy"><i></i></div><div id="run">جري</div><button class="tbtn" id="crouchBtn">انحناء</button><button class="tbtn" id="throwBtn">ارمي 🥫</button><button class="tbtn" id="phoneBtn">📱</button><div id="phone" role="dialog" aria-label="موبايل يوسف"><div class="notch">●</div><div class="status"><span id="phClock">--:--</span><span><span class="sig" id="phSig"></span> <span id="phBat"></span></span></div><div class="scr" id="phScr"></div><div class="homebar"><button id="phHome" aria-label="الرئيسية"></button></div></div><div id="act"></div><div id="hideov"></div><div id="sleepov"></div><button id="pauseBtn">⏸</button><button id="fsBtn" style="position:fixed;top:64px;right:98px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 10px;font-size:15px;cursor:pointer;font-family:inherit">⛶</button><button id="flashBtn" style="position:fixed;top:64px;right:52px;z-index:5;background:#1a1a22cc;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer;font-family:inherit">🔦</button><div id="pauseov"><div class="panel"><h2>وقفة</h2><button id="pResume">استكمال</button><button id="pRestart">من الأول</button><div class="setrow" style="flex-direction:column;gap:8px"><label>الصوت <input type="range" id="vol2" min="0" max="100" value="90"></label><label>حساسية النظر <input type="range" id="sens2" min="40" max="200" value="100"></label></div></div></div>
 <div class="screen" id="title">
 <h1>ليلة الحارة</h1>
-<p>الحارة القديمة اتقفلت عليك بعد نص الليل. الكهربا بتفصل وتيجي، والضباب نازل، والحاجة اللي ساكنة هنا صاحية.</p>
+<p style="color:#e8b879;border:1px solid #8a6a3a;border-radius:10px;padding:8px 14px">🔞 لعبة رعب للبالغين +18 — مشاهد إيحائية ودموية، من غير عُري صريح</p><p>الحارة القديمة اتقفلت عليك بعد نص الليل. الكهربا بتفصل وتيجي، والضباب نازل، والحاجة اللي ساكنة هنا صاحية.</p>
 <p>إنت يوسف. رجعت الحارة عشان تدور على ستك أم السيد اللي اختفت. سابتلك حجاب متقطع ٥ حتت، مدفونين في: <b>المدرسة المهجورة، الخرابة، بيت ستك، المقابر</b>، وحتة في الشارع.</p><p>هات <b>٥ تعاويذ</b> منورة في الحارة، وبعدين اجري على <b>البوابة الشرقية</b> وانفد بجلدك.<br>لو سمعت دقات قلبك بتعلى... يبقى هي قريبة. ماتبصلهاش كتير.</p>
 <button class="go" id="start" disabled>بيحمّل اللعبة...</button><div id="resumeRow" style="display:none;margin-top:10px;font-size:15px;color:#e8b879">واقف عند المستوى <b id="resumeLv">2</b> — <button class="go" id="resumeGo" style="font-size:15px;padding:6px 14px;margin:0 4px">كمّل من هنا</button><button id="resumeNew" style="font-size:14px;padding:6px 12px;margin:0;background:#222;border:1px solid #555;color:#bbb;border-radius:8px;cursor:pointer;font-family:inherit">من الأول</button></div><div style="margin-top:10px"><button class="go" id="updBtn" style="display:none;background:#145a32;border-color:#2ecc71;font-size:16px;padding:8px 18px;margin:0">🔄 تحديث متوفر — نزّل النسخة الجديدة</button></div>
 <div style="margin-top:12px"><a href="/village/" style="display:inline-block;text-decoration:none;font-size:15px;padding:8px 18px;border-radius:8px;border:1px solid #8a6a3a;background:#241a10;color:#e8b879;font-weight:700">🏘️ القرية المهجورة — مشهد من تصميم صاحب اللعبة (تجريبي)</a></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center"><button class="go" id="mkRoom" style="font-size:16px;padding:8px 18px;margin:0">أونلاين: اعمل غرفة</button><input id="roomCode" placeholder="كود الغرفة" inputmode="numeric" style="width:110px;padding:9px;font-size:16px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;text-align:center;user-select:text;-webkit-user-select:text"><button class="go" id="joRoom" style="font-size:16px;padding:8px 18px;margin:0">ادخل غرفة</button></div><div style="margin-top:10px;font-size:14px;color:#aaa">الجودة: <select id="qual" style="background:#111;color:#fff;padding:4px;border-radius:6px"><option value="low">LOW (موبايل ضعيف)</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA (كمبيوتر)</option></select></div><div class="setrow"><label>الصعوبة: <select id="diff"><option value="easy">سهل</option><option value="normal">عادي</option><option value="hard">صعب</option></select></label><label>الصوت <input type="range" id="vol" min="0" max="100" value="90"></label><label>حساسية النظر <input type="range" id="sens" min="40" max="200" value="100"></label></div><small id="bestLbl" style="color:#c9b27a"></small><small id="netStat" style="color:#c9b27a"></small><small id="verLbl" style="color:#666"></small><small style="color:#555;margin-top:6px">عربية "Dedra" — Δ (sakis259106) CC-BY-4.0 عبر Sketchfab<br>أصول المقبرة والأثاث: KayKit — Kay Lousberg (CC0)<br>تماثيل ومشاعل وجرار مصرية: Polygonal Mind — Tomb Chaser 1 (CC0)<br>غرفة مهجورة: jimbogies · كشك قهوة: KidBi-Gaming · زبالة: ARFEAP · بيت قديم: abdlilah ben — CC-BY-4.0 عبر Sketchfab</small>
 <div style="margin-top:12px"><button id="creditsBtn" style="font-size:15px;padding:8px 18px;border-radius:8px;border:1px solid #555;background:#16161d;color:#c9b27a;font-family:inherit;cursor:pointer">📜 الحقوق والكريدتس</button></div>
-<small id="help">كمبيوتر: WASD للحركة، الماوس للنظر، Shift للجري، Ctrl/C للانحناء والتخفي، F للكشاف، E للتفاعل/الاختباء، G لرمي علبة تشتيت، H لتلميح الهدف، وفي المستوى السابع امسك E لشيل العارضة بالعتلة<br>موبايل: العصا الشمال للحركة، اسحب يمين للنظر، أزرار "جري" و"انحناء" و"ارمي"<br>🎧 يفضل سماعات</small>
+<small id="help">كمبيوتر: WASD للحركة، الماوس للنظر، Shift للجري، Ctrl/C للانحناء والتخفي، F للكشاف، E للتفاعل/الاختباء، G لرمي علبة تشتيت، M للموبايل، H لتلميح الهدف، وفي المستوى السابع امسك E لشيل العارضة بالعتلة<br>موبايل: العصا الشمال للحركة، اسحب يمين للنظر، أزرار "جري" و"انحناء" و"ارمي"<br>🎧 يفضل سماعات</small>
 </div>
 <div class="screen" id="credits" style="display:none;z-index:30;background:#07070a;justify-content:flex-start;padding:40px 18px 28px">
 <button id="creditsX2" style="position:absolute;top:14px;left:14px;font-size:16px;padding:6px 14px;border-radius:8px;border:1px solid #555;background:#16161d;color:#c9b27a;font-family:inherit;cursor:pointer">✕ رجوع</button>
@@ -220,6 +278,6 @@ sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3
   },250);
 })();
 </script>
-<script type="module" src="game.js?v=70" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
+<script type="module" src="game.js?v=74" onerror="window.__bootErr && window.__bootErr('ملف اللعبة game.js ما نزلش (شبكة أو حجب)')"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>

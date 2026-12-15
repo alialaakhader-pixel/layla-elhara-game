@@ -1,5 +1,7 @@
 # CREDITS
 
+- عربية الفول (`www/props/foul-cart.glb`) ولمبة الشارع القديمة (`www/props/street-lamp.glb`) — أصول أصلية اتعملت مخصوص للعبة في v71 بسكربت `tools/build_assets.py` (هندسة برمجية، من غير أي أصل خارجي) — ملك صاحب اللعبة، لا ترخيص خارجي مطلوب.
+
 - نموذج العربية "Dedra" — بواسطة Δ (sakis259106) على Sketchfab — رخصة CC-BY-4.0
   https://sketchfab.com/3d-models/dedra-150a2a769312488e88010a60b082df9d
 - أصول المقبرة (KayKit Halloween Bits) وأثاث البيوت (KayKit Furniture Bits) — Kay Lousberg — رخصة CC0
@@ -42,3 +44,9 @@
 
 ## إيدين اللاعب (منظور أول)
 - "FREE GameReady [FPS Female Arms]" by BAMEN (https://sketchfab.com/bamenwo05), CC-BY-4.0 — https://sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15 — الذراع اليمين فقط، بخرائط مصغّرة (1024 لون/نورمال، 512 معدنية) في `www/arms/`.
+
+## خرائط نورمال v72
+- `tex/cobblestone_floor_08_normal.jpg` و`tex/rough_plaster_brick_normal.jpg` و`tex/wood_planks_normal.jpg` — خرائط نورمال 512px مشتقة برمجيًا من خامات Poly Haven CC0 اللي فوق، من غير أصول خارجية جديدة.
+
+## مجسم إيد بعته المستخدم (v74 — لم يُدمج)
+- `free_realistic_hand.glb` — مجسم بعته صاحب اللعبة بنفسه. فحص v74: ~19MB، 6 meshes، من غير عظام/skins ولا أنيميشن ولا خامات صور. لم يُدمج في اللعبة: حجمه هيبوّظ تحميل الموبايل، وغياب العظام هيقتل حركة الإبهام/النقر الحالية؛ الإيد الإجرائية المفصلية فضلت شغالة. يتركب لاحقًا لو اتوفرت نسخة مخففة (<1MB) بعظام أصابع.
