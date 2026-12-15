@@ -41,4 +41,4 @@ python3 -m http.server 8765
 - الكود: `www/game.js` هو الأساس، ووحدات مفصولة في `www/js/` (`rng.js`، `settings.js`، `quality.js`)؛ الفصل بيكمل تدريجيًا (صوت/وحش/مستويات/مهام) من غير تغيير سلوك.
 - اختبار بصري تلقائي: `cd tools/visual-test && npm install && npm run visual` — لقطات شاشة البداية وكل مستوى + تقرير أخطاء/رسم في `tools/visual-test/shots/`.
 - الأصول المخصوصة (عربية الفول ولمبة الشارع) بتتولد بـ `python3 tools/build_assets.py`.
-- النشر على Vercel: تلقائي مع كل دفع لـ`main` عبر GitHub Action (محتاج سرّ `VERCEL_TOKEN` في إعدادات الريبو مرة واحدة).
+- النشر على Vercel: ملف GitHub Action جاهز في `.github/workflows/deploy-vercel.yml` (محتاج يتحط يدويًا مرة واحدة لأن موصّل GitHub ممنوع من دفع workflows، + سرّ `VERCEL_TOKEN`).

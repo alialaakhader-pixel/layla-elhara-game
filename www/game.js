@@ -597,6 +597,13 @@ function placeGLB(url, target, spots, collideHW) {
     }
   }, undefined, e => console.log('prop2 failed', url));
 }
+function placeGLB64(url, target, spots, collideHW) {
+  fetch(url).then(r => r.text()).then(t => {
+    const bin = atob(t.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    placeGLB(URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' })), target, spots, collideHW);
+  }).catch(e => console.log('prop64 failed', url));
+}
 function loadProps2() {
   // dumpsters on street edges
   placeGLB('dumpster/scene.gltf', 2.5, [[-10, -30, 1.57], [36, 8, 0], [62, 62, 0], [-62, 20, 1.57]], [1.2, 1.2]);
@@ -605,9 +612,10 @@ function loadProps2() {
   // abandoned brick room + Moroccan house on empty junk lots
   const lots = lotSpots.length ? lotSpots : [[-52, -78]];
   placeGLB('room/scene.gltf', 10, [[lots[lots.length - 1][0], lots[lots.length - 1][1], 0]], null);
-  // v71 custom props made for the hara (tools/build_assets.py): foul cart + old street lamp
-  placeGLB('props/foul-cart.glb', 2.2, [[-59.5, -59.5, .6], [18.5, 44.5, 2.4]], [1.1, .8]);
-  placeGLB('props/street-lamp.glb', .9, [[8.5, 8.5, 0], [-8.5, -8.5, 0], [34.5, 34.5, 0], [60.5, 8.5, 0]], [.35, .35]);
+  // v71 custom props made for the hara (tools/build_assets.py): foul cart + old street lamp.
+  // Stored base64 (.glb.b64) because the repo connector pushes text only; decoded at load.
+  placeGLB64('props/foul-cart.glb.b64', 2.2, [[-59.5, -59.5, .6], [18.5, 44.5, 2.4]], [1.1, .8]);
+  placeGLB64('props/street-lamp.glb.b64', .9, [[8.5, 8.5, 0], [-8.5, -8.5, 0], [34.5, 34.5, 0], [60.5, 8.5, 0]], [.35, .35]);
   const mhAll = mhSpots.slice(0, 6);
   if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
   placeGLB('mhouse/scene.gltf', 14, mhAll, [6, 5.5]);
