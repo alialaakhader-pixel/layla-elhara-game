@@ -10,3 +10,5 @@ echo/
 !tools/visual-test/package.json
 __pycache__/
 www/props/*.glb
+
+www/tex/*_normal.jpg
