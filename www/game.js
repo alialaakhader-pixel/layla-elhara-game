@@ -1,14 +1,14 @@
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
+import { rnd, rr } from './js/rng.js';
+import { DIFFS, SET, DIFF, fmtTime, bestTime, saveSettings } from './js/settings.js';
+import { QUAL } from './js/quality.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const params = new URLSearchParams(location.search);
 
-// ---------- seeded rng ----------
-let seed = 1337;
-const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const rr = (a, b) => a + rnd() * (b - a);
+// seeded rng: www/js/rng.js
 
 // ---------- renderer ----------
 const canvas = $('c');
@@ -605,6 +605,9 @@ function loadProps2() {
   // abandoned brick room + Moroccan house on empty junk lots
   const lots = lotSpots.length ? lotSpots : [[-52, -78]];
   placeGLB('room/scene.gltf', 10, [[lots[lots.length - 1][0], lots[lots.length - 1][1], 0]], null);
+  // v71 custom props made for the hara (tools/build_assets.py): foul cart + old street lamp
+  placeGLB('props/foul-cart.glb', 2.2, [[-59.5, -59.5, .6], [18.5, 44.5, 2.4]], [1.1, .8]);
+  placeGLB('props/street-lamp.glb', .9, [[8.5, 8.5, 0], [-8.5, -8.5, 0], [34.5, 34.5, 0], [60.5, 8.5, 0]], [.35, .35]);
   const mhAll = mhSpots.slice(0, 6);
   if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
   placeGLB('mhouse/scene.gltf', 14, mhAll, [6, 5.5]);
@@ -1973,24 +1976,10 @@ const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... 
 // ---------- state ----------
 
 const NET = { on: false, host: false, conn: null, rp: null, gp: null, acc: 0, send(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (e) { } }, tick(dt) { this.acc += dt; if (this.acc < .1) return; this.acc = 0; this.send({ t: 'p', x: S.pos.x, z: S.pos.z, y: S.yaw }); if (this.host) this.send({ t: 'g', x: ghost.position.x, z: ghost.position.z }); } };
-// ---------- v69: الصعوبة والإعدادات (مكان واحد لضبط التوازن) ----------
-const DIFFS = {
-  easy:   { n: 'سهل',  speed: .82, sight: .72, hear: .65, search: .6,  drain: .7 },
-  normal: { n: 'عادي', speed: 1,   sight: 1,   hear: 1,   search: 1,   drain: 1 },
-  hard:   { n: 'صعب',  speed: 1.16, sight: 1.28, hear: 1.35, search: 1.6, drain: 1.3 }
-};
-const SET = { diff: 'normal', vol: .9, sens: 1 };
-try {
-  const d0 = localStorage.getItem('hara-diff'); if (DIFFS[d0]) SET.diff = d0;
-  const v0 = parseFloat(localStorage.getItem('hara-vol')); if (v0 >= 0 && v0 <= 1) SET.vol = v0;
-  const s0 = parseFloat(localStorage.getItem('hara-sens')); if (s0 >= .4 && s0 <= 2) SET.sens = s0;
-} catch (e) { }
-const DIFF = () => DIFFS[SET.diff] || DIFFS.normal;
-function fmtTime(sec) { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
-function bestTime(diff) { try { const v = parseFloat(localStorage.getItem('hara-best-' + diff)); return v > 0 ? v : 0; } catch (e) { return 0; } }
+// difficulty/settings: www/js/settings.js
 function updBestLbl() { const el = $('bestLbl'); if (!el) return; const b = bestTime(SET.diff); el.textContent = b ? ('أفضل وقت نجاة (' + DIFF().n + '): ' + fmtTime(b)) : ''; }
 function applySettings() {
-  try { localStorage.setItem('hara-diff', SET.diff); localStorage.setItem('hara-vol', String(SET.vol)); localStorage.setItem('hara-sens', String(SET.sens)); } catch (e) { }
+  saveSettings();
   if (typeof master !== 'undefined' && master) master.gain.value = .9 * SET.vol;
   for (const id of ['vol', 'vol2']) { const el = $(id); if (el) el.value = Math.round(SET.vol * 100); }
   for (const id of ['sens', 'sens2']) { const el = $(id); if (el) el.value = Math.round(SET.sens * 100); }
@@ -2628,7 +2617,7 @@ function drawMini() {
 
 
 // ---------- quality presets ----------
-const QUAL = { low: { pr: .75, sh: 0, grain: 0, lamps: 2, mir: 0, lant: 1, cart: 1 }, medium: { pr: 1, sh: 512, grain: 0, lamps: 3, mir: 2, lant: 2, cart: 2 }, high: { pr: 1.5, sh: 1024, grain: 1, lamps: 5, mir: 1, lant: 3, cart: 3 }, ultra: { pr: 2, sh: 2048, grain: 1, lamps: 5, mir: 1, lant: 3, cart: 3 } };
+// quality presets: www/js/quality.js
 let Q = QUAL.high;
 let curQual = 'high';
 function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
@@ -3209,7 +3198,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 30;
+const GAME_VERSION = 71;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
