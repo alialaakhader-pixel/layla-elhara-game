@@ -1268,6 +1268,10 @@ function keysGot() { let n = 0; for (const k of KEYS) if (k.got) n++; return n; 
 function keyTick(dt) { buildKeys(); for (const k of KEYS) { if (k.got) continue; k.g.rotation.y += dt * 1.5; k.g.position.y = .55 + Math.sin((S.t + k.ph) * 2) * .07; } }
 function tryGate() {
   if (S.gOpen) { say('الباب مفتوح، امشي', 2000); return; }
+  if ((S.level || 0) === 6) {
+    if (!tasksDone()) { say('البوابة مش هتفتح: ' + tasksMissing(), 4200); burst(.3, .2, 600, 'lowpass'); return; }
+    openGate(); return;
+  }
   const n = S.keys || 0;
   if (n < 4) { say(`باب الحارة مقفول — معاك ${n} من 4 مفاتيح`, 3500); burst(.3, .2, 600, 'lowpass'); return; }
   openGate();
@@ -1807,6 +1811,7 @@ function actTrigger() {
   if (!S.run || S.over) return;
   if (S.hidden) { exitHide(); return; }
   if (S.sleeping) return;
+  if (taskInteract()) return;
   buildKeys();
   for (const k of KEYS) if (!k.got && Math.hypot(k.g.position.x - S.pos.x, k.g.position.z - S.pos.z) < 2.2) { k.got = true; k.g.visible = false; S.keys = (S.keys || 0) + 1; updHud(); sfxPickup(); say(`مفتاح باب الحارة: ${S.keys} من 4`, 3000); if (S.keys >= 4) { say('معاك الأربع مفاتيح... روح للباب الشرقي', 5200); tone(660, .5, 'sine', .25, 990); } return; }
   if (Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) { tryGate(); return; }
@@ -1820,7 +1825,7 @@ function actTick() {
   const b = $('act'); let lab = '';
   if (S.hidden) lab = 'اخرج';
   else if (S.sleeping) lab = '';
-  else { for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { lab = zp.back ? 'اطلع' : 'انزل'; break; }
+  else { lab = taskLabel(); if (!lab) for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { lab = zp.back ? 'اطلع' : 'انزل'; break; }
     if (!lab) for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { lab = 'خد'; break; }
     if (!lab) for (const k of KEYS) if (!k.got && Math.hypot(k.g.position.x - S.pos.x, k.g.position.z - S.pos.z) < 2.2) { lab = 'خد المفتاح'; break; }
     if (!lab && Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) lab = S.gOpen ? 'اطلع' : 'افتح الباب';
@@ -1828,7 +1833,8 @@ function actTick() {
     if (!lab) for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'نام'; break; } }
   b.innerHTML = lab ? '✋ ' + lab : '✋'; b.style.display = S.run && !S.over ? 'flex' : 'none'; b.classList.toggle('on', !!lab);
 }
-$('act').addEventListener('touchstart', e => { e.preventDefault(); actTrigger(); }, { passive: false });
+$('act').addEventListener('touchstart', e => { e.preventDefault(); S.actHeld = true; actTrigger(); }, { passive: false });
+$('act').addEventListener('touchend', e => { e.preventDefault(); S.actHeld = false; }, { passive: false });
 $('act').addEventListener('click', actTrigger);
 
 // ---------- audio ----------
@@ -1887,7 +1893,7 @@ function ambTick(dt) {
   if (S.ambT > 0) return;
   S.ambT = rr(7, 15);
   const lv = S.level || 0;
-  const pool = lv === 0 ? ['dog', 'door', 'kids', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : ['drip', 'adhan', 'cry'];
+  const pool = lv === 0 ? ['dog', 'door', 'kids', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : lv === 5 ? ['drip', 'adhan', 'cry'] : ['train', 'electric', 'cry', 'door'];
   const kind = pool[(rnd() * pool.length) | 0];
   if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
   else if (kind === 'door') { sfxNoise(1.1, .05, 420, 'bandpass', 3); tone(90, 1, 'sawtooth', .03, 60); }
@@ -1898,6 +1904,8 @@ function ambTick(dt) {
   else if (kind === 'adhan') { tone(330, 2.6, 'sine', .05, 300); setTimeout(() => tone(392, 2.2, 'sine', .04, 350), 900); setTimeout(() => tone(294, 2.8, 'sine', .035, 250), 2100); sfxNoise(3, .04, 600, 'lowpass'); }
   else if (kind === 'cry') { tone(560, 1.6, 'triangle', .05, 430); setTimeout(() => tone(520, 1.4, 'triangle', .04, 400), 700); setTimeout(() => tone(600, 1.1, 'triangle', .03, 470), 1500); }
   else if (kind === 'kids') { for (let i = 0; i < 5; i++) setTimeout(() => tone(760 + rnd() * 320, .14, 'triangle', .035, 600), i * 260); }
+  else if (kind === 'train') { sfxNoise(3.2, .07, 180, 'lowpass'); tone(48, 3, 'sine', .08, 36); setTimeout(() => tone(620, .5, 'sine', .025, 540), 1400); }
+  else if (kind === 'electric') { sfxNoise(.7, .05, 4200, 'highpass'); tone(120, .7, 'square', .025); setTimeout(() => sfxNoise(.3, .04, 5000, 'highpass'), 320); }
   else { sfxNoise(1.6, .05, 700, 'lowpass'); }
 }
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true }));
@@ -2131,7 +2139,10 @@ const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
 function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? 'linear-gradient(90deg,#7a1208,#e04a2a)' : S.bat < 50 ? 'linear-gradient(90deg,#7a5a08,#e0a52a)' : 'linear-gradient(90deg,#5a6a2a,#a9c04a)'; } }
-function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4 · 🥫 ${S.cans == null ? 3 : S.cans}`;
+function updHud() { const LV = LEVELS[S.level || 0];
+  if ((S.level || 0) === 6) { $('hTal').textContent = `${LV.n} · المهام: ${tasksCount()}/3 · 🥫 ${S.cans == null ? 3 : S.cans}`;
+    const o = $('obj'); if (o) o.textContent = '🎯 ' + taskObjectiveText(); return; }
+  $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4 · 🥫 ${S.cans == null ? 3 : S.cans}`;
   const o = $('obj'); if (o) o.textContent = '🎯 ' + LV.obj + (S.got >= LV.need && LV.end === 'gate' ? ' — البوابة مفتوحة، اجري!' : ''); }
 
 function resetGame() {
@@ -2139,8 +2150,8 @@ function resetGame() {
   S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.crouch = false; S.crouchTgl = false; S.eye = 1.65; const _cb = $('crouchBtn'); if (_cb) _cb.classList.remove('on'); if (S.cans == null) S.cans = 3; S.got = 0; S.keys = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
   talismans.forEach(t => { t.got = false; t.m.visible = true; });
   RISE.st = 0; RISE.t = 0; if (riseG) { scene.remove(riseG); riseG = null; } crackM.visible = false; moundM.scale.set(1, 0, 1); risePts.userData.life.fill(0); risePts.visible = false;
-  gateCol.x0 = HALF; gateMesh.position.y = 4; gateLight.color.set(0xff3322);
-  S.tunOpen = false; tunGateCol.x0 = 144.0; tunGateCol.x1 = 145.4; tunExitLight.color.set(0xff3322); tunExitLight.intensity = 7;
+  gateCol.x0 = HALF; gateCol.x1 = HALF + 2; gateMesh.position.y = 0; gateLight.color.set(0xff3322);
+  resetTasks(); S.blackT = 26; S.blackK = 1; S.tunOpen = false; tunGateCol.x0 = 144.0; tunGateCol.x1 = 145.4; tunExitLight.color.set(0xff3322); tunExitLight.intensity = 7;
   const far = tPositions.reduce((a, p) => Math.hypot(p[0] - START.x, p[1] - START.z) > Math.hypot(a[0] - START.x, a[1] - START.z) ? p : a);
   ghost.position.set(streetC[3], 0, streetC[4]); ghostSpeed = 2.1; S.gState = 'patrol'; S.roamT = 0; S.loseT = 0; updHud();
 }
@@ -2165,7 +2176,10 @@ const LEVELS = [
     story: 'آخر حجاب مدفون عند الضريح. خده واجري للبوابة الشرقية... ومتبصلش وراك.' },
   { n: 'المستوى 6 — البوابة الشرقية', obj: 'اهرب من الباب اللي في آخر النفق', need: 0, ts: [], spawn: SPAWN.l4, gs: 1.34, drain: .5, end: 'tunnel',
     fog: [0x07080b, .058], skel: false,
-    story: 'البوابة طلعت على نفق مترو مهجور. الحجب الخمسة اتكملوا... والباب اللي في آخر النفق هو خلاصك.' }
+    story: 'البوابة طلعت على نفق مترو مهجور. الحجب الخمسة اتكملوا... والباب اللي في آخر النفق هو خلاصك.' },
+  { n: 'المستوى 7 — ليلة الرجوع', obj: 'رجّع الكهربا، شغّل صندوق الموسيقى، وشيل العارضة عن البوابة', need: 0, ts: [], spawn: [65, 13], yaw: Math.PI / 2, gs: 1.45, drain: .58, end: 'gate',
+    fog: [0x0a0d14, .055], skel: false,
+    story: 'طلعت من النفق... لقيت نفسك في الحارة من تاني، والبوابة مقفولة بعارضة حديد وقفل كهربا. دي ليلة الرجوع: فيوز يرجّع النور، صندوق موسيقى يصحّي الدرج، وعتلة تشيل العارضة. وهي سامعة كل حاجة.' }
 ];
 function showLevelCard(LV) {
   const c = $('lvlcard'); if (!c) return;
@@ -2174,9 +2188,9 @@ function showLevelCard(LV) {
   showLevelCard._t = setTimeout(() => c.classList.remove('show'), 4600);
 }
 function openGate() {
-  if ((S.keys || 0) < 4) { say(`الباب مقفول — ناقصك ${4 - (S.keys || 0)} مفاتيح`, 4000); burst(.35, .2, 600, 'lowpass'); return; }
+  if ((S.level || 0) !== 6 && (S.keys || 0) < 4) { say(`الباب مقفول — ناقصك ${4 - (S.keys || 0)} مفاتيح`, 4000); burst(.35, .2, 600, 'lowpass'); return; }
   S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88);
-  say('البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري');
+  say((S.level || 0) === 6 ? 'البوابة اتفتحت بجد المرة دي... اجري ومتبصش وراك!' : 'البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري');
 }
 function skelReset() {
   skelState = 'buried'; skelHomeCd = .5; skelAtkCd = 0;
@@ -2192,7 +2206,7 @@ function startLevel(i) {
   S.pos.set(LV.spawn[0], 1.65, LV.spawn[1]);
   S.bat = 100; updBat();
   talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
-  S.got = 0; S.nextT = 0; S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
+  S.got = 0; S.nextT = 0; setupTasksForLevel(); S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
   if (LV.yaw != null) S.yaw = LV.yaw;
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   if (LV.end === 'tunnel') openTunnelExit();
@@ -2235,7 +2249,8 @@ function endGame(win, fromNet) {
   if (win && S.maskTouch && (S.san == null || S.san) < 35) { t = 'طلعت... بس مش لوحدك'; pr = 'عديت البوابة، والقناع عدى معاك. حاجة منك فضلت هناك، وحاجة منها فضلت فيك. ده كان تمن النجاة.'; }
   else if (win && S.maskTouch) { t = 'نجيت، وفي إيدك حاجة مش بتاعتك'; pr = 'شفت اللي ورا القناع وفضلت ماشي. الحارة سابتك تعدي، بس اللي شفته مش هيسيبك.'; }
   else if (!win && S.maskTouch) { t = 'القناع قرب أوي'; pr = 'لمستك، وكل حاجة بعد كده بقت بطيئة. الحارة خدت اللي عايزاه.'; }
-  if (win && (S.keys || 0) >= 4) { t = 'رجعت بيتك الأصلي'; pr = 'فتحت باب الحارة بالأربع مفاتيح ومشيت، ووصلت بيتك. الحارة فضلت وراك، بس هي عمرها ما بتنسى حد.'; }
+  if (win && (S.level || 0) === 6) { t = 'ليلة الرجوع خلصت'; pr = 'رجّعت النور، وسمّعتها اللحن، وشلت العارضة بإيدك. البوابة قفلت وراك والفجر بيطلع على الحارة... بس صندوق الموسيقى لسه بيغني لوحده.'; }
+  else if (win && (S.keys || 0) >= 4) { t = 'رجعت بيتك الأصلي'; pr = 'فتحت باب الحارة بالأربع مفاتيح ومشيت، ووصلت بيتك. الحارة فضلت وراك، بس هي عمرها ما بتنسى حد.'; }
   $('oT').textContent = t; $('oT').style.color = win ? '#c9b27a' : '#b3261e';
   let timeLine = '';
   if (S.runT > 0) {
@@ -2289,6 +2304,10 @@ function canTick(dt) {
 }
 function hintObj() {
   const LV = LEVELS[S.level || 0];
+  if ((S.level || 0) === 6) { const t = taskHintTarget(); if (t) { const dx = t.x - S.pos.x, dz = t.z - S.pos.z, d = Math.round(Math.hypot(dx, dz));
+    const dirs = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+    const dir = dirs[Math.round(((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360 / 45) % 8];
+    say('🎯 ' + taskObjectiveText() + ' — ' + t.what + ' ناحية ' + dir + '، حوالي ' + d + ' متر', 4200); return; } }
   let tx = null, tz = null, what = '';
   for (const t of talismans) if (!t.got && t.m.visible) { tx = t.m.position.x; tz = t.m.position.z; what = 'الحجاب'; break; }
   if (tx === null && LV.end === 'gate') { tx = GATE.x; tz = GATE.z; what = 'البوابة الشرقية'; }
@@ -2312,6 +2331,230 @@ function noiseTick(dt, speed, sprinting) {
   else { lab = '🔉 خطوات مسموعة'; col = '#e8d9b0'; }
   if (el.textContent !== lab) { el.textContent = lab; el.style.color = col; }
 }
+// ---------- v70: مهام ليلة الرجوع (فيوز + صندوق موسيقى + عارضة/عتلة) + أجواء ----------
+const TASK_POS = { fuse: [-13, 65], fuseBox: [70.4, 7.6], music: [39, -39], crowbar: [-39, -13], bar: [71.6, 13], gate: [GATE.x, GATE.z] };
+const taskGroup = new THREE.Group(); scene.add(taskGroup);
+const _tGold = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: .8, roughness: .35, emissive: 0x2a1d05 });
+const _tIron = new THREE.MeshStandardMaterial({ color: 0x3a3d44, metalness: .8, roughness: .45 });
+function _glowDot(parent, y, color) { const l = new THREE.PointLight(color, 3.2, 7, 2); l.position.y = y; parent.add(l); return l; }
+// الفيوز
+const fuseMesh = new THREE.Group();
+{ const body = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .34, 10), new THREE.MeshStandardMaterial({ color: 0xf2e3b0, emissive: 0x554411, roughness: .4 }));
+  body.rotation.z = Math.PI / 2; fuseMesh.add(body);
+  for (const sx of [-.2, .2]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, .07, 10), _tGold); cap.rotation.z = Math.PI / 2; cap.position.x = sx; fuseMesh.add(cap); }
+  _glowDot(fuseMesh, .15, 0xffd68a); fuseMesh.position.set(TASK_POS.fuse[0], .75, TASK_POS.fuse[1]); taskGroup.add(fuseMesh); }
+// لوحة الكهربا جنب البوابة
+const fuseBoxMesh = new THREE.Group(); let fuseBoxLight = null;
+{ const box = new THREE.Mesh(new THREE.BoxGeometry(.55, .8, .22), _tIron); box.position.y = 1.35; fuseBoxMesh.add(box);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(.3, .1, .05), dark); slot.position.set(0, 1.35, -.13); fuseBoxMesh.add(slot);
+  const lampM = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3322 })); lampM.position.set(0, 1.72, -.13); fuseBoxMesh.add(lampM); fuseBoxMesh.userData.lamp = lampM;
+  fuseBoxLight = _glowDot(fuseBoxMesh, 1.6, 0xff4433);
+  fuseBoxMesh.position.set(TASK_POS.fuseBox[0], 0, TASK_POS.fuseBox[1]); fuseBoxMesh.rotation.y = Math.PI / 2; taskGroup.add(fuseBoxMesh); }
+// صندوق الموسيقى + الدرج + المفتاح الأخير
+const musicMesh = new THREE.Group(); let musicCrank = null, musicDrawer = null, finalKeyMesh = null;
+{ const base = new THREE.Mesh(new THREE.BoxGeometry(.85, .5, .6), wood); base.position.y = .55; musicMesh.add(base);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(.9, .08, .65), _tGold); lid.position.y = .84; musicMesh.add(lid);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.1, .08, .8), wood); table.position.y = .28; musicMesh.add(table);
+  for (const [lx, lz] of [[-.45, -.3], [.45, -.3], [-.45, .3], [.45, .3]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.07, .3, .07), wood); leg.position.set(lx, .14, lz); musicMesh.add(leg); }
+  musicCrank = new THREE.Group();
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .34, 6), _tGold); arm.rotation.z = Math.PI / 2; arm.position.x = .17; musicCrank.add(arm);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .16, 6), wood); grip.rotation.x = Math.PI / 2; grip.position.set(.34, 0, .08); musicCrank.add(grip);
+  musicCrank.position.set(.45, .55, 0); musicMesh.add(musicCrank);
+  musicDrawer = new THREE.Mesh(new THREE.BoxGeometry(.6, .16, .45), wood); musicDrawer.position.set(0, .38, .32); musicMesh.add(musicDrawer);
+  _glowDot(musicMesh, 1.05, 0xffc987);
+  musicMesh.position.set(TASK_POS.music[0], 0, TASK_POS.music[1]); taskGroup.add(musicMesh);
+  finalKeyMesh = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.11, .032, 8, 16), _tGold); ring.position.y = .38; finalKeyMesh.add(ring);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .38, 8), _tGold); shaft.position.y = .12; finalKeyMesh.add(shaft);
+  const tooth = new THREE.Mesh(new THREE.BoxGeometry(.11, .04, .025), _tGold); tooth.position.set(.06, .02, 0); finalKeyMesh.add(tooth);
+  _glowDot(finalKeyMesh, .4, 0xffd68a);
+  finalKeyMesh.position.set(TASK_POS.music[0] + 1.15, .55, TASK_POS.music[1]); finalKeyMesh.visible = false; taskGroup.add(finalKeyMesh); }
+// العتلة
+const crowbarMesh = new THREE.Group();
+{ const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .85, 8), new THREE.MeshStandardMaterial({ color: 0xb03a2a, metalness: .6, roughness: .45 }));
+  shaft.rotation.z = Math.PI / 2.6; crowbarMesh.add(shaft);
+  const claw = new THREE.Mesh(new THREE.TorusGeometry(.13, .032, 6, 10, 1.9), _tIron); claw.position.set(.34, .22, 0); claw.rotation.z = -.6; crowbarMesh.add(claw);
+  _glowDot(crowbarMesh, .2, 0xff9a7a);
+  crowbarMesh.position.set(TASK_POS.crowbar[0], .55, TASK_POS.crowbar[1]); taskGroup.add(crowbarMesh); }
+// العارضة الحديد على البوابة
+const barMesh = new THREE.Group();
+{ const bar = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 7.6, 10), _tIron); bar.rotation.x = Math.PI / 2; barMesh.add(bar);
+  for (const sz of [-3.2, 3.2]) { const bracket = new THREE.Mesh(new THREE.BoxGeometry(.3, .5, .3), _tIron); bracket.position.set(0, 0, sz); barMesh.add(bracket); }
+  barMesh.position.set(HALF + .35, 1.55, GATE.z); taskGroup.add(barMesh); }
+taskGroup.visible = false;
+
+function freshTasks() { return { fuseGot: false, fuseIn: false, musicState: 0, musicT: 0, noteI: 0, noteT: 0, finalKey: false, crowbarGot: false, barOff: false, pry: 0, pryNoiseT: 0 }; }
+function resetTasks() {
+  S.tasks = freshTasks();
+  fuseMesh.visible = true; crowbarMesh.visible = true; finalKeyMesh.visible = false;
+  musicDrawer.position.z = .32; musicCrank.rotation.x = 0;
+  barMesh.visible = true; barMesh.position.set(HALF + .35, 1.55, GATE.z); barMesh.rotation.set(0, 0, 0);
+  fuseBoxMesh.userData.lamp.material.color.set(0xff3322); if (fuseBoxLight) fuseBoxLight.color.set(0xff4433);
+}
+function setupTasksForLevel() { taskGroup.visible = (S.level || 0) === 6; }
+function tasksCount() { const T = S.tasks || freshTasks(); return (T.fuseIn ? 1 : 0) + (T.finalKey ? 1 : 0) + (T.barOff ? 1 : 0); }
+function tasksDone() { return tasksCount() >= 3; }
+function tasksMissing() { const T = S.tasks || freshTasks(); const m = [];
+  if (!T.fuseIn) m.push(T.fuseGot ? 'ركّب الفيوز في لوحة الكهربا جنب البوابة' : 'هات الفيوز وركّبه');
+  if (!T.finalKey) m.push(T.musicState === 2 ? 'خد المفتاح الأخير من درج صندوق الموسيقى' : 'شغّل صندوق الموسيقى وخد المفتاح');
+  if (!T.barOff) m.push(T.crowbarGot ? 'شيل العارضة بالعتلة (امسك E)' : 'هات العتلة وشيل العارضة');
+  return m.join(' · '); }
+function taskObjectiveText() { if (tasksDone()) return 'التلات مهام خلصوا — افتح البوابة الشرقية واجري!';
+  const T = S.tasks || freshTasks();
+  return `ليلة الرجوع: ${T.fuseIn ? '✅' : '⚡'} كهربا · ${T.finalKey ? '✅' : '🎵'} مفتاح · ${T.barOff ? '✅' : '🔩'} عارضة — ${tasksMissing()}`; }
+function taskHintTarget() { const T = S.tasks || freshTasks();
+  if (!T.fuseGot && !T.fuseIn) return { x: TASK_POS.fuse[0], z: TASK_POS.fuse[1], what: 'الفيوز' };
+  if (T.fuseGot && !T.fuseIn) return { x: TASK_POS.fuseBox[0], z: TASK_POS.fuseBox[1], what: 'لوحة الكهربا' };
+  if (T.musicState === 0) return { x: TASK_POS.music[0], z: TASK_POS.music[1], what: 'صندوق الموسيقى' };
+  if (!T.finalKey) return { x: TASK_POS.music[0] + 1.15, z: TASK_POS.music[1], what: 'المفتاح الأخير' };
+  if (!T.crowbarGot && !T.barOff) return { x: TASK_POS.crowbar[0], z: TASK_POS.crowbar[1], what: 'العتلة' };
+  if (!T.barOff) return { x: TASK_POS.bar[0], z: TASK_POS.bar[1], what: 'العارضة على البوابة' };
+  return { x: GATE.x, z: GATE.z, what: 'البوابة الشرقية' }; }
+function attractGhost(x, z, label) {
+  const gd = Math.hypot(x - ghost.position.x, z - ghost.position.z);
+  if (gd < 44 * DIFF().hear && S.gState !== 'chase') {
+    S.gState = 'investigate'; S.invT = 12 * DIFF().search; S.lastSeen = { x, z };
+    if (label) say(label, 2600);
+  }
+}
+const _near = (p, r) => Math.hypot(S.pos.x - p[0], S.pos.z - p[1]) < r;
+function taskLabel() {
+  if ((S.level || 0) !== 6) return '';
+  const T = S.tasks || freshTasks();
+  if (!T.fuseGot && !T.fuseIn && _near(TASK_POS.fuse, 2.3)) return 'خد الفيوز';
+  if (T.fuseGot && !T.fuseIn && _near(TASK_POS.fuseBox, 2.4)) return 'ركّب الفيوز';
+  if (T.musicState === 0 && _near(TASK_POS.music, 2.4)) return 'دوّر صندوق الموسيقى';
+  if (T.musicState === 2 && !T.finalKey && Math.hypot(S.pos.x - finalKeyMesh.position.x, S.pos.z - finalKeyMesh.position.z) < 2.3) return 'خد المفتاح الأخير';
+  if (!T.crowbarGot && !T.barOff && _near(TASK_POS.crowbar, 2.3)) return 'خد العتلة';
+  if (T.crowbarGot && !T.barOff && _near(TASK_POS.bar, 3.4)) return 'امسك: شيل العارضة';
+  if (!T.crowbarGot && !T.barOff && _near(TASK_POS.bar, 3.4)) return 'عارضة حديد — محتاجة عتلة';
+  return '';
+}
+function taskInteract() {
+  if ((S.level || 0) !== 6 || !S.run || S.over || S.hidden || S.sleeping) return false;
+  const T = S.tasks || (S.tasks = freshTasks());
+  if (!T.fuseGot && !T.fuseIn && _near(TASK_POS.fuse, 2.3)) {
+    T.fuseGot = true; fuseMesh.visible = false; sfxPickup(); updHud();
+    say('فيوز! لوحة الكهربا جنب البوابة الشرقية — ركّبه هناك', 4200); return true; }
+  if (T.fuseGot && !T.fuseIn && _near(TASK_POS.fuseBox, 2.4)) {
+    T.fuseIn = true; fuseBoxMesh.userData.lamp.material.color.set(0x66ff88); if (fuseBoxLight) fuseBoxLight.color.set(0x66ff88);
+    gateLight.color.set(0xffaa33); S.blackT = Math.min(S.blackT || 26, 7);
+    if (AC) { sfxNoise(.5, .16, 4200, 'highpass'); tone(120, 1.1, 'square', .07); tone(660, .5, 'sine', .16, 990, .25); }
+    updHud(); say('الكهربا رجعت... والقفل بقى صاحي. فاضل ' + (3 - tasksCount()) + ' مهمة', 4500);
+    if (tasksDone()) say('كله جاهز! افتح البوابة واجري!', 5000);
+    return true; }
+  if (T.musicState === 0 && _near(TASK_POS.music, 2.4)) {
+    T.musicState = 1; T.musicT = 7; T.noteI = 0; T.noteT = 0; updHud();
+    say('الصندوق بيغني... اللحن هيشدها هنا. ابعد وارجع للمفتاح', 4800);
+    attractGhost(TASK_POS.music[0], TASK_POS.music[1], 'سمعت اللحن... جاية على الصندوق');
+    return true; }
+  if (T.musicState === 2 && !T.finalKey && Math.hypot(S.pos.x - finalKeyMesh.position.x, S.pos.z - finalKeyMesh.position.z) < 2.3) {
+    T.finalKey = true; finalKeyMesh.visible = false; S.keys = 4; sfxPickup(); updHud();
+    say('المفتاح الأخير! ' + (tasksDone() ? 'افتح البوابة واجري!' : 'فاضل ' + (3 - tasksCount()) + ' مهمة'), 4500); return true; }
+  if (!T.crowbarGot && !T.barOff && _near(TASK_POS.crowbar, 2.3)) {
+    T.crowbarGot = true; crowbarMesh.visible = false; sfxPickup(); updHud();
+    say('عتلة! روح للعارضة على البوابة وامسك E عشان تشيلها — هتعمل دوشة', 4800); return true; }
+  if (!T.barOff && _near(TASK_POS.bar, 3.4)) {
+    if (!T.crowbarGot) { say('عارضة حديد تقيلة... محتاجة عتلة. دور عليها في الحارة', 3800); burst(.25, .18, 500, 'lowpass'); return true; }
+    return true; // الإمساك بيكمّل في taskTick
+  }
+  return false;
+}
+const MUSIC_NOTES = [659.25, 783.99, 987.77, 783.99, 880, 659.25, 587.33, 659.25, 523.25, 587.33, 659.25, 493.88];
+function taskTick(dt) {
+  if ((S.level || 0) !== 6) return;
+  const T = S.tasks || (S.tasks = freshTasks());
+  fuseMesh.rotation.y += dt * 1.6; fuseMesh.position.y = .75 + Math.sin(S.t * 2.2) * .08;
+  crowbarMesh.rotation.y += dt * 1.2; crowbarMesh.position.y = .55 + Math.sin(S.t * 2 + 2) * .07;
+  if (finalKeyMesh.visible) { finalKeyMesh.rotation.y += dt * 1.8; finalKeyMesh.position.y = .55 + Math.sin(S.t * 2.4) * .08; }
+  if (T.musicState === 1) {
+    T.musicT -= dt; T.noteT -= dt; musicCrank.rotation.x += dt * 7;
+    if (T.noteT <= 0 && AC) {
+      T.noteT = .58;
+      const d = Math.hypot(S.pos.x - TASK_POS.music[0], S.pos.z - TASK_POS.music[1]);
+      const vol = Math.max(.015, .17 / (1 + d * .12));
+      const f = MUSIC_NOTES[T.noteI % MUSIC_NOTES.length] * (1 - (7 - T.musicT) * .006);
+      sfxTone(f, .9, 'sine', vol); sfxTone(f * 2, .5, 'triangle', vol * .35);
+      T.noteI++;
+    }
+    if (T.musicT < 3.5 && !T.musicAttracted2) { T.musicAttracted2 = true; attractGhost(TASK_POS.music[0], TASK_POS.music[1]); }
+    if (T.musicT <= 0) {
+      T.musicState = 2; finalKeyMesh.visible = true; updHud();
+      if (AC) { sfxNoise(.4, .12, 900, 'bandpass', 2); tone(440, .6, 'triangle', .12, 660); }
+      say('الدرج اتفتح! المفتاح الأخير ظهر جنب الصندوق', 4800);
+    }
+  }
+  if (T.musicState === 2 && musicDrawer.position.z < .62) musicDrawer.position.z = Math.min(.62, musicDrawer.position.z + dt * .35);
+  // شيل العارضة بالإمساك: تقدّم + دوشة بتجذب الوحش
+  const holding = (keys.KeyE || S.actHeld) && T.crowbarGot && !T.barOff && _near(TASK_POS.bar, 3.4) && !S.hidden && !S.sleeping;
+  const cw = $('chantw'), cb = $('chantb');
+  if (holding) {
+    const need = 3.2 / DIFF().speed;
+    T.pry = Math.min(1, T.pry + dt / need);
+    barMesh.rotation.z = Math.sin(S.t * 26) * .02 * T.pry; barMesh.position.y = 1.55 + T.pry * .22;
+    T.pryNoiseT -= dt;
+    if (T.pryNoiseT <= 0) {
+      T.pryNoiseT = .85;
+      if (AC) { sfxTone(140 + T.pry * 90, .5, 'sawtooth', .09, 90); sfxNoise(.35, .13, 1500, 'bandpass', 3); }
+      attractGhost(TASK_POS.bar[0], TASK_POS.bar[1], 'صوت العارضة فضحك... جاية على البوابة');
+    }
+    if (cw) cw.style.display = 'block'; if (cb) cb.style.width = (T.pry * 100).toFixed(1) + '%';
+    if (T.pry >= 1) {
+      T.barOff = true; barMesh.rotation.z = .5; barMesh.position.y = .35;
+      if (AC) { tone(520, .7, 'square', .16, 300); sfxNoise(.8, .25, 900, 'lowpass'); }
+      attractGhost(TASK_POS.bar[0], TASK_POS.bar[1]);
+      updHud(); say(tasksDone() ? 'العارضة وقعت! افتح البوابة واجري!' : 'العارضة وقعت! فاضل ' + (3 - tasksCount()) + ' مهمة', 4800);
+    }
+  } else if (!S.chant && cw) cw.style.display = 'none';
+}
+// ---------- v70 أجواء: انقطاع كهربا، ضباب بيتنفس، خطوات وحش مكانية، موسيقى مطاردة ----------
+function sfxSpatial(x, z, dur, vol, freq, type) {
+  if (!AC || !window._noise) return;
+  const dx = x - S.pos.x, dz = z - S.pos.z, d = Math.hypot(dx, dz);
+  const g = AC.createGain(); g.gain.value = vol / (1 + d * .16);
+  let node = g;
+  if (AC.createStereoPanner) { const pan = AC.createStereoPanner(); const rel = Math.atan2(dx, dz) - (S.yaw + Math.PI); pan.pan.value = Math.max(-1, Math.min(1, Math.sin(rel))); g.connect(pan); node = pan; }
+  node.connect(master);
+  const src = AC.createBufferSource(); src.buffer = window._noise; src.loop = true;
+  const f = AC.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq || 320;
+  src.connect(f).connect(g); src.start(AC.currentTime, Math.random()); src.stop(AC.currentTime + dur);
+}
+let ghostStepT = 0, tensionT = 0, tensionI = 0, prevGState = '';
+function ghostStepTick(dt, dist) {
+  if (!AC || dist > 40) return;
+  ghostStepT -= dt; if (ghostStepT > 0) return;
+  const chase = S.gState === 'chase';
+  ghostStepT = chase ? .4 : S.gState === 'patrol' ? .85 : .6;
+  sfxSpatial(ghost.position.x, ghost.position.z, .16, chase ? .5 : .34, chase ? 420 : 300, 'lowpass');
+  if (Math.random() < .4) sfxSpatial(ghost.position.x, ghost.position.z, .1, .12, 1900, 'bandpass');
+}
+function tensionTick(dt, dist) {
+  if (!AC) return;
+  if (S.gState === 'chase' && prevGState !== 'chase') { tone(1174, 1.4, 'sawtooth', .05, 880); tone(1108, 1.4, 'sawtooth', .04, 830); }
+  prevGState = S.gState;
+  if (S.danger < .32 && S.gState !== 'chase') return;
+  tensionT -= dt; if (tensionT > 0) return;
+  const dn = Math.max(S.danger, S.gState === 'chase' ? .75 : 0);
+  tensionT = .98 - dn * .48; tensionI++;
+  const base = tensionI % 2 ? 55 : 58.27;
+  tone(base, .55, 'sawtooth', .05 + dn * .1, base * .99);
+  tone(base * 1.5, .5, 'triangle', .03 + dn * .06);
+  if (dn > .65 && tensionI % 4 === 0) tone(932, .7, 'sine', .035, 880);
+}
+function atmoTick(dt, dist) {
+  const LV = LEVELS[S.level || 0];
+  if (LV && scene.fog) scene.fog.density = LV.fog[1] * (1 + Math.sin(S.t * .07) * .1 + S.danger * .16);
+  S.blackT = (S.blackT == null ? 26 : S.blackT) - dt;
+  if (S.blackT <= 0 && S.run && !S.over) {
+    S.blackT = rr(26, 46) * (1 - S.danger * .4); S.blackDur = rr(1.1, 1.9);
+    if (AC) { tone(220, .9, 'sawtooth', .06, 55); sfxNoise(.6, .08, 3600, 'highpass'); }
+    if (Math.random() < .55) say('الكهربا قطعت...', 2400);
+    S.scare = Math.max(S.scare, .3);
+  }
+  if (S.blackDur > 0) { S.blackDur -= dt; S.blackK = .16 + Math.random() * .14; }
+  else S.blackK = Math.min(1, (S.blackK == null ? 1 : S.blackK) + dt * 2.2);
+}
+
 // ---------- input ----------
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyC' && S.run && !S.over) { S.crouchTgl = !S.crouchTgl; } if (e.code === 'KeyG') throwCan(); if (e.code === 'KeyH' && S.run && !S.over) hintObj(); if (e.code === 'KeyF') { flashOn = !flashOn; if (typeof sfxFlash === 'function') sfxFlash(flashOn); if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } } if (e.code === 'KeyE') actTrigger(); if ((e.code === 'KeyP' || e.code === 'Escape') && S.run && !S.over) doPause(); });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -2599,6 +2842,7 @@ function update(dt) {
       if (dn > .6) burst(.45, .03 + dn * .05, 900, 'bandpass');
     }
   }
+  taskTick(dt); atmoTick(dt, dist); tensionTick(dt, dist); ghostStepTick(dt, dist);
   scareTick(dt); perfTick(dt); farFigTick(dt); followTick(dt); noiseTick(dt, speed, wantRun);
   if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w + Math.sin(S.t * .3) * .03; }
   if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
@@ -2608,7 +2852,7 @@ function update(dt) {
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
   { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
-  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .34 * dm; moonLight.intensity = .4 * dm; }
+  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .34 * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .4 * dm * (S.blackK == null ? 1 : S.blackK); }
 
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
@@ -2681,7 +2925,7 @@ function update(dt) {
       const cb = $('chantb'); if (cb) cb.style.width = Math.min(100, C.t / C.need * 100).toFixed(1) + '%';
       if (Math.random() < dt * 7) tone(200 + C.t * 170, .13, 'triangle', .09);
       if (C.t >= C.need) { S.chant = null; pickup(C.idx); tone(880, .55, 'sine', .3, 1400); tone(1320, .4, 'sine', .18, 1760); say('الحجاب اتفك!', 3000); } } }
-  { const cw = $('chantw'); if (cw) cw.style.display = S.chant ? 'block' : 'none'; }
+  { const cw = $('chantw'); if (cw) cw.style.display = (S.chant || ((S.level || 0) === 6 && S.tasks && S.tasks.pry > 0 && !S.tasks.barOff && (keys.KeyE || S.actHeld))) ? 'block' : 'none'; }
   const tgt = S.tunOpen ? { x: TUN.end - 1.2, z: TUN.z } : S.gOpen ? { x: GATE.x, z: GATE.z } : near ? { x: near.m.position.x, z: near.m.position.z } : { x: GATE.x, z: GATE.z };
   const d2g = Math.hypot(tgt.x - S.pos.x, tgt.z - S.pos.z);
   const ang = Math.atan2(tgt.x - S.pos.x, tgt.z - S.pos.z) - (S.yaw + Math.PI);
@@ -2691,7 +2935,7 @@ function update(dt) {
     if ((S.level || 0) < LEVELS.length - 1) startLevel((S.level || 0) + 1); else endGame(true);
     return;
   }
-  if (S.tunOpen && S.pos.x > TUN.end - 1.6) { endGame(true); return; }
+  if (S.tunOpen && S.pos.x > TUN.end - 1.6) { if ((S.level || 0) === TUN_LEVEL) { say('النفق خلص... بس الحارة لسه مخلصتش', 5000); startLevel(6); } else endGame(true); return; }
   NET.tick(dt);
   if (((update.n = (update.n || 0) + 1) % 8) === 0) drawMini();
   $('stam').firstElementChild.style.width = (S.stam * 100) + '%'; $('stam').style.display = (S.stam < .995 || sprintBtn) ? 'block' : 'none';
@@ -2770,7 +3014,7 @@ function frame() {
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
-  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl : 0; });
+  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 68 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
   lamps.forEach(l => setLampBulb(l.i, l.on));
   nightTick(px, pz);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
@@ -2954,7 +3198,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
