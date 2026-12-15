@@ -1903,7 +1903,7 @@ function ambTick(dt) {
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true }));
 function initAudio() {
   if (AC) { AC.resume(); return; }
-  AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination);
+  AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .9 * SET.vol; master.connect(AC.destination);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const wind = AC.createBufferSource(); wind.buffer = nb; wind.loop = true; const wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 380; wf.Q.value = .7; windG = AC.createGain(); windG.gain.value = .09;
   wind.connect(wf).connect(windG).connect(master); wind.start();
@@ -1965,6 +1965,30 @@ const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... 
 // ---------- state ----------
 
 const NET = { on: false, host: false, conn: null, rp: null, gp: null, acc: 0, send(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (e) { } }, tick(dt) { this.acc += dt; if (this.acc < .1) return; this.acc = 0; this.send({ t: 'p', x: S.pos.x, z: S.pos.z, y: S.yaw }); if (this.host) this.send({ t: 'g', x: ghost.position.x, z: ghost.position.z }); } };
+// ---------- v69: الصعوبة والإعدادات (مكان واحد لضبط التوازن) ----------
+const DIFFS = {
+  easy:   { n: 'سهل',  speed: .82, sight: .72, hear: .65, search: .6,  drain: .7 },
+  normal: { n: 'عادي', speed: 1,   sight: 1,   hear: 1,   search: 1,   drain: 1 },
+  hard:   { n: 'صعب',  speed: 1.16, sight: 1.28, hear: 1.35, search: 1.6, drain: 1.3 }
+};
+const SET = { diff: 'normal', vol: .9, sens: 1 };
+try {
+  const d0 = localStorage.getItem('hara-diff'); if (DIFFS[d0]) SET.diff = d0;
+  const v0 = parseFloat(localStorage.getItem('hara-vol')); if (v0 >= 0 && v0 <= 1) SET.vol = v0;
+  const s0 = parseFloat(localStorage.getItem('hara-sens')); if (s0 >= .4 && s0 <= 2) SET.sens = s0;
+} catch (e) { }
+const DIFF = () => DIFFS[SET.diff] || DIFFS.normal;
+function fmtTime(sec) { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+function bestTime(diff) { try { const v = parseFloat(localStorage.getItem('hara-best-' + diff)); return v > 0 ? v : 0; } catch (e) { return 0; } }
+function updBestLbl() { const el = $('bestLbl'); if (!el) return; const b = bestTime(SET.diff); el.textContent = b ? ('أفضل وقت نجاة (' + DIFF().n + '): ' + fmtTime(b)) : ''; }
+function applySettings() {
+  try { localStorage.setItem('hara-diff', SET.diff); localStorage.setItem('hara-vol', String(SET.vol)); localStorage.setItem('hara-sens', String(SET.sens)); } catch (e) { }
+  if (typeof master !== 'undefined' && master) master.gain.value = .9 * SET.vol;
+  for (const id of ['vol', 'vol2']) { const el = $(id); if (el) el.value = Math.round(SET.vol * 100); }
+  for (const id of ['sens', 'sens2']) { const el = $(id); if (el) el.value = Math.round(SET.sens * 100); }
+  const dd = $('diff'); if (dd) dd.value = SET.diff;
+  updBestLbl();
+}
 const S = { bat: 100, run: false, over: false, hp: 100, inv: 0, hidden: false, seenHide: false, sleeping: false, sleepT: 0, roamX: 0, roamZ: 0, roamT: 0, yaw: 0, pitch: 0, pos: new THREE.Vector3(START.x, 1.65, START.z), vel: new THREE.Vector3(), got: 0, keys: 0, stam: 1, bob: 0, stepT: 0, gOpen: false, scare: 0, t: 0, danger: 0, whisperT: 20 };
 
 // ---------- مخرج الرعب: أحداث بتحصل في اللعبة ----------
@@ -2107,11 +2131,12 @@ const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
 function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? 'linear-gradient(90deg,#7a1208,#e04a2a)' : S.bat < 50 ? 'linear-gradient(90deg,#7a5a08,#e0a52a)' : 'linear-gradient(90deg,#5a6a2a,#a9c04a)'; } }
-function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4`; }
+function updHud() { const LV = LEVELS[S.level || 0]; $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4 · 🥫 ${S.cans == null ? 3 : S.cans}`;
+  const o = $('obj'); if (o) o.textContent = '🎯 ' + LV.obj + (S.got >= LV.need && LV.end === 'gate' ? ' — البوابة مفتوحة، اجري!' : ''); }
 
 function resetGame() {
   S.hp = 100; S.inv = 0; S.hidden = false; S.seenHide = false; S.sleeping = false; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; updHp();
-  S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.got = 0; S.keys = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
+  S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.crouch = false; S.crouchTgl = false; S.eye = 1.65; const _cb = $('crouchBtn'); if (_cb) _cb.classList.remove('on'); if (S.cans == null) S.cans = 3; S.got = 0; S.keys = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
   talismans.forEach(t => { t.got = false; t.m.visible = true; });
   RISE.st = 0; RISE.t = 0; if (riseG) { scene.remove(riseG); riseG = null; } crackM.visible = false; moundM.scale.set(1, 0, 1); risePts.userData.life.fill(0); risePts.visible = false;
   gateCol.x0 = HALF; gateMesh.position.y = 4; gateLight.color.set(0xff3322);
@@ -2167,7 +2192,7 @@ function startLevel(i) {
   S.pos.set(LV.spawn[0], 1.65, LV.spawn[1]);
   S.bat = 100; updBat();
   talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
-  S.got = 0; S.nextT = 0; updHud();
+  S.got = 0; S.nextT = 0; S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
   if (LV.yaw != null) S.yaw = LV.yaw;
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   if (LV.end === 'tunnel') openTunnelExit();
@@ -2212,14 +2237,85 @@ function endGame(win, fromNet) {
   else if (!win && S.maskTouch) { t = 'القناع قرب أوي'; pr = 'لمستك، وكل حاجة بعد كده بقت بطيئة. الحارة خدت اللي عايزاه.'; }
   if (win && (S.keys || 0) >= 4) { t = 'رجعت بيتك الأصلي'; pr = 'فتحت باب الحارة بالأربع مفاتيح ومشيت، ووصلت بيتك. الحارة فضلت وراك، بس هي عمرها ما بتنسى حد.'; }
   $('oT').textContent = t; $('oT').style.color = win ? '#c9b27a' : '#b3261e';
-  $('oP').textContent = pr;
+  let timeLine = '';
+  if (S.runT > 0) {
+    timeLine = win ? ('وقت النجاة: ' + fmtTime(S.runT) + ' · الصعوبة: ' + DIFF().n) : ('صمدت: ' + fmtTime(S.runT) + ' · الصعوبة: ' + DIFF().n);
+    if (win && S.fullRun) {
+      const prev = bestTime(SET.diff);
+      if (!prev || S.runT < prev) { try { localStorage.setItem('hara-best-' + SET.diff, String(Math.round(S.runT))); } catch (e) { } timeLine += prev ? ' · رقم قياسي جديد! 🏆' : ' · أول نجاة كاملة! 🏆'; }
+      else timeLine += ' · أفضل وقت: ' + fmtTime(prev);
+    }
+  }
+  $('oP').textContent = pr + (timeLine ? '\n' + timeLine : '');
+  $('oP').style.whiteSpace = 'pre-line';
+  const ob = $('obj'); if (ob) ob.style.display = 'none'; const nz = $('noise'); if (nz) nz.style.display = 'none';
+  for (const id of ['crouchBtn', 'throwBtn']) { const b2 = $(id); if (b2) b2.style.display = 'none'; }
   if (win) { tone(330, 1.2, 'sine', .3); tone(495, 1.6, 'sine', .25); } 
 }
 
+// ---------- v69: علبة تشتيت + تلميح هدف + مؤشر ضوضاء ----------
+const canProj = [];
+function throwCan() {
+  if (!S.run || S.over || S.hidden || S.sleeping) return;
+  if ((S.cans || 0) <= 0) { say('مفيش علب معاك... دور على علبة تانية', 2200); return; }
+  S.cans--; updHud();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .16, 10), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: .8, roughness: .35 }));
+  const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+  m.position.set(S.pos.x + fx * .5, 1.45, S.pos.z + fz * .5); scene.add(m);
+  canProj.push({ m, vx: fx * 9, vz: fz * 9, vy: 3.2, landed: false, t: 0 });
+  if (AC) sfxNoise(.18, .08, 1600, 'bandpass', 1.2);
+  say('رميت علبة... الصوت هيشدها بعيد', 1800);
+}
+function canTick(dt) {
+  for (let i = canProj.length - 1; i >= 0; i--) {
+    const c = canProj[i]; c.t += dt;
+    if (!c.landed) {
+      c.vy -= 9.8 * dt;
+      c.m.position.x += c.vx * dt; c.m.position.z += c.vz * dt; c.m.position.y += c.vy * dt;
+      c.m.rotation.x += dt * 9; c.m.rotation.z += dt * 7;
+      if (c.m.position.y <= .09) {
+        c.m.position.y = .09; c.landed = true;
+        if (AC) { tone(1150, .22, 'square', .12, 700); tone(760, .3, 'square', .08, 480); sfxNoise(.16, .14, 2600, 'bandpass', 2.5); }
+        // الصوت بيكشف مكان العلبة بس، مش مكان اللاعب
+        const gd = Math.hypot(c.m.position.x - ghost.position.x, c.m.position.z - ghost.position.z);
+        if (gd < 36 * DIFF().hear && S.gState !== 'chase') {
+          S.gState = 'investigate'; S.invT = 11 * DIFF().search;
+          S.lastSeen = { x: c.m.position.x, z: c.m.position.z };
+          say('سمعت العلبة... رايحة تشوف', 2400);
+        }
+      }
+    } else if (c.t > 9) { scene.remove(c.m); canProj.splice(i, 1); }
+  }
+}
+function hintObj() {
+  const LV = LEVELS[S.level || 0];
+  let tx = null, tz = null, what = '';
+  for (const t of talismans) if (!t.got && t.m.visible) { tx = t.m.position.x; tz = t.m.position.z; what = 'الحجاب'; break; }
+  if (tx === null && LV.end === 'gate') { tx = GATE.x; tz = GATE.z; what = 'البوابة الشرقية'; }
+  if (tx === null && LV.end === 'tunnel') { tx = 144; tz = 13; what = 'باب آخر النفق'; }
+  if (tx === null) { say('🎯 ' + LV.obj, 3500); return; }
+  const dx = tx - S.pos.x, dz = tz - S.pos.z, d = Math.round(Math.hypot(dx, dz));
+  const dirs = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+  const ang = Math.atan2(dx, -dz);
+  const dir = dirs[Math.round(((ang * 180 / Math.PI) + 360) % 360 / 45) % 8];
+  say('🎯 ' + LV.obj + ' — ' + what + ' ناحية ' + dir + '، حوالي ' + d + ' متر', 4200);
+}
+let noiseT = 0;
+function noiseTick(dt, speed, sprinting) {
+  noiseT -= dt; if (noiseT > 0) return; noiseT = .25;
+  const el = $('noise'); if (!el || !S.run || S.over) return;
+  let lab, col;
+  if (S.hidden || S.sleeping) { lab = '🤫 مختفي'; col = '#8fe3a8'; }
+  else if (speed < .4) { lab = '🤫 ساكت'; col = '#8fe3a8'; }
+  else if (S.crouch) { lab = '🔈 خطوات خفيفة'; col = '#b9c7c0'; }
+  else if (sprinting) { lab = '🔊 صوتك عالي — هتسمعك!'; col = '#ff9a8a'; }
+  else { lab = '🔉 خطوات مسموعة'; col = '#e8d9b0'; }
+  if (el.textContent !== lab) { el.textContent = lab; el.style.color = col; }
+}
 // ---------- input ----------
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') { flashOn = !flashOn; if (typeof sfxFlash === 'function') sfxFlash(flashOn); if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } } if (e.code === 'KeyE') actTrigger(); if ((e.code === 'KeyP' || e.code === 'Escape') && S.run && !S.over) doPause(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyC' && S.run && !S.over) { S.crouchTgl = !S.crouchTgl; } if (e.code === 'KeyG') throwCan(); if (e.code === 'KeyH' && S.run && !S.over) hintObj(); if (e.code === 'KeyF') { flashOn = !flashOn; if (typeof sfxFlash === 'function') sfxFlash(flashOn); if (flashOn && S.bat <= 0) { flashOn = false; say('مفيش بطارية'); } } if (e.code === 'KeyE') actTrigger(); if ((e.code === 'KeyP' || e.code === 'Escape') && S.run && !S.over) doPause(); });
 addEventListener('keyup', e => keys[e.code] = false);
-document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && S.run) { S.yaw -= e.movementX * .0022; S.pitch = Math.max(-1.4, Math.min(1.4, S.pitch - e.movementY * .0022)); } });
+document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && S.run) { S.yaw -= e.movementX * .0022 * SET.sens; S.pitch = Math.max(-1.4, Math.min(1.4, S.pitch - e.movementY * .0022 * SET.sens)); } });
 canvas.addEventListener('click', () => { if (S.run && !isTouch && !document.pointerLockElement) { try { const r = canvas.requestPointerLock?.(); if (r && r.catch) r.catch(() => { }); } catch (e) { } } });
 const joy = $('joy'), knob = joy.firstElementChild; let joyId = null, lookId = null, lastX = 0, lastY = 0;
 addEventListener('touchstart', e => {
@@ -2235,7 +2331,7 @@ addEventListener('touchmove', e => {
   for (const t of e.changedTouches) {
     if (t.identifier === joyId) { const r = joy.getBoundingClientRect(); let dx = t.clientX - (r.left + 65), dy = t.clientY - (r.top + 65); const l = Math.hypot(dx, dy), m = 55; if (l > m) { dx = dx / l * m; dy = dy / l * m; } mv.x = dx / m; mv.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
     else if (t.identifier === lookId && wiping) { wipeX = t.clientX / innerWidth * 2 - 1; wipeY = -(t.clientY / innerHeight * 2 - 1); }
-    else if (t.identifier === lookId) { S.yaw -= (t.clientX - lastX) * .0055; S.pitch = Math.max(-1.4, Math.min(1.4, S.pitch - (t.clientY - lastY) * .0055)); lastX = t.clientX; lastY = t.clientY; }
+    else if (t.identifier === lookId) { S.yaw -= (t.clientX - lastX) * .0055 * SET.sens; S.pitch = Math.max(-1.4, Math.min(1.4, S.pitch - (t.clientY - lastY) * .0055 * SET.sens)); lastX = t.clientX; lastY = t.clientY; }
   }
 }, { passive: false });
 addEventListener('touchend', e => {
@@ -2250,12 +2346,18 @@ $('run').addEventListener('touchstart', () => sprintBtn = true); $('run').addEve
 function fsGo() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) return el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } return Promise.resolve(); }
 window.__fsGo = fsGo;
 function begin() { window.__playStarted = true; try { window.__loadPeople && window.__loadPeople(); } catch (e) { } try { if (window.__updRot) window.__updRot(); } catch (e) { } try { if (isTouch) fsGo(); } catch (e) { } try { if (isTouch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
-  initAudio(); startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
-  $('hud').style.display = 'flex'; $('stam').style.display = 'block'; $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
-  if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
+  initAudio(); applySettings(); S.fullRun = !(S.retryLevel > 0); if (S.fullRun) S.runT = 0; S.cans = 3; startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
+  $('hud').style.display = 'flex'; $('stam').style.display = 'block'; const _o = $('obj'); if (_o) _o.style.display = 'block'; const _n = $('noise'); if (_n) _n.style.display = 'block'; updHud(); $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
+  if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; for (const id of ['crouchBtn', 'throwBtn']) { const b2 = $(id); if (b2) b2.style.display = 'flex'; } document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
   say('هات الحجب... وماتبصلش وراك.', 4500); setTimeout(() => speak('هي صاحية'), 6000);
 }
 $('start').addEventListener('click', begin); $('again').addEventListener('click', begin);
+{ const dd = $('diff'); if (dd) dd.addEventListener('change', e => { if (DIFFS[e.target.value]) { SET.diff = e.target.value; applySettings(); } });
+  for (const id of ['vol', 'vol2']) { const el = $(id); if (el) el.addEventListener('input', e => { SET.vol = Math.max(0, Math.min(1, e.target.value / 100)); applySettings(); }); }
+  for (const id of ['sens', 'sens2']) { const el = $(id); if (el) el.addEventListener('input', e => { SET.sens = Math.max(.4, Math.min(2, e.target.value / 100)); applySettings(); }); }
+  const cb = $('crouchBtn'); if (cb) cb.addEventListener('touchstart', e => { e.preventDefault(); S.crouchTgl = !S.crouchTgl; cb.classList.toggle('on', !!S.crouchTgl); }, { passive: false });
+  const tb = $('throwBtn'); if (tb) tb.addEventListener('touchstart', e => { e.preventDefault(); throwCan(); }, { passive: false });
+  applySettings(); }
 
 
 const mm = $('mini'), mctx = mm.getContext('2d'); const MS = mm.width / 210; const mapBase = (() => { const c = document.createElement('canvas'); c.width = c.height = mm.width; const x = c.getContext('2d'); x.fillStyle = '#0a0c10'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#3b3f46'; for (const k of colliders) { if (k.x1 > 1e8) continue; x.fillRect((k.x0 + 105) * MS, (k.z0 + 105) * MS, Math.max(1, (k.x1 - k.x0) * MS), Math.max(1, (k.z1 - k.z0) * MS)); }
@@ -2305,7 +2407,7 @@ function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got =
   }
   else say(STORY[idx] + `  (فاضل ${Math.max(0, LV.need - S.got)})`, 8000); }
 function update(dt) {
-  S.t += dt;
+  S.t += dt; if (S.run && !S.over) S.runT = (S.runT || 0) + dt; canTick(dt);
   // movement
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + mv.x;
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + mv.y;
@@ -2315,8 +2417,9 @@ function update(dt) {
   if (S.sleeping) { S.sleepT += dt; S.hp = Math.min(100, S.hp + dt * 17); updHp(); S.stam = Math.min(1, S.stam + dt * .3); if (S.sleepT > 6) { const sc2 = rnd() < .3; if (sc2) { const a2 = S.yaw + Math.PI; ghost.position.set(clampG(S.pos.x + Math.sin(a2) * 16, 'x'), 0, clampG(S.pos.z + Math.cos(a2) * 16, 'z')); S.danger = .5; speak('صحيت؟'); } wakeUp(sc2); } }
   actTick();
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
-  const wantRun = (keys.ShiftLeft || keys.ShiftRight || sprintBtn) && il > .1 && S.stam > .05;
-  const sp = wantRun ? 6.2 : 3.4;
+  S.crouch = !!(S.crouchTgl || keys.ControlLeft || keys.ControlRight) && !S.hidden && !S.sleeping;
+  const wantRun = !S.crouch && (keys.ShiftLeft || keys.ShiftRight || sprintBtn) && il > .1 && S.stam > .05;
+  const sp = S.crouch ? 1.7 : wantRun ? 6.2 : 3.4;
   S.stam = Math.max(0, Math.min(1, S.stam + (wantRun ? -.22 : .12) * dt)); if (S.stam < .02) sprintBtn = false;
   const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw);
   const tx = (ix * cy + iz * sy) * sp, tz = (-ix * sy + iz * cy) * sp;
@@ -2327,7 +2430,8 @@ function update(dt) {
   // sprint feel: FOV kick + stronger bob + roll
   S.fovK = (S.fovK || 0) + ((wantRun && speed > 2 ? 1 : 0) - (S.fovK || 0)) * Math.min(1, dt * 4.5);
   const bobK = Math.min(1, speed / 3), bobA = .045 + S.fovK * .04;
-  camera.position.set(S.pos.x, (S.gy || 0) + 1.65 + Math.sin(S.bob * 2) * bobA * bobK - S.fovK * .035, S.pos.z);
+  S.eye = (S.eye == null ? 1.65 : S.eye) + ((S.crouch ? 1.02 : 1.65) - (S.eye == null ? 1.65 : S.eye)) * Math.min(1, dt * 8);
+  camera.position.set(S.pos.x, (S.gy || 0) + S.eye + Math.sin(S.bob * 2) * bobA * bobK * (S.crouch ? .4 : 1) - S.fovK * .035, S.pos.z);
   camera.rotation.set(S.pitch + Math.sin(S.bob * 2) * .004 * S.fovK, S.yaw, Math.sin(S.bob) * (.006 + S.fovK * .011) * bobK);
   { const fovT = 72 + S.fovK * 9; if (Math.abs(camera.fov - fovT) > .05) { camera.fov = fovT; camera.updateProjectionMatrix(); } }
   // ghost AI
@@ -2341,22 +2445,37 @@ function update(dt) {
   if (S.gThink <= 0) {
     S.gThink = .25;
     const blocked = segBlocked(ghost.position.x, ghost.position.z, S.pos.x, S.pos.z);
-    const sprinting = keys.ShiftLeft || keys.ShiftRight || sprintBtn;
-    const hearR = 12 + (sprinting ? 10 : 0) + S.got * 1.2 + (S.ritualNoise > 0 ? 26 : 0);
+    const sprinting = !S.crouch && (keys.ShiftLeft || keys.ShiftRight || sprintBtn);
+    const moving = Math.hypot(S.vel.x, S.vel.z) > .5;
+    // السمع: الجري عالي، المشي متوسط، الانحناء خفيف جدًا — والحيطة بتكتم الصوت
+    let hearR = (S.ritualNoise > 0 ? 26 : !moving ? 0 : sprinting ? 22 : S.crouch ? 4.5 : 11) * DIFF().hear;
+    if (blocked && S.ritualNoise <= 0) hearR *= .45;
+    const heard = !S.hidden && dist < hearR;
     let lit = false;
     if (flashOn && S.bat > 0 && !S.hidden && dist < 22 && !blocked && dist > .1) {
       const fx2 = -Math.sin(S.yaw), fz2 = -Math.cos(S.yaw);
       const tx2 = (ghost.position.x - S.pos.x) / dist, tz2 = (ghost.position.z - S.pos.z) / dist;
       lit = (tx2 * fx2 + tz2 * fz2) > .9;
     }
-    const alert = (!S.hidden && !blocked && dist < 30) || dist < hearR || lit;
+    // الرؤية: خط نظر + مجال رؤية قدامها (أو قرب شديد)، مش من ورا حيطة ولا من ضهرها
+    const gFaceX = Math.sin(ghost.rotation.y), gFaceZ = Math.cos(ghost.rotation.y);
+    const toPX = dist > .1 ? dx / dist : 0, toPZ = dist > .1 ? dz / dist : 0;
+    const inFov = (gFaceX * toPX + gFaceZ * toPZ) > .3;
+    const seen = !S.hidden && !blocked && dist < 30 * DIFF().sight && (inFov || dist < 6);
+    const alert = seen || lit;
     if (S.gState !== 'chase') {
-      if (!alert && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3) { S.gState = 'stalk'; S.stalkT = 0; }
-      else if (alert) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : dist < hearR ? 'سمعك!' : 'شافك!'); }
+      if (!alert && !heard && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3) { S.gState = 'stalk'; S.stalkT = 0; }
+      else if (alert || (heard && dist < 7)) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : seen ? 'شافك!' : 'سمعك!'); }
+      else if (heard && S.gState !== 'investigate') {
+        // سمعت صوت: تروح لمكان الصوت تحقق، مش عارفة مكانك الحالي
+        S.gState = 'investigate'; S.invT = 11 * DIFF().search;
+        S.lastSeen = { x: S.pos.x, z: S.pos.z };
+        say('سمعت خطواتك... جاية تشوف', 2400);
+      }
     } else {
       if ((!blocked && !S.hidden) || dist < 8) { S.loseT = 0; S.lastSeen = { x: S.pos.x, z: S.pos.z }; }
       else S.loseT += .25;
-      if (S.loseT > 4 && dist > 12) { S.gState = 'investigate'; S.invT = 13; if (!S.lastSeen) S.lastSeen = { x: S.pos.x, z: S.pos.z }; say('الوحش بيدور عليك', 2600); }
+      if (S.loseT > 4 && dist > 12) { S.gState = 'investigate'; S.invT = 13 * DIFF().search; if (!S.lastSeen) S.lastSeen = { x: S.pos.x, z: S.pos.z }; say('الوحش بيدور عليك', 2600); }
     }
   }
   if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); const aa = rnd() * 6.28; S.roamX = Math.max(-66, Math.min(66, ghost.position.x + Math.sin(aa) * 35)); S.roamZ = Math.max(-66, Math.min(66, ghost.position.z + Math.cos(aa) * 35)); }
@@ -2383,12 +2502,14 @@ function update(dt) {
     if (S.invT <= 0) { S.gState = 'patrol'; S.roamT = 0; }
   }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1) * DIFF().speed; const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
     ghost.position.x = gp.x; ghost.position.z = gp.z; }
-  if (S.gState === 'search') { S.searchA += dt * 1.1; ghost.rotation.y = S.searchA; } else ghost.rotation.y = Math.atan2(dx, dz);
+  if (S.gState === 'search') { S.searchA += dt * 1.1; ghost.rotation.y = S.searchA; }
+  else if (S.gState === 'chase' || S.gState === 'stalk') ghost.rotation.y = Math.atan2(dx, dz);
+  else if (mdist > 1.1) { const wantA = Math.atan2(mdx, mdz); let da = wantA - ghost.rotation.y; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; ghost.rotation.y += da * Math.min(1, dt * 3.2); }
   ghost.position.y = Math.sin(S.t * 2) * .08;
   ghost.rotation.z = Math.sin(S.t * 1.3) * .05;
   const reach = Math.max(0, 1 - dist / 12);
@@ -2436,7 +2557,7 @@ function update(dt) {
   if (S.san != null && S.san < 45) S.danger = Math.max(S.danger, (45 - S.san) / 90);
   { const sf = inSafe(); if (sf) { S.danger = Math.min(S.danger * .25, .1); S.safeT = (S.safeT || 0) + (1 / 60); if (S.hp < 100) { S.hp = Math.min(100, S.hp + .05); updHp(); } if (!S.safeMsg || S.t - S.safeMsg > 9) { S.safeMsg = S.t; say('أنت في أمان هنا... بس متطولش', 2400); } const gd = Math.hypot(ghost.position.x - sf.x, ghost.position.z - sf.z); if (gd < sf.r + 1.2) { const a = Math.atan2(ghost.position.z - sf.z, ghost.position.x - sf.x) || .7; ghost.position.x = sf.x + Math.cos(a) * (sf.r + 2.4); ghost.position.z = sf.z + Math.sin(a) * (sf.r + 2.4); } } }
   // battery drain + pickups
-  if (flashOn) { S.bat = Math.max(0, S.bat - dt * (LEVELS[S.level || 0].drain || .45)); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
+  if (flashOn) { S.bat = Math.max(0, S.bat - dt * (LEVELS[S.level || 0].drain || .45) * DIFF().drain); if (S.bat <= 0) { flashOn = false; say('الكشاف فصل! لقّط بطارية'); } if (S.bat < 20 && Math.random() < dt * 3) S.scare = Math.max(S.scare, .12); }
   for (const b2 of batItems) { if (b2.got) continue; b2.m.rotation.y += dt * 2; b2.m.position.y = .6 + Math.sin(S.t * 2.4 + b2.m.position.x) * .1; if (Math.hypot(b2.m.position.x - S.pos.x, b2.m.position.z - S.pos.z) < 1.7) { b2.got = true; scene.remove(b2.m); S.bat = Math.min(100, S.bat + 60); tone(740, .18, 'sine', .35, 1180); say('بطارية! الكشاف اشتغل تاني'); updBat(); } }
   // skeleton guardian AI
   if (skelReady && skelMixer) {
@@ -2478,7 +2599,7 @@ function update(dt) {
       if (dn > .6) burst(.45, .03 + dn * .05, 900, 'bandpass');
     }
   }
-  scareTick(dt); perfTick(dt); farFigTick(dt); followTick(dt);
+  scareTick(dt); perfTick(dt); farFigTick(dt); followTick(dt); noiseTick(dt, speed, wantRun);
   if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w + Math.sin(S.t * .3) * .03; }
   if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
   musicTick(dt); ambTick(dt); sceneTick(dt); keyTick(dt); tvTick(dt);
@@ -2833,7 +2954,7 @@ function armsTick(dt) {
   armsHolder.rotation.z = Math.sin(S.bob) * (.004 + mv * .01);
   armsHolder.rotation.x = .06 + Math.sin(S.bob * 2 + 1) * (.002 + mv * .006) - S.pitch * .06;
 }
-window.__game = { renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 setTimeout(() => { if (S.run) loadArms(); }, 2500);
 if (params.has('jump')) J.next = .2;
