@@ -4,6 +4,7 @@ import { rnd, rr } from './js/rng.js';
 import { DIFFS, SET, DIFF, fmtTime, bestTime, saveSettings } from './js/settings.js';
 import { QUAL } from './js/quality.js';
 import { makeBody, stepBody, collidePair, pushBy, makeWind, stepWind, windGust, makeDoor, stepDoor, makePendulum, stepPendulum } from './js/physics.js';
+import { VOICES } from './js/voices.js';
 import { freshPhone, computeSignal, canCallPolice, phoneBatteryTick, deliverMsgs, CONTACTS, CALL_SCRIPT, CALL_END, serializePhone, restorePhone } from './js/phone.js';
 
 const $ = id => document.getElementById(id);
@@ -988,7 +989,7 @@ function hallu() {
   mGhost.rotation.y = Math.atan2(S.pos.x - mGhost.position.x, S.pos.z - mGhost.position.z);
   mGhost.userData.hT = 1.8; mGhost.scale.setScalar(1); mGhost.visible = true;
   tone(140, 1.4, 'sine', .07, 88); sfxNoise(1.2, .06, 1300, 'bandpass', 2);
-  say(['في حاجة واقفة هناك...', 'شفتها؟ متبصش...', 'مين ده؟'][(rnd() * 3) | 0], 2400);
+  say(['في حاجة واقفة هناك...', 'شفتها؟ متبصش...', 'مين ده؟'][(rnd() * 3) | 0], 2400); if (Math.random() < .6) playVoice(Math.random() < .5 ? 'hero1' : 'hero5', .8);
 }
 function devilReveal(G) {
   const bx = G.x + Math.sin(S.yaw) * 2.6, bz = G.z + Math.cos(S.yaw) * 2.6;
@@ -998,7 +999,7 @@ function devilReveal(G) {
   const fl = $('flash'); if (fl) fl.style.opacity = 1;
   S.danger = 1;
   hpHit(12);
-  say('الشيطان طلع! اجري!', 4000);
+  say('الشيطان طلع! اجري!', 4000); playVoice('monster4', 1);
 }
 let clothesMesh = null;
 function spawnClothes() {
@@ -1030,14 +1031,14 @@ function tickLure(dt) {
     if (d < 8.5 && (S.level || 0) === 0 && !(L.cd > 0)) {
       L.st = 1; L.t = 0; L.pulse = 0; lureLight.visible = true;
       lureLight.position.set(G.x, 1.85, G.z); lureLight.intensity = 2.2; lureSfx('whisper');
-      say('المرأة: «يوسف... أنا ست كبيرة وعارفة أنا بعمل إيه. تعالى معايا البيت، عندي لك حاجة»', 5200); speak('تعالى');
+      say('المرأة: «تعالى يا حبيبي... ادخل، متخافش»', 5200); playVoice('woman1', .95);
     }
   } else if (L.st === 1) {
     L.t += dt; lureLight.position.set(G.x, 1.85, G.z);
     lureLight.intensity = 1.6 + Math.sin(L.t * 2.6) * .7;
     L.pulse = (L.pulse || 0) - dt; if (L.pulse <= 0) { L.pulse = 1.5; lureSfx('pulse'); }
-    if (!L.said2 && L.t > 4) { L.said2 = 1; say('بتشاور على بيت الست وتبتسم: «من هنا يا يوسف... متتأخرش عليّا»', 4600); }
-    if (L.t > 7) { L.st = 2; L.t = 0; say('مشيت ناحية البيت ووقفت عند الباب... اتبعها بحذر', 4200); }
+    if (!L.said2 && L.t > 4) { L.said2 = 1; say('بتشاور على بيت الست وتبتسم: «لسه بدري على المشي... اقعد معايا شوية»', 4600); playVoice('woman3', .9); }
+    if (L.t > 7) { L.st = 2; L.t = 0; say('مشيت ناحية البيت ووقفت عند الباب... اتبعها بحذر', 4200); playVoice('hero6', .75); }
     else if (d > 20) { L.st = 0; L.cd = 20; lureLight.visible = false; }
   } else if (L.st === 2) {
     // تمشي لحد باب البيت وتستنى اللاعب يدخل
@@ -1046,7 +1047,7 @@ function tickLure(dt) {
     if (dl > .6) { const sp = 2.5; G.x += dx / dl * sp * dt; G.z += dz / dl * sp * dt; F.grp.rotation.y = Math.atan2(dx, dz); F.ph += dt * 8; }
     else F.grp.rotation.y = Math.atan2(S.pos.x - G.x, S.pos.z - G.z);
     lureLight.position.set(G.x, 1.85, G.z); lureLight.intensity = 1.8 + Math.sin(L.t * 3) * .6;
-    if (!L.said3 && dl <= .6) { L.said3 = 1; say('عند الباب: «ادخل... واقفل وراك»', 4200); lureSfx('whisper'); }
+    if (!L.said3 && dl <= .6) { L.said3 = 1; say('عند الباب: «البيت بيحب الضيوف... ادخل واقفل وراك»', 4200); playVoice('woman2', .95); }
     if (inside) {
       L.st = 25; L.t = 0; L.noteT = 0; L.noteI = 0;
       G.set(GRA.x - 1.5, 0, GRA.z + .5); F.grp.visible = true;
@@ -1092,7 +1093,7 @@ function tickLure(dt) {
     if (L.t > 2.6 && !L.faded) {
       L.faded = 1; F.grp.visible = false; lureLight.visible = false;
       S.shorts = true; // صحيت بالشورت وهدومك اختفت
-      say('صحيت على صوت خبط... هدومك مش موجودة! إنت بالشورت بس', 5200);
+      say('صحيت على صوت خبط... هدومك مش موجودة! إنت بالشورت بس', 5200); playVoice('hero3', .9);
     }
     if (L.t > 4.2) {
       const so2 = $('sleepov'); if (so2) so2.style.opacity = 0;
@@ -1108,18 +1109,18 @@ function tickLure(dt) {
       S.scare = 1; S.shake = 1; S.danger = 1;
       scream(); roar(); burst(1.2, .9, 2200, 'highpass');
       const fl = $('flash'); if (fl) fl.style.opacity = 1;
-      say('الوحش كان مستنيك جوه! اجري للباب واهرب!', 5200); speak('اجري');
+      say('الوحش كان مستنيك جوه! اجري للباب واهرب!', 5200); playVoice('monster3', 1); setTimeout(() => playVoice('hero7', .8), 900);
     }
     if (L.t > 5 && L.doorCol) { const i = colliders.indexOf(L.doorCol); if (i >= 0) colliders.splice(i, 1); L.doorCol = null; say('الباب اتفتح! اهرب من البيت!', 3600); if (AC) sfxDoor(true); }
     if (L.revealed && !inside && Math.hypot(S.pos.x - GRA.x, S.pos.z - GRA.z) > 13 && !L.escaped) {
       L.escaped = 1;
-      say('طلعت بالشورت في الحارة! دور على هدوم في أي بيت وانت بتتخفى منه', 6000);
+      say('طلعت بالشورت في الحارة! وهي بتضحك وراك: «انت بتجري مني ليه؟» دور على هدوم!', 6000); playVoice('woman4', .9, -.5);
       spawnClothes();
     }
     if (L.escaped && S.shorts) {
       S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * 1.1);
       if (clothesMesh && clothesMesh.visible && Math.hypot(S.pos.x - clothesMesh.position.x, S.pos.z - clothesMesh.position.z) < 2.2) {
-        clothesMesh.visible = false; S.shorts = false; sfxPickup();
+        clothesMesh.visible = false; S.shorts = false; sfxPickup(); playVoice('hero2', .85);
         say('لبست هدوم أخيرًا! دلوقتي كمّل ومتثقش في حد بيناديك', 5200);
         L.st = 4; L.done = true;
       try { localStorage.setItem('hara-lure-done', '1'); } catch (e) { }
@@ -2430,6 +2431,16 @@ function dustTick(dt) {
   dust.position.set(bx, 0, bz);
   dustMat.opacity = lit ? .3 : (flashOn && S.bat > 0 ? .14 : .05);
 }
+const _voiceCache = {}; let _voiceBusyUntil = 0;
+function playVoice(name, vol = .9, pan = 0) {
+  if (!AC || !VOICES[name]) return;
+  const play = buf => { const src = AC.createBufferSource(); src.buffer = buf; const g = AC.createGain(); g.gain.value = vol;
+    let node = g; if (pan && AC.createStereoPanner) { const pn = AC.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(pn); node = pn; }
+    src.connect(g); node.connect(master); src.start(); _voiceBusyUntil = AC.currentTime + buf.duration; };
+  if (_voiceCache[name]) { play(_voiceCache[name]); return; }
+  try { const bin = atob(VOICES[name]); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    AC.decodeAudioData(bytes.buffer, buf => { _voiceCache[name] = buf; play(buf); }, () => {}); } catch (e) { }
+}
 function speak(t) { if (!voiceOK) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ar-EG'; u.pitch = .2; u.rate = .7; u.volume = .55; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } }
 
 const STORY = ['على السبورة: «سنة ٩٣ المدرسة ولعت... والبواب قفل الباب من بره». أول حتة من الحجاب. الحجاب مش بتاع ستك، ده أقدم منها.','دفتر في الخرابة: «أم السيد جت تستشيره، وطلع اسمها في الورق قبل ما تتولد». الخرابة كانت بتاعة حد قبله.','في أوضة ستك: صورة مقلوبة، وفيها وش مقنع واقف وراها. نفس القناع اللي شوفته. الحجاب بقى تقيل في إيدك.','على الشاهد في المقابر اسمك، وتحته اسم تاني مكتوب بنفس الخط. الضريح مش بتاع ستك. ده بتاع اللي كانت بتخاف منه.','آخر حتة. الحجاب اتكمل. البوابة الشرقية قدامك، وورا الضلمة حاجة بتستنى تشوف هتعمل إيه.'];
@@ -3282,6 +3293,7 @@ function phCallChoice(i) {
   if (AC) sfxTone(700 + i * 120, .18, 'triangle', .08);
   phCall.step++;
   if (phCall.step >= CALL_SCRIPT.length) { phEndCall(true); return; }
+  playVoice('officer' + (phCall.step + 1), .95);
   phRender();
 }
 function phEndCall(done) {
@@ -3305,7 +3317,7 @@ function phoneTick(dt) {
   if (phTorch && !flashOn && S.bat > 0) { /* نور الموبايل بيتحسب في flashTick عبر phTorch */ }
   const fresh = deliverMsgs(PH, phCtx());
   if (fresh.length) { phUnread += fresh.length; say('📱 رسالة جديدة من ' + fresh[0].from + ' — دوس M', 4200); if (AC) { sfxTone(880, .16, 'sine', .1); sfxTone(1174, .22, 'sine', .1, null, .14); } phSave(); if (PH.open) phRender(); }
-  if (phCall && phCall.phase === 'ring') { phCall.t -= dt; if (phCall.t <= 0) { phCall.phase = 'talk'; if (AC) tone(660, .3, 'sine', .1, 880); phRender(); } }
+  if (phCall && phCall.phase === 'ring') { phCall.t -= dt; if (phCall.t <= 0) { phCall.phase = 'talk'; if (AC) tone(660, .3, 'sine', .1, 880); playVoice('officer1', .95); phRender(); } }
   if (PH.policeComing && !PH.policeArrived) {
     policeT -= dt; sirenT -= dt;
     if (sirenT <= 0 && AC) { sirenT = 1.6; const k = Math.max(0, Math.min(1, 1 - policeT / 26)); sfxTone(700 + k * 300, .7, 'sine', .015 + k * .05, 1100 + k * 300); }
@@ -3490,7 +3502,8 @@ let fpsAcc = 0, fpsN = 0; window.__fps = 0; let lampT = 0, lampNear = [];
 const clock = new THREE.Clock(); let gtimer = 0;
 const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), tmp = new THREE.Vector3();
 
-function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); sfxPickup(); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx }); if (idx === 3) riseStart();
+function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got = true; t.m.visible = false; S.got++; updHud(); sfxPickup(); S.scare = .15; if (!net) NET.send({ t: 'got', i: idx }); if (idx === 2) playVoice('hero4', .85); // ده كله عشان أعرف سر الست
+  if (idx === 3) riseStart();
   const LV = LEVELS[S.level || 0];
   if (S.got >= LV.need) {
     if (LV.end === 'gate') openGate();
@@ -3557,7 +3570,7 @@ function update(dt) {
     const alert = seen || lit;
     if (S.gState !== 'chase') {
       if (!alert && !heard && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3) { S.gState = 'stalk'; S.stalkT = 0; }
-      else if (alert || (heard && dist < 7)) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : seen ? 'شافك!' : 'سمعك!'); }
+      else if (alert || (heard && dist < 7)) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); playVoice(Math.random() < .5 ? 'monster1' : 'monster2', .95); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : seen ? 'شافك!' : 'سمعك!'); }
       else if (heard && S.gState !== 'investigate') {
         // سمعت صوت: تروح لمكان الصوت تحقق، مش عارفة مكانك الحالي
         S.gState = 'investigate'; S.invT = 11 * DIFF().search;
@@ -3760,7 +3773,7 @@ function update(dt) {
   spiritTick(dt); jumperTick(dt); riseTick(dt); doorTick(dt); swayTick(dt); dustTick(dt); physTick(dt);
   if (S.nextT > 0) { S.nextT -= dt; if (S.nextT <= 0) { startLevel((S.level || 0) + 1); return; } }
   // whispers
-  S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70) * (1 - S.danger * .75); speak(['وراااك', 'ماتمشيش', 'هتفضل معانا', 'شايفاك'][(rnd() * 4) | 0]); }
+  S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70) * (1 - S.danger * .75); playVoice('whisper' + (1 + ((rnd() * 4) | 0)), .85, rnd() < .5 ? -.7 : .7); }
   // talismans
   let near = null, nd = 1e9;
   S.chantHintT = Math.max(0, (S.chantHintT || 0) - dt);
@@ -4098,7 +4111,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 if (params.has('jump')) J.next = .2;
