@@ -975,7 +975,7 @@ function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: .98, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0xb5ad97, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0xa9a08a, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
@@ -1066,15 +1066,20 @@ function buildWatcher() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 12, 1, true, tS, tL), cloth);
     m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; g.add(m); return m;
   };
-  seg2(.15, .136, .5, 1.53, .6, 2.3, .8);
-  seg2(.15, .136, .5, 1.53, 3.1, 2.3, .8);
-  seg2(.152, .19, .36, 1.15, .28, 2.7, .82);
-  seg2(.152, .19, .36, 1.15, 3.1, 2.5, .82);
-  for (const s of [-1, 1]) bx(.17, .022, .15, cloth, s * .125, s < 0 ? 1.76 : 1.72, .01, 0, 0, s * .12);
-  for (let i = 0; i < 7; i++) {
-    const a2 = i / 7 * 6.28, m = new THREE.Mesh(new THREE.ConeGeometry(.045, .16 + (i % 3) * .05, 4), cloth);
-    m.position.set(Math.cos(a2) * .175, .9, Math.sin(a2) * .175 * .82);
-    m.rotation.set(Math.PI, a2, .08); m.castShadow = true; g.add(m);
+  seg2(.152, .138, .46, 1.55, .55, 1.35, .8).rotation.z = .05;
+  seg2(.148, .132, .38, 1.6, 2.05, 1.05, .78).rotation.z = -.07;
+  seg2(.15, .134, .44, 1.54, 3.35, 1.25, .8).rotation.z = .06;
+  seg2(.146, .13, .34, 1.62, 4.75, .95, .78).rotation.z = -.05;
+  seg2(.154, .196, .34, 1.15, .35, 1.6, .82).rotation.z = -.04;
+  seg2(.15, .192, .3, 1.17, 2.15, 1.5, .8).rotation.z = .05;
+  seg2(.152, .19, .26, 1.2, 3.85, 1.35, .82).rotation.z = -.06;
+  for (const s of [-1, 1]) bx(.17, .02, .15, cloth, s * .125, s < 0 ? 1.76 : 1.72, .01, 0, 0, s * .12);
+  bx(.055, .5, .012, cloth, .03, 1.5, .105, 0, 0, .38);
+  bx(.05, .42, .012, cloth, -.05, 1.42, .1, 0, 0, -.52);
+  for (let i = 0; i < 9; i++) {
+    const a2 = i / 9 * 6.28 + .2, m = new THREE.Mesh(new THREE.ConeGeometry(.032, .1 + (i % 4) * .045, 4), cloth);
+    m.position.set(Math.cos(a2) * .168, .93 - (i % 3) * .02, Math.sin(a2) * .168 * .82);
+    m.rotation.set(Math.PI, a2, .05); m.castShadow = true; g.add(m);
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   return g;
