@@ -931,13 +931,112 @@ function loadPeople() { for (const P of PEOPLE) {
   }, undefined, e => console.log(P.f + ' failed', e));
 } }
 window.__loadPeople = loadPeople;
+// ---------- الكائن البعيد: مجسم بنيناه بنفسنا (CC0) بوش وهدوم ممزقة ----------
+function watcherSkinTex() {
+  const [c, x] = cv(256, 256);
+  x.fillStyle = '#c9c2b0'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 220; i++) {
+    const px = Math.random() * 256, py = Math.random() * 256, r = 4 + Math.random() * 26;
+    const g = x.createRadialGradient(px, py, 1, px, py, r);
+    const d = Math.random() < .5 ? 'rgba(120,110,96,' : 'rgba(150,142,126,';
+    g.addColorStop(0, d + (0.05 + Math.random() * 0.16).toFixed(2) + ')');
+    g.addColorStop(1, d + '0)');
+    x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  x.strokeStyle = 'rgba(70,64,58,.35)'; x.lineWidth = 1;
+  for (let i = 0; i < 26; i++) {
+    x.beginPath(); let px = Math.random() * 256, py = Math.random() * 256;
+    x.moveTo(px, py);
+    for (let k = 0; k < 5; k++) { px += (Math.random() - .5) * 34; py += (Math.random() - .5) * 34; x.lineTo(px, py); }
+    x.stroke();
+  }
+  return tex(c);
+}
+function watcherClothTex() {
+  const [c, x] = cv(128, 256);
+  x.clearRect(0, 0, 128, 256);
+  x.fillStyle = '#a8a293';
+  x.beginPath(); x.moveTo(0, 0); x.lineTo(128, 0);
+  for (let i = 128; i >= 0; i -= 8) {
+    const y = 150 + Math.random() * 100;
+    x.lineTo(i, y);
+  }
+  x.closePath(); x.fill();
+  x.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 70; i++) {
+    const px = Math.random() * 128, py = 150 + Math.random() * 105, r = 2 + Math.random() * 9;
+    x.beginPath(); x.arc(px, py, r, 0, 6.3); x.fill();
+  }
+  x.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(70,64,54,${(0.05 + Math.random() * .18).toFixed(2)})`; x.fillRect(Math.random() * 128, Math.random() * 256, 2 + Math.random() * 16, 2 + Math.random() * 22); }
+  return tex(c);
+}
+function buildWatcher() {
+  const g = new THREE.Group();
+  const skinT = watcherSkinTex();
+  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0xcfc7b4, roughness: .96, metalness: 0, emissive: 0x3a372f, emissiveIntensity: .55 });
+  const cloth = new THREE.MeshStandardMaterial({ map: watcherClothTex(), color: 0xb9b3a2, roughness: 1, metalness: 0, transparent: true, alphaTest: .45, side: THREE.DoubleSide, emissive: 0x2e2c26, emissiveIntensity: .6 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0xe6e0cc, roughness: .5, emissive: 0x6a6250, emissiveIntensity: .9 });
+  const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
+  const add = (geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
+    if (sx != null) m.scale.set(sx, sy, sz);
+    m.castShadow = true; g.add(m); return m;
+  };
+  // ساقين رفيعين
+  for (const s of [-1, 1]) {
+    add(new THREE.CylinderGeometry(.045, .032, .95, 10), skin, s * .085, .48, 0, .03, 0, s * .03);
+    add(new THREE.SphereGeometry(.05, 10, 8), skin, s * .09, .02, .05, 0, 0, 0, 1.1, .55, 1.7);
+  }
+  // حوض وجذع نحيف طويل
+  add(new THREE.CylinderGeometry(.135, .115, .26, 12), skin, 0, 1.06, 0);
+  add(new THREE.CylinderGeometry(.15, .125, .52, 12), skin, 0, 1.42, 0, 0, 0, 0, 1, 1, .72);
+  add(new THREE.SphereGeometry(.17, 14, 10), skin, 0, 1.62, 0, 0, 0, 0, 1, .7, .62);
+  // دراعات طويلة رفيعة
+  for (const s of [-1, 1]) {
+    add(new THREE.CylinderGeometry(.038, .03, .46, 10), skin, s * .2, 1.42, .02, 0, 0, s * .13);
+    add(new THREE.CylinderGeometry(.03, .024, .44, 10), skin, s * .245, 1.0, .06, .16, 0, s * .06);
+    add(new THREE.SphereGeometry(.036, 8, 6), skin, s * .255, .78, .09, 0, 0, 0, 1, .8, 1.2);
+  }
+  // رقبة وراس طويل
+  add(new THREE.CylinderGeometry(.042, .05, .13, 10), skin, 0, 1.76, 0);
+  const head = new THREE.Group(); head.position.set(0, 1.9, .01); g.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
+  skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
+  const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
+  jaw.position.set(0, -.085, .012); jaw.castShadow = true; head.add(jaw);
+  // عينين غايرتين جوّا حفر
+  for (const s of [-1, 1]) {
+    const sock = new THREE.Mesh(new THREE.SphereGeometry(.032, 12, 10), dark);
+    sock.position.set(s * .038, .012, .078); sock.scale.set(1, .82, .7); head.add(sock);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.017, 12, 10), eyeM);
+    eye.position.set(s * .038, .012, .09); head.add(eye);
+  }
+  // بوز عضمي وفم مفتوح بسنان
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(.016, .045, 8), skin);
+  nose.position.set(0, -.022, .088); nose.rotation.x = 1.35; head.add(nose);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.052, .062, .02), dark);
+  mouth.position.set(0, -.075, .076); head.add(mouth);
+  for (let i = 0; i < 4; i++) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(.009, .014, .006), toothM);
+    t.position.set(-.018 + i * .012, -.05, .085); head.add(t);
+  }
+  // كفن ممزق حوالين الجسم
+  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.2, .33, 1.12, 18, 1, true), cloth);
+  shroud.position.set(0, 1.06, 0); shroud.castShadow = false; g.add(shroud);
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(.135, .17, .3, 16, 1, true), cloth);
+  hood.position.set(0, 1.76, 0); g.add(hood);
+  const rag = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, .5, 14, 1, true), cloth);
+  rag.position.set(0, 1.5, 0); rag.rotation.z = .05; g.add(rag);
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  return g;
+}
 function preloadWatcher() {
   if (WATCH) return;
-  new GLTFLoader().load('people/nexmora.glb', g => {
-      const o = unitize(g.scene); prepPerson(o, 1.95);
-      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xe8e3d6, roughness: 1, metalness: 0, emissive: 0x6a6458, emissiveIntensity: 1.15 }); m.castShadow = true; } });
-      const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
-  }, undefined, () => {});
+  try { const g = buildWatcher(); g.visible = false; scene.add(g); WATCH = g; }
+  catch (e) { console.log('watcher build failed', e); }
 }
 
 // ---------- Gangsta: وقفة ومشي احترافي + مشهد الإغراء (إيحائي فقط، من غير أي محتوى صريح) ----------
