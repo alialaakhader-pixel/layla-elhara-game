@@ -4103,8 +4103,8 @@ function watchPose(dt, d, dx, dz) {
     WATCH.position.y = Math.abs(Math.sin(U.phase)) * .03;
     const spd = .52 + Math.sin(U.t * .29) * .14;
     const ang = Math.atan2(-dx, -dz) + Math.sin(U.t * .47) * .03;
-    const nx = WATCH.position.x - Math.sin(ang) * spd * dt;
-    const nz = WATCH.position.z - Math.cos(ang) * spd * dt;
+    const nx = WATCH.position.x + Math.sin(ang) * spd * dt;
+    const nz = WATCH.position.z + Math.cos(ang) * spd * dt;
     if (spotFree(nx, nz, .5)) { WATCH.position.x = nx; WATCH.position.z = nz; }
   } else {
     const rest = Math.sin(U.t * .9);
