@@ -977,7 +977,7 @@ function buildWatcher() {
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0xcfc7b4, roughness: .96, metalness: 0, emissive: 0x3a372f, emissiveIntensity: .55 });
   const cloth = new THREE.MeshStandardMaterial({ color: 0x7d7668, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x24221d, emissiveIntensity: .5 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
-  const eyeM = new THREE.MeshStandardMaterial({ color: 0xe6e0cc, roughness: .5, emissive: 0x6a6250, emissiveIntensity: .9 });
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
   const add = (geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) => {
     const m = new THREE.Mesh(geo, mat);
@@ -1002,7 +1002,7 @@ function buildWatcher() {
   }
   // رقبة وراس طويل
   add(new THREE.CylinderGeometry(.042, .05, .13, 10), skin, 0, 1.76, 0);
-  const head = new THREE.Group(); head.position.set(0, 1.88, .03); head.rotation.x = .12; g.add(head);
+  const head = new THREE.Group(); head.position.set(0, 1.9, .03); head.rotation.x = .12; head.scale.set(1.4, 1.35, 1.4); g.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
   skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
   const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
