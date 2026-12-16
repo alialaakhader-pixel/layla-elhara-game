@@ -1628,7 +1628,7 @@ hangingLamp(-13, 4.6, -13, 1.2); hangingLamp(13, 4.6, 13, 1.2); hangingLamp(66, 
 
 // أوراق متطايرة مع الرياح حوالين اللاعب
 const LEAF_N = isTouch ? 36 : 64;
-const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(.22, .3), new THREE.MeshStandardMaterial({ color: 0xb8a888, roughness: 1, side: THREE.DoubleSide }), LEAF_N);
+const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(.14, .19), new THREE.MeshStandardMaterial({ color: 0x6e6552, roughness: 1, side: THREE.DoubleSide }), LEAF_N);
 leaves.frustumCulled = false; scene.add(leaves);
 const leafSt = [];
 for (let i = 0; i < LEAF_N; i++) leafSt.push({ x: rr(-30, 30), y: rr(.1, 3.5), z: rr(-30, 30), vx: 0, vy: 0, vz: 0, rx: rr(0, 6.3), rz: rr(0, 6.3), sp: rr(.6, 1.6) });
@@ -1714,6 +1714,7 @@ function physTick(dt) {
     L.vy += (Math.sin(S.t * 2.4 * L.sp + i) * 1.5 - 1.1 - L.vy) * dt * 2;
     L.x += L.vx * dt; L.y = Math.max(.06, L.y + L.vy * dt); L.z += L.vz * dt;
     L.rx += dt * (2 + WIND.strength) * L.sp; L.rz += dt * 1.7 * L.sp;
+    if (Math.hypot(L.x - S.pos.x, L.z - S.pos.z) < 4.5) { L.x = S.pos.x - WIND.x * 7 + rr(-15, 15); L.z = S.pos.z - WIND.z * 7 + rr(-15, 15); L.y = rr(.2, 2.4); }
     if (Math.hypot(L.x - S.pos.x, L.z - S.pos.z) > 34 || L.y > 7) {
       L.x = S.pos.x - WIND.x * 4 + rr(-16, 16); L.z = S.pos.z - WIND.z * 4 + rr(-16, 16); L.y = rr(.2, 3.2);
     }
