@@ -12,3 +12,4 @@ __pycache__/
 www/props/*.glb
 
 www/tex/*_normal.jpg
+.vercel
