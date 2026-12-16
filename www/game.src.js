@@ -974,40 +974,76 @@ function watcherClothTex() {
 function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
-  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0xcfc7b4, roughness: .96, metalness: 0, emissive: 0x3a372f, emissiveIntensity: .55 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x7d7668, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x24221d, emissiveIntensity: .5 });
+  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: .98, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0xb5ad97, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
-  const add = (geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
-    if (sx != null) m.scale.set(sx, sy, sz);
+  const UP = new THREE.Vector3(0, 1, 0);
+  const limb = (a, b, r1, r2, mat, seg) => {
+    const A = new THREE.Vector3(a[0], a[1], a[2]), B = new THREE.Vector3(b[0], b[1], b[2]);
+    const dir = new THREE.Vector3().subVectors(B, A); const len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, len, seg || 8), mat);
+    m.position.copy(A).add(B).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(UP, dir.normalize());
     m.castShadow = true; g.add(m); return m;
   };
-  // ساقين رفيعين
+  const ball = (x, y, z, r, mat, sx, sy, sz) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+    m.position.set(x, y, z); m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+    m.castShadow = true; g.add(m); return m;
+  };
+  const bx = (w, h, d, mat, x, y, z, rx, ry, rz) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
+    m.castShadow = true; g.add(m); return m;
+  };
+  // ---------- رجلين: ركبة وكعب باينين ----------
   for (const s of [-1, 1]) {
-    add(new THREE.CylinderGeometry(.045, .032, .95, 10), skin, s * .085, .48, 0, .03, 0, s * .03);
-    add(new THREE.SphereGeometry(.05, 10, 8), skin, s * .09, .02, .05, 0, 0, 0, 1.1, .55, 1.7);
+    const hip = [s * .085, 1.16, 0], knee = [s * .078, .66, .015], ankle = [s * .072, .1, -.005];
+    limb(ankle, knee, .026, .034, skin, 9);
+    limb(knee, hip, .032, .043, skin, 9);
+    ball(knee[0], knee[1], knee[2] + .012, .04, skin, 1, .95, 1.05);
+    ball(ankle[0], .06, -.03, .028, skin, 1, .9, 1.3);
+    bx(.075, .04, .17, skin, s * .075, .028, .055, 0, s * .06, 0);
+    bx(.055, .022, .05, skin, s * .078, .022, .145, 0, s * .06, 0);
+    ball(hip[0], hip[1], 0, .05, skin, 1.1, 1, 1);
   }
-  // حوض وجذع نحيف طويل
-  add(new THREE.CylinderGeometry(.135, .115, .26, 12), skin, 0, 1.06, 0);
-  add(new THREE.CylinderGeometry(.15, .125, .52, 12), skin, 0, 1.42, 0, 0, 0, 0, 1, 1, .72);
-  add(new THREE.SphereGeometry(.17, 14, 10), skin, 0, 1.62, 0, 0, 0, 0, 1, .7, .62);
-  // دراعات طويلة رفيعة
+  // ---------- حوض وقفص صدري بعضم باين ----------
+  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(.125, .1, .22, 12), skin);
+  pelvis.position.set(0, 1.19, 0); pelvis.scale.set(1, 1, .8); pelvis.castShadow = true; g.add(pelvis);
+  const ribs = new THREE.Mesh(new THREE.CylinderGeometry(.122, .098, .48, 12), skin);
+  ribs.position.set(0, 1.52, 0); ribs.scale.set(1, 1, .74); ribs.castShadow = true; g.add(ribs);
+  for (let i = 0; i < 4; i++) {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(.117 - i * .004, .0085, 6, 14), skin);
+    t.position.set(0, 1.36 + i * .1, 0); t.rotation.x = Math.PI / 2; t.scale.set(1, 1, .74);
+    t.castShadow = true; g.add(t);
+  }
+  for (let i = 0; i < 5; i++) ball(0, 1.3 + i * .1, -.095, .022, skin, .8, 1.1, .8);
+  bx(.05, .4, .03, skin, 0, 1.52, .078);
+  // ---------- أكتاف ضيقة مايلة لقدام (كتف أعلى من التاني) ----------
   for (const s of [-1, 1]) {
-    add(new THREE.CylinderGeometry(.038, .03, .46, 10), skin, s * .2, 1.42, .02, 0, 0, s * .13);
-    add(new THREE.CylinderGeometry(.03, .024, .44, 10), skin, s * .245, 1.0, .06, .16, 0, s * .06);
-    add(new THREE.SphereGeometry(.036, 8, 6), skin, s * .255, .78, .09, 0, 0, 0, 1, .8, 1.2);
+    const sy = s < 0 ? 1.75 : 1.71;
+    ball(s * .148, sy, .012, .052, skin, 1.15, 1, 1.1);
+    limb([s * .05, sy + .02, -.01], [s * .145, sy, .012], .03, .036, skin, 8);
   }
-  // رقبة وراس طويل
-  add(new THREE.CylinderGeometry(.042, .05, .13, 10), skin, 0, 1.76, 0);
-  const head = new THREE.Group(); head.position.set(0, 1.9, .03); head.rotation.x = .12; head.rotation.z = .22; head.scale.set(1.4, 1.35, 1.4); g.add(head);
+  // ---------- دراعات طويلة لتحت الركبة ----------
+  for (const s of [-1, 1]) {
+    const sy = s < 0 ? 1.75 : 1.71;
+    const sh = [s * .155, sy, .012], el = [s * .225, 1.26, .05], wr = [s * .245, .78, .085];
+    limb(sh, el, .031, .025, skin, 9);
+    ball(el[0], el[1], el[2], .033, skin, 1.1, 1.15, 1.1);
+    limb(el, wr, .025, .019, skin, 9);
+    limb(wr, [s * .252, .63, .095], .019, .013, skin, 7);
+    for (let f = 0; f < 3; f++) limb([s * .252, .645, .09], [s * (.238 + f * .012), .585, .1 + f * .008], .007, .005, skin, 5);
+  }
+  // ---------- رقبة وراس صغير نسبيًا ----------
+  limb([0, 1.72, -.01], [0, 1.9, .035], .045, .038, skin, 10);
+  const head = new THREE.Group(); head.position.set(0, 1.98, .05); head.rotation.x = .14; head.rotation.z = .2; head.scale.set(.8, .78, .8); g.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
   skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
   const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
   jaw.position.set(0, -.085, .012); jaw.castShadow = true; head.add(jaw);
-  // عينين غايرتين جوّا حفر
   for (const s of [-1, 1]) {
     const sock = new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 12), dark);
     sock.position.set(s * .042, .006, .054); sock.scale.set(1.12, .95, .95); head.add(sock);
@@ -1016,7 +1052,6 @@ function buildWatcher() {
     const brow = new THREE.Mesh(new THREE.BoxGeometry(.064, .015, .024), dark);
     brow.position.set(s * .042, .05, .078); brow.rotation.z = s * .22; head.add(brow);
   }
-  // بوز عضمي وفم مفتوح بسنان
   const nose = new THREE.Mesh(new THREE.ConeGeometry(.016, .045, 8), skin);
   nose.position.set(0, -.022, .088); nose.rotation.x = 1.35; head.add(nose);
   const mouthM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, emissive: 0x000000 });
@@ -1026,12 +1061,21 @@ function buildWatcher() {
     const t = new THREE.Mesh(new THREE.BoxGeometry(.009, .014, .006), toothM);
     t.position.set(-.034 + i * .0226, -.05, .081); t.scale.set(1.35, 1.9, 1); head.add(t);
   }
-  // كفن ممزق حوالين الجسم
-  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.175, .27, 1.02, 16, 1, false), cloth);
-  shroud.position.set(0, 1.03, 0); shroud.castShadow = true; g.add(shroud);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(.12, .155, .26, 14, 1, false), cloth);
-  hood.position.set(0, 1.72, 0); g.add(hood);
-  for (let i = 0; i < 5; i++) { const a2 = i / 5 * 6.28; const t2 = new THREE.Mesh(new THREE.ConeGeometry(.055, .26, 4), cloth); t2.position.set(Math.cos(a2) * .24, .5, Math.sin(a2) * .24); t2.rotation.set(Math.PI, a2, .1); g.add(t2); }
+  // ---------- هدوم رقيقة مقطعة فوق الجسم (فتحات وياقة مفتوحة) ----------
+  const seg2 = (rT, rB, h, y, tS, tL, zs) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 12, 1, true, tS, tL), cloth);
+    m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; g.add(m); return m;
+  };
+  seg2(.15, .136, .5, 1.53, .6, 2.3, .8);
+  seg2(.15, .136, .5, 1.53, 3.1, 2.3, .8);
+  seg2(.152, .19, .36, 1.15, .28, 2.7, .82);
+  seg2(.152, .19, .36, 1.15, 3.1, 2.5, .82);
+  for (const s of [-1, 1]) bx(.17, .022, .15, cloth, s * .125, s < 0 ? 1.76 : 1.72, .01, 0, 0, s * .12);
+  for (let i = 0; i < 7; i++) {
+    const a2 = i / 7 * 6.28, m = new THREE.Mesh(new THREE.ConeGeometry(.045, .16 + (i % 3) * .05, 4), cloth);
+    m.position.set(Math.cos(a2) * .175, .9, Math.sin(a2) * .175 * .82);
+    m.rotation.set(Math.PI, a2, .08); m.castShadow = true; g.add(m);
+  }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   return g;
 }
