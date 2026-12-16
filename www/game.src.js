@@ -157,7 +157,7 @@ function instPush(arr, x, y, z, sx, sy, sz, ry) {
 const instMats = {
   reveal: new THREE.MeshStandardMaterial({ color: 0x171513, roughness: .95 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: .18, metalness: .55 }),
-  lit: new THREE.MeshStandardMaterial({ color: 0xe8b060, emissive: 0xd08a2a, emissiveIntensity: 1.8, roughness: .5 }),
+  lit: new THREE.MeshStandardMaterial({ color: 0xe8b060, emissive: 0xd08a2a, emissiveIntensity: 2.6, roughness: .5 }),
   sill: new THREE.MeshStandardMaterial({ map: phTex('preconcrete_wall_001', 1, 1), color: 0x9a948a, roughness: .9 }),
   trim: new THREE.MeshStandardMaterial({ map: phTex('painted_plaster_wall', 2, 1), color: 0xb0a692, roughness: .95 }),
   wood: new THREE.MeshStandardMaterial({ map: phTex('wood_planks', 1, 1), color: 0x6d4d2e, roughness: .9 }),
@@ -469,7 +469,7 @@ function foodCart(x, z, rot) {
   for (const [dx, dz] of [[-.9, -.45], [.9, -.45], [-.9, .45], [.9, .45]]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5, 6), metal); p2.position.set(dx, 2.05, dz); g.add(p2); }
   const can = new THREE.Mesh(new THREE.BoxGeometry(2.25, .06, 1.3), new THREE.MeshStandardMaterial({ color: 0x8a2a2a, roughness: 1, side: THREE.DoubleSide })); can.position.y = 2.8; g.add(can);
   for (const dx of [-.55, .1, .7]) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .3, 12), metal); pot.position.set(dx, 1.52, .12); g.add(pot); }
-  const gl = new THREE.PointLight(0xffb060, 10, 14, 1.8); gl.position.set(0, 2.05, -.15); g.add(gl);
+  const gl = new THREE.PointLight(0xffb060, 17, 16, 1.75); gl.position.set(0, 2.05, -.15); g.add(gl);
   const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); lampBulb.position.set(0, 2.12, -.1); g.add(lampBulb);
   CART.push({ l: gl, g, ph: rr(0, 6.3) });
   g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
@@ -482,7 +482,7 @@ function falus(x, y, z, rot) {
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, .5, 8), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xff9a3c, emissiveIntensity: .9, roughness: .4, transparent: true, opacity: .92 })); g.add(body);
   const capT = new THREE.Mesh(new THREE.ConeGeometry(.2, .18, 8), frame); capT.position.y = .33; g.add(capT);
   const capB = new THREE.Mesh(new THREE.ConeGeometry(.24, .14, 8), frame); capB.rotation.x = Math.PI; capB.position.y = -.31; g.add(capB);
-  const l = new THREE.PointLight(0xffb060, 15, 22, 1.55); l.position.y = .05; g.add(l); l.userData.base = 15;
+  const l = new THREE.PointLight(0xffb060, 24, 26, 1.5); l.position.y = .05; g.add(l); l.userData.base = 15;
   LANT.push({ l, g, body, ph: rr(0, 6.3) });
   const wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 9, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); wire.rotation.z = Math.PI / 2; wire.position.y = .42; g.add(wire);
   const link = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); link.position.y = .28; g.add(link);
@@ -530,14 +530,14 @@ woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
-const moonLight = new THREE.DirectionalLight(0x7f9be0, .4); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
-const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .34); scene.add(hemiL);
+const moonLight = new THREE.DirectionalLight(0x7f9be0, .62); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
+const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .55); scene.add(hemiL);
 
 // lamp light pool
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xdbe6ff, 0, 26, 2); scene.add(l); pool.push(l); }
 
 // flashlight
-const flash = new THREE.SpotLight(0xfff2d6, 150, 70, .62, .5, 1.25);
+const flash = new THREE.SpotLight(0xfff2d6, 190, 70, .64, .5, 1.2);
 flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.bias = -0.0004; flash.shadow.camera.near = .3; flash.shadow.camera.far = 50;
 camera.add(flash); flash.position.set(.38, -.28, .1); camera.add(flash.target); flash.target.position.set(.25, -.3, -5);
 let flashOn = false; // الكشاف من الهاتف بس (v73)
@@ -723,7 +723,7 @@ function wallSide(cx, cz, w, d, h, mat, side, doors = [], t = .4, ceilY = 0) {
   for (const [a, b] of segs) if (b - a > .05) { const l = b - a, o = (a + b) / 2; if (alongX) addBox(fx + o, fz, l, t, mat, h); else addBox(fx, fz + o, t, l, mat, h); }
   for (const dr of doors) { const l = dr.w; if (alongX) addBox(fx + dr.p, fz, l, t, mat, h - 2.6, 2.6, false); else addBox(fx, fz + dr.p, t, l, mat, h - 2.6, 2.6, false); }
 }
-function shell(cx, cz, w, d, h, mat, doors, roof = true, ceilMat) { for (const s of ['n', 's', 'e', 'w']) wallSide(cx, cz, w, d, h, mat, s, doors[s] || []); if (roof) { const r = new THREE.Mesh(new THREE.BoxGeometry(w + .6, .4, d + .6), roofMat); r.position.set(cx, h + .2, cz); scene.add(r); } }
+function shell(cx, cz, w, d, h, mat, doors, roof = true, ceilMat) { for (const s of ['n', 's', 's', 'w']) wallSide(cx, cz, w, d, h, mat, s, doors[s] || []); if (roof) { const r = new THREE.Mesh(new THREE.BoxGeometry(w + .6, .4, d + .6), roofMat); r.position.set(cx, h + .2, cz); scene.add(r); } }
 function ilamp(x, y, z, on = true) { lamps.push({ x, y, z, on, bulb: { visible: true }, t: rnd() * 10 }); }
 const doors = [];
 function door(x, z, rot, open = .9) {
@@ -1338,7 +1338,7 @@ const SCH = { x: blockCenters[0], z: blockCenters[1] };
   gable(cx, cz, w, d, h + .4, 1.8, roofMat, true); chimney(cx + 6, h + 1, cz - 3); halo(cx + 9.5, 3, cz + d / 2 + 1, 2.5, 0xffe8c0); }
 // ===== KHARABA (-78,52) =====
 const KHA = { x: blockCenters[0], z: blockCenters[4] };
-{ const { x: cx, z: cz } = KHA; for (const s of ['n', 's', 'e', 'w']) { wallSide(cx, cz, 14, 14, rr(2.4, 4), plasters.ruin, s, [{ p: rr(-3, 3), w: 2 }, { p: rr(-5, 5) , w: 1.3 }]); }
+{ const { x: cx, z: cz } = KHA; for (const s of ['n', 's', 's', 'w']) { wallSide(cx, cz, 14, 14, rr(2.4, 4), plasters.ruin, s, [{ p: rr(-3, 3), w: 2 }, { p: rr(-5, 5) , w: 1.3 }]); }
   floorPlane(cx, cz, 13.4, 13.4, new THREE.MeshStandardMaterial({ map: dirtTex(), roughness: 1 }));
   for (let i = 0; i < 14; i++) { const s = rr(.3, 1); const m = new THREE.Mesh(new THREE.BoxGeometry(s, s * .6, s), plasters.ruin); m.position.set(cx + rr(-6, 6), s * .3, cz + rr(-6, 6)); m.rotation.y = rr(0, 3); scene.add(m); }
   addBox(cx - 2, cz + 1, .3, 6, plasters.ruin, 2.2); addBox(cx + 3, cz - 2, 5, .3, plasters.ruin, 1.6);
@@ -2188,7 +2188,7 @@ function actTick() {
     if (!lab && Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) lab = S.gOpen ? 'اطلع' : 'افتح الباب';
     if (!lab) for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'اختبى'; break; }
     if (!lab) for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'نام'; break; } }
-  b.innerHTML = lab ? '✋ ' + lab : '✋'; b.style.display = S.run && !S.over ? 'flex' : 'none'; b.classList.toggle('on', !!lab);
+  b.innerHTML = lab ? ' ' + lab : ''; b.style.display = S.run && !S.over ? 'flex' : 'none'; b.classList.toggle('on', !!lab);
 }
 $('act').addEventListener('touchstart', e => { e.preventDefault(); S.actHeld = true; actTrigger(); }, { passive: false });
 $('act').addEventListener('touchend', e => { e.preventDefault(); S.actHeld = false; }, { passive: false });
@@ -2250,7 +2250,7 @@ function ambTick(dt) {
   if (S.ambT > 0) return;
   S.ambT = rr(7, 15);
   const lv = S.level || 0;
-  const pool = lv === 0 ? ['dog', 'door', 'kids', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : lv === 5 ? ['drip', 'adhan', 'cry'] : ['train', 'electric', 'cry', 'door'];
+  const pool = lv === 0 ? ['dog', 'door', 'd', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : lv === 5 ? ['drip', 'adhan', 'cry'] : ['train', 'electric', 'e', 'door'];
   const kind = pool[(rnd() * pool.length) | 0];
   if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
   else if (kind === 'door') { sfxNoise(1.1, .05, 420, 'bandpass', 3); tone(90, 1, 'sawtooth', .03, 60); }
@@ -2381,12 +2381,12 @@ function horrorTick(dt) {
   const lv = S.level || 0, dn = S.danger || 0;
   horrorT = Math.max(6, rr(13, 26) * (1 - dn * .55) - lv * .7);
   let pool;
-  if (dn > .65) pool = ['breath', 'whisper', 'silence', 'knock'];
-  else if (lv === 5) pool = ['scream', 'creak', 'whisper', 'knock']; // نفق
-  else if (lv === 4) pool = ['laugh', 'adhan', 'whisper', 'cats']; // مقابر
+  if (dn > .65) pool = ['breath', 'whisper', 'w', 'knock'];
+  else if (lv === 5) pool = ['scream', 'creak', 'c', 'knock']; // نفق
+  else if (lv === 4) pool = ['laugh', 'adhan', 'a', 'cats']; // مقابر
   else if (lv === 3) pool = ['phoneRing', 'laugh', 'creak', 'whisper']; // بيت الست
-  else if (lv === 1) pool = ['scream', 'knock', 'creak', 'cats']; // مدرسة
-  else pool = ['whisper', 'cats', 'knock', 'adhan', 'phoneRing', 'laugh', 'creak', 'scream'];
+  else if (lv === 1) pool = ['scream', 'knock', 'k', 'cats']; // مدرسة
+  else pool = ['whisper', 'cats', 'c', 'adhan', 'phoneRing', 'laugh', 'creak', 'scream'];
   horrorEvent(pool[(Math.random() * pool.length) | 0]);
 }
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true }));
@@ -2616,11 +2616,11 @@ const keys = {}; const mv = { x: 0, y: 0 }; let sprintBtn = false;
 const msgEl = $('msg'); let msgT;
 function say(t, ms = 3500) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, ms); }
 function updBat() { const el = $('batb'); if (el) { el.style.width = S.bat + '%'; el.style.background = S.bat < 20 ? 'linear-gradient(90deg,#7a1208,#e04a2a)' : S.bat < 50 ? 'linear-gradient(90deg,#7a5a08,#e0a52a)' : 'linear-gradient(90deg,#5a6a2a,#a9c04a)'; } }
-function updHud() { const LV = LEVELS[S.level || 0]; if (S.shorts) { $('hTal').textContent = LV.n + ' · 🩳 بالشورت!'; const o = $('obj'); if (o) o.textContent = '🎯 اهرب من الوحش ودور على هدوم في أوضة الخرابة'; return; }
-  if ((S.level || 0) === 6) { $('hTal').textContent = `${LV.n} · المهام: ${tasksCount()}/3 · 🥫 ${S.cans == null ? 3 : S.cans}`;
-    const o = $('obj'); if (o) o.textContent = '🎯 ' + taskObjectiveText(); return; }
-  $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4 · 🥫 ${S.cans == null ? 3 : S.cans}`;
-  const o = $('obj'); if (o) o.textContent = '🎯 ' + LV.obj + (S.got >= LV.need && LV.end === 'gate' ? ' — البوابة مفتوحة، اجري!' : ''); }
+function updHud() { const LV = LEVELS[S.level || 0]; if (S.shorts) { $('hTal').textContent = LV.n + ' ·  بالشورت!'; const o = $('obj'); if (o) o.textContent = ' اهرب من الوحش ودور على هدوم في أوضة الخرابة'; return; }
+  if ((S.level || 0) === 6) { $('hTal').textContent = `${LV.n} · المهام: ${tasksCount()}/3 ·  ${S.cans == null ? 3 : S.cans}`;
+    const o = $('obj'); if (o) o.textContent = ' ' + taskObjectiveText(); return; }
+  $('hTal').textContent = `${LV.n} · الحجب: ${S.got}/${LV.need} · المفاتيح: ${S.keys || 0}/4 ·  ${S.cans == null ? 3 : S.cans}`;
+  const o = $('obj'); if (o) o.textContent = ' ' + LV.obj + (S.got >= LV.need && LV.end === 'gate' ? ' — البوابة مفتوحة، اجري!' : ''); }
 
 function resetGame() {
   S.hp = 100; S.inv = 0; S.hidden = false; S.seenHide = false; S.sleeping = false; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; updHp();
@@ -2735,7 +2735,7 @@ function endGame(win, fromNet) {
     timeLine = win ? ('وقت النجاة: ' + fmtTime(S.runT) + ' · الصعوبة: ' + DIFF().n) : ('صمدت: ' + fmtTime(S.runT) + ' · الصعوبة: ' + DIFF().n);
     if (win && S.fullRun) {
       const prev = bestTime(SET.diff);
-      if (!prev || S.runT < prev) { try { localStorage.setItem('hara-best-' + SET.diff, String(Math.round(S.runT))); } catch (e) { } timeLine += prev ? ' · رقم قياسي جديد! 🏆' : ' · أول نجاة كاملة! 🏆'; }
+      if (!prev || S.runT < prev) { try { localStorage.setItem('hara-best-' + SET.diff, String(Math.round(S.runT))); } catch (e) { } timeLine += prev ? ' · رقم قياسي جديد! ' : ' · أول نجاة كاملة! '; }
       else timeLine += ' · أفضل وقت: ' + fmtTime(prev);
     }
   }
@@ -2788,28 +2788,28 @@ function hintObj() {
   if ((S.level || 0) === 6) { const t = taskHintTarget(); if (t) { const dx = t.x - S.pos.x, dz = t.z - S.pos.z, d = Math.round(Math.hypot(dx, dz));
     const dirs = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
     const dir = dirs[Math.round(((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360 / 45) % 8];
-    say('🎯 ' + taskObjectiveText() + ' — ' + t.what + ' ناحية ' + dir + '، حوالي ' + d + ' متر', 4200); return; } }
+    say(' ' + taskObjectiveText() + ' — ' + t.what + ' ناحية ' + dir + '، حوالي ' + d + ' متر', 4200); return; } }
   let tx = null, tz = null, what = '';
   for (const t of talismans) if (!t.got && t.m.visible) { tx = t.m.position.x; tz = t.m.position.z; what = 'الحجاب'; break; }
   if (tx === null && LV.end === 'gate') { tx = GATE.x; tz = GATE.z; what = 'البوابة الشرقية'; }
   if (tx === null && LV.end === 'tunnel') { tx = 144; tz = 13; what = 'باب آخر النفق'; }
-  if (tx === null) { say('🎯 ' + LV.obj, 3500); return; }
+  if (tx === null) { say(' ' + LV.obj, 3500); return; }
   const dx = tx - S.pos.x, dz = tz - S.pos.z, d = Math.round(Math.hypot(dx, dz));
   const dirs = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
   const ang = Math.atan2(dx, -dz);
   const dir = dirs[Math.round(((ang * 180 / Math.PI) + 360) % 360 / 45) % 8];
-  say('🎯 ' + LV.obj + ' — ' + what + ' ناحية ' + dir + '، حوالي ' + d + ' متر', 4200);
+  say(' ' + LV.obj + ' — ' + what + ' ناحية ' + dir + '، حوالي ' + d + ' متر', 4200);
 }
 let noiseT = 0;
 function noiseTick(dt, speed, sprinting) {
   noiseT -= dt; if (noiseT > 0) return; noiseT = .25;
   const el = $('noise'); if (!el || !S.run || S.over) return;
   let lab, col;
-  if (S.hidden || S.sleeping) { lab = '🤫 مختفي'; col = '#8fe3a8'; }
-  else if (speed < .4) { lab = '🤫 ساكت'; col = '#8fe3a8'; }
-  else if (S.crouch) { lab = '🔈 خطوات خفيفة'; col = '#b9c7c0'; }
-  else if (sprinting) { lab = '🔊 صوتك عالي — هتسمعك!'; col = '#ff9a8a'; }
-  else { lab = '🔉 خطوات مسموعة'; col = '#e8d9b0'; }
+  if (S.hidden || S.sleeping) { lab = ' مختفي'; col = '#8fe3a8'; }
+  else if (speed < .4) { lab = ' ساكت'; col = '#8fe3a8'; }
+  else if (S.crouch) { lab = ' خطوات خفيفة'; col = '#b9c7c0'; }
+  else if (sprinting) { lab = ' صوتك عالي — هتسمعك!'; col = '#ff9a8a'; }
+  else { lab = ' خطوات مسموعة'; col = '#e8d9b0'; }
   if (el.textContent !== lab) { el.textContent = lab; el.style.color = col; }
 }
 // ---------- v70: مهام ليلة الرجوع (فيوز + صندوق موسيقى + عارضة/عتلة) + أجواء ----------
@@ -2882,7 +2882,7 @@ function tasksMissing() { const T = S.tasks || freshTasks(); const m = [];
   return m.join(' · '); }
 function taskObjectiveText() { if (tasksDone()) return 'التلات مهام خلصوا — افتح البوابة الشرقية واجري!';
   const T = S.tasks || freshTasks();
-  return `ليلة الرجوع: ${T.fuseIn ? '✅' : '⚡'} كهربا · ${T.finalKey ? '✅' : '🎵'} مفتاح · ${T.barOff ? '✅' : '🔩'} عارضة — ${tasksMissing()}`; }
+  return `ليلة الرجوع: ${T.fuseIn ? '' : ''} كهربا · ${T.finalKey ? '' : ''} مفتاح · ${T.barOff ? '' : ''} عارضة — ${tasksMissing()}`; }
 function taskHintTarget() { const T = S.tasks || freshTasks();
   if (!T.fuseGot && !T.fuseIn) return { x: TASK_POS.fuse[0], z: TASK_POS.fuse[1], what: 'الفيوز' };
   if (T.fuseGot && !T.fuseIn) return { x: TASK_POS.fuseBox[0], z: TASK_POS.fuseBox[1], what: 'لوحة الكهربا' };
@@ -3004,13 +3004,13 @@ function phEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<
 const PHUI = { page: 0, dial: '', notes: '', photos: [], videos: [], vidRec: null, vidChunks: [], calc: '', calcOut: '0', sw: 0, swOn: false, rec: 0, recOn: false, musicOn: false, hudFlash: false, live: { on: false, viewers: 0, likes: 0, comments: [], t: 0, heartT: 0 } };
 try { PHUI.notes = localStorage.getItem('hara-notes') || 'أدور على ستي أم السيد.\nالحجب الخمسة... والبوابة الشرقية.\nماتثقش في اللي بتشاور لك.'; PHUI.hudFlash = localStorage.getItem('hara-hudflash') === '1'; } catch (e) { }
 const PH_APPS = [
-  ['msgs', 'رسايل', '💬', '#34c759'], ['camera', 'كاميرا', '📷', '#6e6e73'], ['photos', 'صور', '🖼️', '#ff9f0a'], ['clock', 'ساعة', '⏰', '#1c1c1e'],
-  ['maps', 'خرايط', '🗺️', '#30b0c7'], ['notes', 'ملاحظات', '📝', '#ffd60a'], ['settings', 'إعدادات', '⚙️', '#636366'], ['files', 'ملفات', '📁', '#0a84ff'],
-  ['music', 'موسيقى', '🎵', '#ff375f'], ['weather', 'طقس', '⛅', '#5e9cf5'], ['calc', 'حاسبة', '🧮', '#ff9500'], ['calendar', 'تقويم', '📅', '#f2f2f7'],
-  ['compass', 'بوصلة', '🧭', '#2c2c2e'], ['torch', 'كشاف', '🔦', '#2c2c2e'], ['recorder', 'مسجل', '🎙️', '#3a3a3c'], ['store', 'متجر', '🛍️', '#0a84ff'],
-  ['live', 'لايف', '🔴', '#ff3b30'], ['contacts', 'جهات', '👥', '#8e8e93'], ['log', 'السجل', '🕘', '#48484a'], ['emg', 'طوارئ', '🚨', '#ff3b30'], ['tasks', 'مهامي', '🎯', '#bf5af2'],
+  ['msgs', 'رسايل', 'ر', '#34c759'], ['camera', 'كاميرا', 'ك', '#6e6e73'], ['photos', 'صور', 'ص', '#ff9f0a'], ['clock', 'ساعة', 'س', '#1c1c1e'],
+  ['maps', 'خرايط', 'خ', '#30b0c7'], ['notes', 'ملاحظات', 'م', '#ffd60a'], ['settings', 'إعدادات', 'إ', '#636366'], ['files', 'ملفات', 'م', '#0a84ff'],
+  ['music', 'موسيقى', 'م', '#ff375f'], ['weather', 'طقس', 'ط', '#5e9cf5'], ['calc', 'حاسبة', 'ح', '#ff9500'], ['calendar', 'تقويم', 'ت', '#f2f2f7'],
+  ['compass', 'بوصلة', 'ب', '#2c2c2e'], ['torch', 'كشاف', 'ك', '#2c2c2e'], ['recorder', 'مسجل', 'م', '#3a3a3c'], ['store', 'متجر', 'م', '#0a84ff'],
+  ['live', 'لايف', 'ل', '#ff3b30'], ['contacts', 'جهات', 'ج', '#8e8e93'], ['log', 'السجل', 'ا', '#48484a'], ['emg', 'طوارئ', 'ط', '#ff3b30'], ['tasks', 'مهامي', 'م', '#bf5af2'],
 ];
-const PH_DOCK = [['dial', 'تليفون', '📞', '#34c759'], ['browser', 'متصفح', '🌐', '#0a84ff'], ['msgs', 'شات', '💭', '#30d158'], ['music', 'مزيكا', '🎧', '#ff375f']];
+const PH_DOCK = [['dial', 'تليفون', 'ت', '#34c759'], ['browser', 'متصفح', 'م', '#0a84ff'], ['msgs', 'شات', 'ش', '#30d158'], ['music', 'مزيكا', 'م', '#ff375f']];
 function phAppBtn(a) {
   const badge = a[0] === 'msgs' && phUnread ? `<span class="badge">${phUnread}</span>` : '';
   const glow = a[0] === 'torch' && phTorch ? 'box-shadow:0 0 22px #ffd60a' : '';
@@ -3021,87 +3021,87 @@ function phRender() {
   $('phClock').textContent = phClockStr();
   const sig = PH.signal;
   $('phSig').innerHTML = [5, 8, 11, 14].map((h, i) => `<i style="height:${h}px" class="${i < sig ? 'on' : ''}"></i>`).join('');
-  $('phBat').textContent = (PH.battery <= 15 ? '🪫' : '🔋') + Math.round(PH.battery) + '%';
+  $('phBat').textContent = (PH.battery <= 15 ? '' : '') + Math.round(PH.battery) + '%';
   const scr = $('phScr'); const app = PH.app || 'lock';
   const back = '<button class="row" data-phapp="home"><span>‹ الرئيسية</span></button>';
   if (phCall) {
     const st = CALL_SCRIPT[phCall.step];
-    scr.innerHTML = `<div class="call"><div class="avatar">🚨</div><h3>النجدة 122</h3><div class="note">${phCall.phase === 'ring' ? 'بيتصل... (محاكاة جوه اللعبة)' : 'مكالمة شغالة · ' + phClockStr()}</div>` +
-      (phCall.phase === 'ring' ? '<div class="cline">📞 رنين... رنين...</div>' :
+    scr.innerHTML = `<div class="call"><div class="avatar"></div><h3>النجدة 122</h3><div class="note">${phCall.phase === 'ring' ? 'بيتصل... (محاكاة جوه اللعبة)' : 'مكالمة شغالة · ' + phClockStr()}</div>` +
+      (phCall.phase === 'ring' ? '<div class="cline"> رنين... رنين...</div>' :
         `<div class="cline"><b>${st.who}:</b> ${st.line}</div>` + st.choices.map((c, i) => `<button class="choice" data-phchoice="${i}">${c}</button>`).join('')) +
       `<button class="hang" data-ph="hang">اقفل الخط</button></div>`;
   } else if (app === 'lock') {
     const last = PH.msgs[PH.msgs.length - 1];
     scr.innerHTML = `<div class="date" style="margin-top:34px">ليلة الحارة · ${PH.signal ? 'شبكة ضعيفة' : 'لا توجد خدمة'}</div><div class="clock">${phClockStr()}</div>` +
-      (last ? `<div class="notif"><b>💬 ${phEsc(last.from)}</b><br>${phEsc(last.text)}</div>` : '') +
-      `<div class="lockbtns"><button data-phapp="torch" class="${phTorch ? 'on' : ''}" aria-label="كشاف">🔦</button><button data-phapp="camera" aria-label="كاميرا">📷</button></div>` +
+      (last ? `<div class="notif"><b> ${phEsc(last.from)}</b><br>${phEsc(last.text)}</div>` : '') +
+      `<div class="lockbtns"><button data-phapp="torch" class="${phTorch ? 'on' : ''}" aria-label="كشاف"></button><button data-phapp="camera" aria-label="كاميرا"></button></div>` +
       `<div class="lockhint">اسحب لفوق عشان تفتح ⌃</div>`;
   } else if (app === 'home') {
     const pageApps = PH_APPS.slice(PHUI.page * 16, PHUI.page * 16 + 16);
     scr.innerHTML = `<div class="apps">${pageApps.map(phAppBtn).join('')}</div>` +
-      `<div class="dots">${PHUI.page === 0 ? '● ○' : '○ ●'}</div>` +
+      `<div class="dots">${PHUI.page === 0 ? ' ' : ' '}</div>` +
       `<div class="dock">${PH_DOCK.map(phAppBtn).join('')}</div>` +
-      `<div class="note" style="margin-top:10px">${PH.called ? '🚔 المساعدة في الطريق للبوابة الشرقية' : PH.signal >= 2 ? 'الإشارة كفاية للمكالمات' : 'اسحب يمين/شمال للصفحات · قرّب من البوابة عشان الإشارة'}</div>`;
+      `<div class="note" style="margin-top:10px">${PH.called ? ' المساعدة في الطريق للبوابة الشرقية' : PH.signal >= 2 ? 'الإشارة كفاية للمكالمات' : 'اسحب يمين/شمال للصفحات · قرّب من البوابة عشان الإشارة'}</div>`;
   } else if (app === 'dial') {
-    scr.innerHTML = `<h3>📞 تليفون</h3><div class="dialnum">${phEsc(PHUI.dial) || '&nbsp;'}</div><div class="pad">` +
+    scr.innerHTML = `<h3> تليفون</h3><div class="dialnum">${phEsc(PHUI.dial) || '&nbsp;'}</div><div class="pad">` +
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map(k => `<button data-phkey="${k}">${k}</button>`).join('') +
-      `</div><div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button class="hang" style="background:#34c759;margin:0" data-ph="dialcall">📞 اتصال</button><button class="hang" style="background:rgba(255,255,255,.2);margin:0" data-ph="dialdel">⌫</button></div>` +
-      `<button class="row" data-phapp="contacts" style="margin-top:14px"><span>👥 جهات الاتصال<small>النجدة 122 وستي وعم حسنين</small></span></button>` + back;
+      `</div><div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button class="hang" style="background:#34c759;margin:0" data-ph="dialcall"> اتصال</button><button class="hang" style="background:rgba(255,255,255,.2);margin:0" data-ph="dialdel">⌫</button></div>` +
+      `<button class="row" data-phapp="contacts" style="margin-top:14px"><span> جهات الاتصال<small>النجدة 122 وستي وعم حسنين</small></span></button>` + back;
   } else if (app === 'msgs') {
-    scr.innerHTML = '<h3>💬 الرسائل</h3>' + (PH.msgs.length ? PH.msgs.slice().reverse().map(m => `<div class="msg"><b>${phEsc(m.from)} · ${phEsc(m.at || '')}</b>${phEsc(m.text)}</div>`).join('') : '<div class="note">مفيش رسائل لسه.<br>الشبكة هنا ميتة تقريبًا.</div>') + back;
+    scr.innerHTML = '<h3> الرسائل</h3>' + (PH.msgs.length ? PH.msgs.slice().reverse().map(m => `<div class="msg"><b>${phEsc(m.from)} · ${phEsc(m.at || '')}</b>${phEsc(m.text)}</div>`).join('') : '<div class="note">مفيش رسائل لسه.<br>الشبكة هنا ميتة تقريبًا.</div>') + back;
     phUnread = 0;
   } else if (app === 'contacts') {
-    scr.innerHTML = '<h3>👥 جهات الاتصال</h3>' + CONTACTS.map(c => `<button class="row" data-phcall="${c.id}"><span style="font-size:24px">${c.icon}</span><span>${c.name}<small>${c.num}</small></span></button>`).join('') +
-      `<div class="note">الإشارة دلوقتي: ${PH.signal}/4${PH.called ? '<br>✅ كلمت النجدة — المساعدة في الطريق' : ''}</div>` + back;
+    scr.innerHTML = '<h3> جهات الاتصال</h3>' + CONTACTS.map(c => `<button class="row" data-phcall="${c.id}"><span style="font-size:24px">${c.icon}</span><span>${c.name}<small>${c.num}</small></span></button>`).join('') +
+      `<div class="note">الإشارة دلوقتي: ${PH.signal}/4${PH.called ? '<br> كلمت النجدة — المساعدة في الطريق' : ''}</div>` + back;
   } else if (app === 'log') {
-    scr.innerHTML = '<h3>🕘 سجل المكالمات</h3>' + (PH.log.length ? PH.log.slice().reverse().map(l => `<div class="msg"><b>${phEsc(l.who)} · ${phEsc(l.at)}</b>${phEsc(l.what)}</div>`).join('') : '<div class="note">مفيش مكالمات لسه.</div>') + back;
+    scr.innerHTML = '<h3> سجل المكالمات</h3>' + (PH.log.length ? PH.log.slice().reverse().map(l => `<div class="msg"><b>${phEsc(l.who)} · ${phEsc(l.at)}</b>${phEsc(l.what)}</div>`).join('') : '<div class="note">مفيش مكالمات لسه.</div>') + back;
   } else if (app === 'emg') {
     const chk = canCallPolice(PH, phCtx());
-    scr.innerHTML = `<div class="call"><div class="avatar">🚨</div><h3>طوارئ</h3><div class="note">${chk.ok ? 'الشبكة رجعت والإشارة كفاية. المكالمة محاكاة جوه القصة بس.' : phEsc(chk.why)}</div>` +
-      (chk.ok ? '<button class="choice" data-phcall="police">📞 اتصل بالنجدة 122</button>' : '') + '</div>' + back;
+    scr.innerHTML = `<div class="call"><div class="avatar"></div><h3>طوارئ</h3><div class="note">${chk.ok ? 'الشبكة رجعت والإشارة كفاية. المكالمة محاكاة جوه القصة بس.' : phEsc(chk.why)}</div>` +
+      (chk.ok ? '<button class="choice" data-phcall="police"> اتصل بالنجدة 122</button>' : '') + '</div>' + back;
   } else if (app === 'camera') {
-    scr.innerHTML = `<h3>📷 كاميرا</h3><div class="note">منظور الهاتف هو اللي شايفه قدامك.<br>الفلاش ${phTorch ? 'شغال 🔦' : 'مطفي'}.</div>
-      <button class="row" data-ph="camflash"><span>⚡ فلاش الكاميرا</span><span class="tgl ${phTorch ? 'on' : ''}">${phTorch ? 'شغال' : 'مطفي'}</span></button>
-      <button class="bigbtn" data-ph="shoot">⚪ تصوير صورة</button>
-      <button class="bigbtn" style="background:#ff3b30" data-ph="vid">${PHUI.vidRec ? '⏹ وقّف الفيديو' : '🔴 تصوير فيديو'}</button>
-      <button class="row" data-phapp="photos"><span>🖼️ المعرض<small>${PHUI.photos.length} صورة · ${PHUI.videos.length} فيديو</small></span></button>
-      <button class="row" data-phapp="live"><span>🔴 ابدأ لايف<small>مشاهدين الحارة هيتفرجوا عليك</small></span></button>` + back;
+    scr.innerHTML = `<h3> كاميرا</h3><div class="note">منظور الهاتف هو اللي شايفه قدامك.<br>الفلاش ${phTorch ? 'شغال ' : 'مطفي'}.</div>
+      <button class="row" data-ph="camflash"><span> فلاش الكاميرا</span><span class="tgl ${phTorch ? 'on' : ''}">${phTorch ? 'شغال' : 'مطفي'}</span></button>
+      <button class="bigbtn" data-ph="shoot"> تصوير صورة</button>
+      <button class="bigbtn" style="background:#ff3b30" data-ph="vid">${PHUI.vidRec ? '⏹ وقّف الفيديو' : ' تصوير فيديو'}</button>
+      <button class="row" data-phapp="photos"><span> المعرض<small>${PHUI.photos.length} صورة · ${PHUI.videos.length} فيديو</small></span></button>
+      <button class="row" data-phapp="live"><span> ابدأ لايف<small>مشاهدين الحارة هيتفرجوا عليك</small></span></button>` + back;
   } else if (app === 'photos') {
-    scr.innerHTML = '<h3>🖼️ المعرض</h3>' +
+    scr.innerHTML = '<h3> المعرض</h3>' +
       (PHUI.videos.length ? PHUI.videos.slice().reverse().map(u => `<video src="${u}" controls playsinline style="width:100%;border-radius:12px;margin-bottom:8px"></video>`).join('') : '') +
       (PHUI.photos.length ? `<div class="photos">${PHUI.photos.slice().reverse().map(u => `<img src="${u}" alt="">`).join('')}</div>` : (PHUI.videos.length ? '' : '<div class="note">لسه مفيش صور ولا فيديو. افتح الكاميرا وصوّر الحارة... لو جرؤت.</div>')) + back;
   } else if (app === 'live') {
     const L = PHUI.live;
-    scr.innerHTML = `<h3>🔴 لايف الحارة</h3>
-      <div class="msg" style="text-align:center">${L.on ? `<b style="color:#ff3b30">● مباشر دلوقتي</b>👁 ${L.viewers} بيتفرج · ❤️ ${L.likes}` : 'ابدأ لايف من كاميرا الهاتف، وأهل الحارة هيتفرجوا ويعلقوا عليك وانت بتلعب.<br><small>محاكاة جوه اللعبة بس — مفيش بث حقيقي.</small>'}</div>
-      <button class="bigbtn" style="background:${L.on ? '#48484a' : '#ff3b30'}" data-ph="live">${L.on ? '⏹ اقفل اللايف' : '🔴 ابدأ اللايف'}</button>
+    scr.innerHTML = `<h3> لايف الحارة</h3>
+      <div class="msg" style="text-align:center">${L.on ? `<b style="color:#ff3b30"> مباشر دلوقتي</b> ${L.viewers} بيتفرج ·  ${L.likes}` : 'ابدأ لايف من كاميرا الهاتف، وأهل الحارة هيتفرجوا ويعلقوا عليك وانت بتلعب.<br><small>محاكاة جوه اللعبة بس — مفيش بث حقيقي.</small>'}</div>
+      <button class="bigbtn" style="background:${L.on ? '#48484a' : '#ff3b30'}" data-ph="live">${L.on ? '⏹ اقفل اللايف' : ' ابدأ اللايف'}</button>
       <div id="phHearts" style="position:relative;height:0"></div>
       <div id="phLiveComments">${L.comments.slice(-14).reverse().map(c => `<div class="msg" style="padding:7px 11px"><b style="display:inline">${phEsc(c.who)}</b> ${phEsc(c.text)}</div>`).join('') || '<div class="note">التعليقات هتظهر هنا وانت عايش الليلة...</div>'}</div>` + back;
   } else if (app === 'clock') {
     scr.innerHTML = `<h3>⏰ ساعة</h3><div class="clock" style="font-size:52px">${phClockStr()}</div><div class="date">وقت الحارة — الليل بيعدي أسرع هنا</div>
       <div class="msg" style="text-align:center;font-size:30px" id="phSw">${fmtTime(PHUI.sw)}</div>
-      <button class="bigbtn" data-ph="sw">${PHUI.swOn ? '⏸ وقّف العداد' : '▶ شغّل العداد'}</button>
-      <button class="row" data-ph="swreset"><span>↺ صفّر العداد</span></button>` + back;
+      <button class="bigbtn" data-ph="sw">${PHUI.swOn ? '⏸ وقّف العداد' : ' شغّل العداد'}</button>
+      <button class="row" data-ph="swreset"><span> صفّر العداد</span></button>` + back;
   } else if (app === 'notes' || app === 'tasks') {
     const LV = LEVELS[S.level || 0];
-    scr.innerHTML = `<h3>${app === 'notes' ? '📝 ملاحظات' : '🎯 مهامي'}</h3>
+    scr.innerHTML = `<h3>${app === 'notes' ? ' ملاحظات' : ' مهامي'}</h3>
       <div class="msg"><b>${LV.n}</b>${LV.obj}${(S.level || 0) === 6 ? '<br>' + taskObjectiveText() : ''}<br>حجب: ${S.got}/5 · مفاتيح: ${S.keys || 0}/4 · علب: ${S.cans == null ? 3 : S.cans}</div>
       <textarea id="phNotes" placeholder="اكتب ملاحظاتك هنا...">${phEsc(PHUI.notes)}</textarea>
       <div class="note">بتتحفظ لوحدها وانت بتكتب</div>` + back;
     const ta = $('phNotes');
     if (ta) ta.addEventListener('input', () => { PHUI.notes = ta.value; try { localStorage.setItem('hara-notes', ta.value); } catch (e) { } });
   } else if (app === 'settings') {
-    scr.innerHTML = `<h3>⚙️ إعدادات</h3>
-      <div class="row"><span>🔊 الصوت</span><input type="range" id="phVol" min="0" max="100" value="${Math.round(SET.vol * 100)}"></div>
-      <div class="row"><span>👀 حساسية النظر</span><input type="range" id="phSens" min="40" max="200" value="${Math.round(SET.sens * 100)}"></div>
-      <button class="row" data-ph="qual"><span>🎨 الجودة<small>${curQual} — دوس للتبديل</small></span></button>
-      <button class="row" data-ph="hudflash"><span>🔦 زرار كشاف بره الهاتف<small>الافتراضي: الكشاف من الهاتف بس</small></span><span class="tgl ${PHUI.hudFlash ? 'on' : ''}">${PHUI.hudFlash ? 'شغال' : 'مطفي'}</span></button>
+    scr.innerHTML = `<h3> إعدادات</h3>
+      <div class="row"><span> الصوت</span><input type="range" id="phVol" min="0" max="100" value="${Math.round(SET.vol * 100)}"></div>
+      <div class="row"><span> حساسية النظر</span><input type="range" id="phSens" min="40" max="200" value="${Math.round(SET.sens * 100)}"></div>
+      <button class="row" data-ph="qual"><span> الجودة<small>${curQual} — دوس للتبديل</small></span></button>
+      <button class="row" data-ph="hudflash"><span> زرار كشاف بره الهاتف<small>الافتراضي: الكشاف من الهاتف بس</small></span><span class="tgl ${PHUI.hudFlash ? 'on' : ''}">${PHUI.hudFlash ? 'شغال' : 'مطفي'}</span></button>
       <div class="msg"><b>عن التليفون</b>بطارية ${Math.round(PH.battery)}% · إشارة ${PH.signal}/4<br>ليالي الحارة v73 · مكالمة النجدة محاكاة قصصية</div>` + back;
     const vol = $('phVol'), sens = $('phSens');
     if (vol) vol.addEventListener('input', () => { SET.vol = vol.value / 100; if (master) master.gain.value = .9 * SET.vol; saveSettings(); });
     if (sens) sens.addEventListener('input', () => { SET.sens = sens.value / 100; saveSettings(); });
   } else if (app === 'maps') {
-    scr.innerHTML = `<h3>🗺️ خرايط الحارة</h3><canvas id="phMap" width="250" height="250" style="width:100%;border-radius:16px;background:#0a0c10"></canvas>
+    scr.innerHTML = `<h3> خرايط الحارة</h3><canvas id="phMap" width="250" height="250" style="width:100%;border-radius:16px;background:#0a0c10"></canvas>
       <div class="note">إنت النقطة الخضرا · البوابة الشرقية حمرا<br>المدرسة شمال غرب، بيت الست شمال شرق، الخرابة جنوب غرب، المقابر جنوب شرق</div>` + back;
     const mc = $('phMap');
     if (mc) { const x = mc.getContext('2d'), k = 250 / 210;
@@ -3111,41 +3111,41 @@ function phRender() {
       x.strokeStyle = '#34c759'; x.beginPath(); x.moveTo((S.pos.x + 105) * k, (S.pos.z + 105) * k);
       x.lineTo((S.pos.x - Math.sin(S.yaw) * 9 + 105) * k, (S.pos.z - Math.cos(S.yaw) * 9 + 105) * k); x.stroke(); }
   } else if (app === 'weather') {
-    scr.innerHTML = `<h3>⛅ طقس الحارة</h3><div class="clock" style="font-size:46px">${WIND.gusting ? '🌪️' : '🌙'} ${Math.round(WIND.strength * 7)} كم/س</div>
+    scr.innerHTML = `<h3> طقس الحارة</h3><div class="clock" style="font-size:46px">${WIND.gusting ? '' : ''} ${Math.round(WIND.strength * 7)} كم/س</div>
       <div class="msg">الهوا ${WIND.gusting ? 'بيخبط في الأبواب والستاير دلوقتي' : 'هادي... أهدى من اللازم'}<br>اتجاه الرياح بيتغير، والضباب بيتحرك معاه.<br>لو الكهربا قطعت، الهبّة اللي بعدها مش طبيعية.</div>` + back;
   } else if (app === 'calc') {
-    scr.innerHTML = `<h3>🧮 حاسبة</h3><div class="calcscr">${phEsc(PHUI.calcOut)}</div><div class="pad">` +
+    scr.innerHTML = `<h3> حاسبة</h3><div class="calcscr">${phEsc(PHUI.calcOut)}</div><div class="pad">` +
       ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '-', '0', '.', '=', '+'].map(k => `<button data-phcalc="${k}">${k}</button>`).join('') +
       `</div><button class="row" data-phcalc="C" style="margin-top:10px"><span>مسح الكل</span></button>` + back;
   } else if (app === 'compass') {
     const deg = Math.round(((-S.yaw * 180 / Math.PI) % 360 + 360) % 360);
-    scr.innerHTML = `<h3>🧭 بوصلة</h3><div class="compass"><div class="needle" style="transform:rotate(${deg}deg)"></div>
+    scr.innerHTML = `<h3> بوصلة</h3><div class="compass"><div class="needle" style="transform:rotate(${deg}deg)"></div>
       <span style="position:absolute;top:8px;left:50%;transform:translateX(-50%);color:#ff3b30;font-weight:700">ش</span>
       <span style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%)">ج</span>
       <span style="position:absolute;right:12px;top:50%">ق</span><span style="position:absolute;left:12px;top:50%">غ</span></div>
       <div class="note">اتجاهك ${deg}° · البوابة الشرقية ناحية الشرق</div>` + back;
   } else if (app === 'music') {
-    scr.innerHTML = `<h3>🎵 موسيقى</h3><div class="avatar">🎧</div>
+    scr.innerHTML = `<h3> موسيقى</h3><div class="avatar"></div>
       <div class="note">لحن الحارة — مقام حجاز، بيتلعب من التليفون</div>
-      <button class="bigbtn" data-ph="music">${PHUI.musicOn ? '⏸ وقّف اللحن' : '▶ شغّل اللحن'}</button>` + back;
+      <button class="bigbtn" data-ph="music">${PHUI.musicOn ? '⏸ وقّف اللحن' : ' شغّل اللحن'}</button>` + back;
   } else if (app === 'recorder') {
-    scr.innerHTML = `<h3>🎙️ مسجل صوت</h3><div class="msg" style="text-align:center;font-size:30px">${fmtTime(PHUI.rec)}</div>
+    scr.innerHTML = `<h3> مسجل صوت</h3><div class="msg" style="text-align:center;font-size:30px">${fmtTime(PHUI.rec)}</div>
       <button class="bigbtn" style="background:#ff3b30" data-ph="rec">${PHUI.recOn ? '⏹ وقّف التسجيل' : '⏺ سجّل مذكرة صوتية'}</button>
       <div class="note">${PHUI.rec > 0 && !PHUI.recOn ? 'اتسجلت مذكرة. لو سمعت صوت تاني عليها... امسحها.' : 'سجّل اللي بيحصل، يمكن حد يلاقي التليفون.'}</div>` + back;
   } else if (app === 'files') {
-    scr.innerHTML = `<h3>📁 ملفات</h3>
-      <div class="msg"><b>📄 وصية_ستي.txt</b>«الحجاب مش للزينة يا يوسف. لو سمعت اسمي بيتنادى من الشارع، متردش.»</div>
-      <div class="msg"><b>📄 ملحوظة_٩٣.txt</b>المدرسة ولعت والبواب قفل من بره. محدش صدق العيال.</div>
-      <button class="row" data-phapp="notes"><span>📝 ملاحظاتي<small>افتح وعدّل</small></span></button>` + back;
+    scr.innerHTML = `<h3> ملفات</h3>
+      <div class="msg"><b> وصية_ستي.txt</b>«الحجاب مش للزينة يا يوسف. لو سمعت اسمي بيتنادى من الشارع، متردش.»</div>
+      <div class="msg"><b> ملحوظة_٩٣.txt</b>المدرسة ولعت والبواب قفل من بره. محدش صدق العيال.</div>
+      <button class="row" data-phapp="notes"><span> ملاحظاتي<small>افتح وعدّل</small></span></button>` + back;
   } else if (app === 'calendar') {
-    scr.innerHTML = `<h3>📅 تقويم</h3><div class="msg"><b>الليلة</b>ليلة الحارة — ${LEVELS[S.level || 0].n}<br>الساعة ${phClockStr()} والليل لسه طويل.</div>
+    scr.innerHTML = `<h3> تقويم</h3><div class="msg"><b>الليلة</b>ليلة الحارة — ${LEVELS[S.level || 0].n}<br>الساعة ${phClockStr()} والليل لسه طويل.</div>
       <div class="msg"><b>من سنين</b>حريق المدرسة · اختفاء أم السيد · البوابة الشرقية اتقفلت</div>` + back;
   } else if (app === 'store') {
-    scr.innerHTML = `<h3>🛍️ متجر الحارة</h3><div class="note">الشبكة ميتة، بس عم حسنين سايب لك حاجة عند الكشك.</div>
-      <button class="row" data-ph="buycan"><span>🥫 علبة تشتيت<small>ببلاش النهارده — معاك ${S.cans == null ? 3 : S.cans}/3</small></span></button>
-      <button class="row" data-ph="buybat"><span>🔋 بطارية كشاف<small>تشحن كشافك على طول</small></span></button>` + back;
+    scr.innerHTML = `<h3> متجر الحارة</h3><div class="note">الشبكة ميتة، بس عم حسنين سايب لك حاجة عند الكشك.</div>
+      <button class="row" data-ph="buycan"><span> علبة تشتيت<small>ببلاش النهارده — معاك ${S.cans == null ? 3 : S.cans}/3</small></span></button>
+      <button class="row" data-ph="buybat"><span> بطارية كشاف<small>تشحن كشافك على طول</small></span></button>` + back;
   } else if (app === 'browser') {
-    scr.innerHTML = `<h3>🌐 متصفح</h3><div class="msg" style="text-align:center">📡<br><b>لا يوجد اتصال</b>الحارة قافلة الشبكة عليك.<br>الإشارة ${PH.signal}/4 — جرّب قرب البوابة الشرقية بعد ما الكهربا ترجع.</div>` + back;
+    scr.innerHTML = `<h3> متصفح</h3><div class="msg" style="text-align:center"><br><b>لا يوجد اتصال</b>الحارة قافلة الشبكة عليك.<br>الإشارة ${PH.signal}/4 — جرّب قرب البوابة الشرقية بعد ما الكهربا ترجع.</div>` + back;
   } else {
     PH.app = 'home'; phRender(); return;
   }
@@ -3177,7 +3177,7 @@ function phRender() {
       else { PH.log.push({ who: PHUI.dial, at: phClockStr(), what: PH.signal ? 'رن ومحدش رد.' : 'فشلت — مفيش شبكة.' }); say(PH.signal ? 'رن... ومحدش رد.' : 'مفيش شبكة خالص هنا.', 3200); PH.app = 'log'; phSave(); phRender(); }
     }
     else if (a === 'shoot') {
-      try { renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/jpeg', .55); PHUI.photos.push(url); if (PHUI.photos.length > 12) PHUI.photos.shift(); if (AC) { sfxNoise(.06, .16, 3000, 'highpass'); tone(1200, .12, 'sine', .08, 800); } say('📷 اتصورت! هتلاقيها في الصور', 2400); }
+      try { renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/jpeg', .55); PHUI.photos.push(url); if (PHUI.photos.length > 12) PHUI.photos.shift(); if (AC) { sfxNoise(.06, .16, 3000, 'highpass'); tone(1200, .12, 'sine', .08, 800); } say(' اتصورت! هتلاقيها في الصور', 2400); }
       catch (e) { say('الكاميرا علّقت... حاول تاني', 2400); }
       phRender();
     }
@@ -3190,15 +3190,15 @@ function phRender() {
           PHUI.vidChunks = [];
           const mr = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '' });
           mr.ondataavailable = ev => { if (ev.data && ev.data.size) PHUI.vidChunks.push(ev.data); };
-          mr.onstop = () => { PHUI.videos.push(URL.createObjectURL(new Blob(PHUI.vidChunks, { type: 'video/webm' }))); if (PHUI.videos.length > 6) PHUI.videos.shift(); PHUI.vidRec = null; say('🎥 الفيديو اتحفظ في المعرض', 2600); if (PH.open) phRender(); };
-          mr.start(400); PHUI.vidRec = mr; say('🔴 بيصوّر فيديو... دوس وقّف لما تخلص', 2600);
+          mr.onstop = () => { PHUI.videos.push(URL.createObjectURL(new Blob(PHUI.vidChunks, { type: 'video/webm' }))); if (PHUI.videos.length > 6) PHUI.videos.shift(); PHUI.vidRec = null; say(' الفيديو اتحفظ في المعرض', 2600); if (PH.open) phRender(); };
+          mr.start(400); PHUI.vidRec = mr; say(' بيصوّر فيديو... دوس وقّف لما تخلص', 2600);
         } catch (e) { say('المتصفح ده مش بيدعم تصوير فيديو من اللعبة', 3200); }
       }
       phRender();
     }
     else if (a === 'live') {
       const L = PHUI.live; L.on = !L.on;
-      if (L.on) { L.viewers = 3 + ((Math.random() * 9) | 0); L.t = 1; liveComment('أهل الحارة', 'يوسف فتح لايف! إيه اللي بيحصل عندك؟'); say('🔴 اللايف بدأ — الناس بتتفرج عليك', 3200); }
+      if (L.on) { L.viewers = 3 + ((Math.random() * 9) | 0); L.t = 1; liveComment('أهل الحارة', 'يوسف فتح لايف! إيه اللي بيحصل عندك؟'); say(' اللايف بدأ — الناس بتتفرج عليك', 3200); }
       else { liveComment('أهل الحارة', 'قفل اللايف... ربنا يستر عليك يا يوسف'); say('اللايف اتقفل', 2200); }
       phRender();
     }
@@ -3206,10 +3206,10 @@ function phRender() {
     else if (a === 'swreset') { PHUI.sw = 0; PHUI.swOn = false; phRender(); }
     else if (a === 'rec') { PHUI.recOn = !PHUI.recOn; if (!PHUI.recOn && PHUI.rec > 2 && Math.random() < .5) say('سمعت التسجيل... في صوت تنفس مش بتاعك', 3600); phRender(); }
     else if (a === 'music') { PHUI.musicOn = !PHUI.musicOn; if (PHUI.musicOn && AC) [220, 233, 277, 330, 349, 415, 466].forEach((f, i) => sfxTone(f, 1.1, 'triangle', .09, f * .995, i * .42)); phRender(); }
-    else if (a === 'qual') { const order = ['low', 'medium', 'high', 'ultra']; const nx = order[(order.indexOf(curQual) + 1) % 4]; $('qual').value = nx; applyQuality(nx); say('الجودة: ' + nx, 2000); phRender(); }
+    else if (a === 'qual') { const order = ['low', 'medium', 'm', 'ultra']; const nx = order[(order.indexOf(curQual) + 1) % 4]; $('qual').value = nx; applyQuality(nx); say('الجودة: ' + nx, 2000); phRender(); }
     else if (a === 'hudflash') { PHUI.hudFlash = !PHUI.hudFlash; try { localStorage.setItem('hara-hudflash', PHUI.hudFlash ? '1' : '0'); } catch (e) { } applyHudFlash(); phRender(); }
-    else if (a === 'buycan') { if ((S.cans || 0) >= 3) say('معاك ٣ علب خلاص', 2200); else { S.cans = (S.cans || 0) + 1; updHud(); sfxPickup(); say('🥫 خدت علبة تشتيت', 2400); } phRender(); }
-    else if (a === 'buybat') { S.bat = Math.min(100, S.bat + 60); updBat(); sfxPickup(); say('🔋 الكشاف اتشحن', 2400); phRender(); }
+    else if (a === 'buycan') { if ((S.cans || 0) >= 3) say('معاك ٣ علب خلاص', 2200); else { S.cans = (S.cans || 0) + 1; updHud(); sfxPickup(); say(' خدت علبة تشتيت', 2400); } phRender(); }
+    else if (a === 'buybat') { S.bat = Math.min(100, S.bat + 60); updBat(); sfxPickup(); say(' الكشاف اتشحن', 2400); phRender(); }
   }));
 }
 const LIVE_NAMES = ['أم كريم', 'حودة_الأسطورة', 'سوسو', 'عم حسنين', 'نونو', 'كابتن_مصر', 'زهرة الحارة', 'ابن الشارع', 'ميدو', 'حاجّة فاطمة', 'الغريب', 'بيبو'];
@@ -3230,7 +3230,7 @@ function liveTick(dt) {
     const box = $('phHearts');
     if (box && PH.open && PH.app === 'live') {
       const h = document.createElement('span');
-      h.textContent = ['❤️', '💛', '🔥', '😱'][(Math.random() * 4) | 0];
+      h.textContent = ['', '', '', ''][(Math.random() * 4) | 0];
       h.style.cssText = `position:absolute;bottom:6px;inset-inline-end:${8 + Math.random() * 46}px;font-size:${17 + Math.random() * 13}px;transition:all 1.7s ease-out;opacity:1;pointer-events:none`;
       box.appendChild(h);
       requestAnimationFrame(() => { h.style.transform = `translateY(-190px) translateX(${(Math.random() - .5) * 44}px) scale(1.35)`; h.style.opacity = '0'; });
@@ -3243,9 +3243,9 @@ function liveTick(dt) {
   const nearGra = Math.hypot(S.pos.x - 26, S.pos.z + 52) < 11;
   const lureShorts = S.lure && S.lure.st >= 4;
   let pool;
-  if (S.gState === 'chase' || (S.danger || 0) > .72) pool = ['اجريييي يا يوسف!! وراك!!', 'هي وراك بالظبط متبصش!', 'قلبي هيقف والله 😱', 'خش أي بيت بسرعة!', 'الصوت ده مش طبيعي...'];
+  if (S.gState === 'chase' || (S.danger || 0) > .72) pool = ['اجريييي يا يوسف!! وراك!!', 'هي وراك بالظبط متبصش!', 'قلبي هيقف والله ', 'خش أي بيت بسرعة!', 'الصوت ده مش طبيعي...'];
   else if (S.blackDur > 0) pool = ['النور قطع!! شفتوا اللي شفته؟', 'في وش ظهر في الضلمة ثانية', 'متتحركش يا يوسف متتحركش', 'الكهربا قطعت عندنا احنا كمان'];
-  else if (lureShorts) pool = ['يوسف انت بالشورت ليه؟! 😂', 'إيه اللي حصل في بيت الست يا نجم؟', 'الحارة كلها شافتك كده خلاص', 'دور على هدوم قبل ما الوحش يلاقيك'];
+  else if (lureShorts) pool = ['يوسف انت بالشورت ليه؟! ', 'إيه اللي حصل في بيت الست يا نجم؟', 'الحارة كلها شافتك كده خلاص', 'دور على هدوم قبل ما الوحش يلاقيك'];
   else if (nearGra) pool = ['متدخلش بيت الست يا يوسف', 'هي بتشاور لك من الشباك؟!', 'البيت ده محدش دخله وطلع', 'سمعت صوت رقص؟ ولا أنا بيتهيألي'];
   else if ((S.danger || 0) > .38) pool = ['في حاجة بتتحرك ورا الكشك...', 'خلي بالك، الصوت قرب', 'اطفي الكشاف شوية', 'أنا شايف عينين في آخر الشارع'];
   else if (Math.random() < .16) pool = ['روح شمال، الطريق أمان من هناك (يمكن)', 'أنا من الحارة وبقولك البوابة من الناحية التانية', 'متسمعش كلام اللي بيضللوك في الشات', 'اللي بيقولك اجري ده بيهزر، امشي عادي'];
@@ -3258,7 +3258,7 @@ function phTorchToggle() {
   phTorch = !phTorch; flashOn = phTorch;
   if (phTorch && PH.battery <= 2) { phTorch = false; flashOn = false; say('بطارية الموبايل فاضية'); return; }
   if (AC) sfxFlash(phTorch);
-  say(phTorch ? '🔦 كشاف الموبايل شغال' : 'كشاف الموبايل اتطفى', 1600);
+  say(phTorch ? ' كشاف الموبايل شغال' : 'كشاف الموبايل اتطفى', 1600);
 }
 function applyHudFlash() { const b = $('flashBtn'); if (b) b.style.display = PHUI.hudFlash ? 'block' : 'none'; }
 // تتش الهاتف: سوايب لفوق يفتح القفل، لتحت يرجع/يقفل، يمين وشمال صفحات
@@ -3306,7 +3306,7 @@ function phStartCall(id) {
 function phCallChoice(i) {
   if (!phCall || phCall.phase !== 'talk') return;
   const st = CALL_SCRIPT[phCall.step];
-  PH.log.push({ who: 'النجدة 122', at: phClockStr(), what: st.line + ' ← «' + st.choices[i] + '»' });
+  PH.log.push({ who: 'النجدة 122', at: phClockStr(), what: st.line + '  «' + st.choices[i] + '»' });
   if (AC) sfxTone(700 + i * 120, .18, 'triangle', .08);
   phCall.step++;
   if (phCall.step >= CALL_SCRIPT.length) { phEndCall(true); return; }
@@ -3333,14 +3333,14 @@ function phoneTick(dt) {
   if (phTorch && PH.battery <= 0) { phTorch = false; flashOn = false; say('كشاف الموبايل فصل — البطارية خلصت'); }
   if (phTorch && !flashOn && S.bat > 0) { /* نور الموبايل بيتحسب في flashTick عبر phTorch */ }
   const fresh = deliverMsgs(PH, phCtx());
-  if (fresh.length) { phUnread += fresh.length; say('📱 رسالة جديدة من ' + fresh[0].from + ' — دوس M', 4200); if (AC) { sfxTone(880, .16, 'sine', .1); sfxTone(1174, .22, 'sine', .1, null, .14); } phSave(); if (PH.open) phRender(); }
+  if (fresh.length) { phUnread += fresh.length; say(' رسالة جديدة من ' + fresh[0].from + ' — دوس M', 4200); if (AC) { sfxTone(880, .16, 'sine', .1); sfxTone(1174, .22, 'sine', .1, null, .14); } phSave(); if (PH.open) phRender(); }
   if (phCall && phCall.phase === 'ring') { phCall.t -= dt; if (phCall.t <= 0) { phCall.phase = 'talk'; if (AC) tone(660, .3, 'sine', .1, 880); playVoice('officer1', .95); phRender(); } }
   if (PH.policeComing && !PH.policeArrived) {
     policeT -= dt; sirenT -= dt;
     if (sirenT <= 0 && AC) { sirenT = 1.6; const k = Math.max(0, Math.min(1, 1 - policeT / 26)); sfxTone(700 + k * 300, .7, 'sine', .015 + k * .05, 1100 + k * 300); }
     if (policeT <= 0) {
       PH.policeArrived = true; phSave();
-      say('🚔 السرينة وصلت بره البوابة! هي اتلخبطت وبتجري ناحية الصوت — فرصتك تهرب', 6500);
+      say(' السرينة وصلت بره البوابة! هي اتلخبطت وبتجري ناحية الصوت — فرصتك تهرب', 6500);
       S.gState = 'investigate'; S.invT = 16; S.lastSeen = { x: GATE.x, z: GATE.z }; S.danger = Math.min(S.danger, .25);
       gateLight.color.set(0x66aaff);
       if (AC) for (let i = 0; i < 4; i++) sfxTone(800, .5, 'sine', .12, 1250, i * .55);
@@ -3354,7 +3354,7 @@ function phoneTick(dt) {
 function phoneInteract() {
   if (!PH.has && (S.level || 0) === 0 && Math.hypot(S.pos.x - phoneMesh.position.x, S.pos.z - phoneMesh.position.z) < 2.4) {
     PH.has = true; phoneMesh.visible = false; sfxPickup(); phSave();
-    say('📱 موبايلك! دوس M أو زر الموبايل عشان تفتحه — الشبكة هنا شبه ميتة', 5200);
+    say(' موبايلك! دوس M أو زر الموبايل عشان تفتحه — الشبكة هنا شبه ميتة', 5200);
     return true;
   }
   return false;
@@ -3484,7 +3484,7 @@ $('start').addEventListener('click', begin); $('again').addEventListener('click'
 const mm = $('mini'), mctx = mm.getContext('2d'); const MS = mm.width / 210; const mapBase = (() => { const c = document.createElement('canvas'); c.width = c.height = mm.width; const x = c.getContext('2d'); x.fillStyle = '#0a0c10'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#3b3f46'; for (const k of colliders) { if (k.x1 > 1e8) continue; x.fillRect((k.x0 + 105) * MS, (k.z0 + 105) * MS, Math.max(1, (k.x1 - k.x0) * MS), Math.max(1, (k.z1 - k.z0) * MS)); }
   const lab = (p, t, col) => { x.fillStyle = col; x.globalAlpha = .35; x.fillRect((p.x - 8 + 105) * MS, (p.z - 8 + 105) * MS, 16 * MS, 16 * MS); x.globalAlpha = 1; x.fillStyle = '#fff'; x.font = '9px Tahoma'; x.textAlign = 'center'; x.fillText(t, (p.x + 105) * MS, (p.z + 105) * MS + 3); };
   lab(SCH, 'مدرسة', '#caa'); lab(KHA, 'خرابة', '#a96'); lab(GRA, 'بيت ستك', '#9c8'); lab(CEM, 'مقابر', '#8ac');
-  x.fillStyle = '#e8d070'; for (const b of BEDROOMS) { x.fillText('🛏', (b[0] + 105) * MS, (b[1] + 105) * MS + 3); }
+  x.fillStyle = '#e8d070'; for (const b of BEDROOMS) { x.fillText('', (b[0] + 105) * MS, (b[1] + 105) * MS + 3); }
   x.fillStyle = '#d33'; x.fillRect((GATE.x + 105) * MS - 3, (GATE.z - 4 + 105) * MS, 4, 8 * MS); return c; })();
 function drawMiniTunnel() {
   const w = mm.width, h = mm.height, X0 = 74, X1 = 147, Z0 = 8, Z1 = 18;
@@ -3509,7 +3509,7 @@ function drawMini() {
 // quality presets: www/js/quality.js
 let Q = QUAL.high;
 let curQual = 'high';
-function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.toneMappingExposure = name === 'low' ? 1.05 : name === 'medium' ? 1.12 : name === 'ultra' ? 1.26 : 1.19; renderer.shadowMap.enabled = Q.sh > 0; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
+function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.toneMappingExposure = name === 'low' ? 1.26 : name === 'medium' ? 1.34 : name === 'ultra' ? 1.5 : 1.42; renderer.shadowMap.enabled = Q.sh > 0; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
 { let sv = null; try { sv = localStorage.getItem('hara-q'); } catch (e) { } const d = params.get('q') || sv || (isTouch ? 'medium' : 'high'); $('qual').value = QUAL[d] ? d : 'high'; applyQuality($('qual').value); }
 $('qual').addEventListener('change', e => applyQuality(e.target.value));
 document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('button') && typeof sfxUI === 'function') sfxUI(); }, true);
@@ -3731,7 +3731,7 @@ function update(dt) {
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
   { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
-  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .34 * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .4 * dm * (S.blackK == null ? 1 : S.blackK); }
+  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .55 * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .62 * dm * (S.blackK == null ? 1 : S.blackK); }
 
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
@@ -3795,7 +3795,7 @@ function update(dt) {
   let near = null, nd = 1e9;
   S.chantHintT = Math.max(0, (S.chantHintT || 0) - dt);
   for (const [idx, t] of talismans.entries()) { if (t.got || !t.m.visible) continue; t.m.rotation.y += dt * 1.5; t.m.position.y = 1.3 + Math.sin(S.t * 2 + t.m.position.x) * .15; const d = Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z); if (d < nd) { nd = d; near = t; }
-    if (d < 2.3 && !S.chant && !(S.chantHintT > 0)) { S.chantHintT = 15; say('اضغط ✋ واقف مكانك عشان تفك الحجاب', 3200); } }
+    if (d < 2.3 && !S.chant && !(S.chantHintT > 0)) { S.chantHintT = 15; say('اضغط  واقف مكانك عشان تفك الحجاب', 3200); } }
   // --- ritual chant: stay still 2.6s, the noise pulls the monster to you ---
   if (S.chant) { const C = S.chant, tt = talismans[C.idx];
     if (!tt || tt.got || !tt.m.visible) S.chant = null;
@@ -3879,7 +3879,7 @@ function watchTick(dt) {
   if (!WATCH) {
     new GLTFLoader().load('people/nexmora.glb', g => {
       const o = unitize(g.scene); prepPerson(o, 1.95);
-      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xb5aea0, roughness: 1, metalness: 0, emissive: 0x141310, emissiveIntensity: .5, map: m.material.map || null }); m.castShadow = true; } });
+      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .95, metalness: 0, emissive: 0x3a3830, emissiveIntensity: .85, map: m.material.map || null }); m.castShadow = true; } });
       const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
     }, undefined, () => {});
   }
@@ -3888,7 +3888,7 @@ function watchTick(dt) {
   if (watchShow > 0) {
     watchShow -= dt;
     WATCH.rotation.y = Math.atan2(-dx, -dz);
-    if (d < 11 || watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(22, 40); }
+    if (d < 7 || watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(22, 40); }
   } else {
     watchCool -= dt;
     if (watchCool <= 0) {
@@ -3896,15 +3896,15 @@ function watchTick(dt) {
       for (const L of lamps) {
         if (!L.on) continue;
         const lx = L.x - S.pos.x, lz = L.z - S.pos.z, ld = Math.hypot(lx, lz);
-        if (ld < 16 || ld > 30) continue;
+        if (ld < 8 || ld > 16) continue;
         const ang = Math.atan2(lx, lz) - S.yaw, ad = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang)));
         if (ad > .55) continue;
         if (ld < bd) { bd = ld; best = L; }
       }
       let wx, wz;
       if (best) { wx = best.x + rr(-.9, .9); wz = best.z + rr(-.9, .9); }
-      else { const a = S.yaw + rr(-.3, .3), dd2 = rr(16, 22); wx = S.pos.x + Math.sin(a) * dd2; wz = S.pos.z + Math.cos(a) * dd2; }
-      if (!spotFree(wx, wz, .7)) { const a2 = S.yaw + rr(-.5, .5), d3 = rr(16, 22); wx = S.pos.x + Math.sin(a2) * d3; wz = S.pos.z + Math.cos(a2) * d3; }
+      else { const a = S.yaw + rr(-.3, .3), dd2 = rr(9, 12.5); wx = S.pos.x + Math.sin(a) * dd2; wz = S.pos.z + Math.cos(a) * dd2; }
+      if (!spotFree(wx, wz, .7)) { const a2 = S.yaw + rr(-.5, .5), d3 = rr(9, 12.5); wx = S.pos.x + Math.sin(a2) * d3; wz = S.pos.z + Math.cos(a2) * d3; }
       WATCH.position.set(wx, 0, wz); WATCH.visible = true; watchShow = rr(8, 13);
       if (AC) { tone(36, 2.6, 'sine', .04); sfxNoise(2.4, .028, 210, 'bandpass', .65); }
     }
@@ -3919,7 +3919,7 @@ function followTick(dt) {
 }
 function frame() {
   const dt = Math.min(clock.getDelta(), .05);
-  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
+  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'm', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run && !TUN.waitResume) update(dt);
   if (S.run) cullTick(dt);
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
@@ -4116,8 +4116,31 @@ function buildHand() {
   led.position.set(.04, .128, -.009); phone3d.add(led);
   phone3d.position.set(.155, -.085, -.685); phone3d.rotation.set(-.1, -.3, .05);
   rig.add(phone3d);
+  // ---- سكينة حقيقية: سماكة + حد + لمعة على الحد ----
+  const knife = new THREE.Group(); knife.name = 'knife3d';
+  const steel = new THREE.MeshStandardMaterial({ color: 0xb9c3cc, roughness: .22, metalness: .95 });
+  const edgeM = new THREE.MeshStandardMaterial({ color: 0xeaf2fb, roughness: .05, metalness: 1, emissive: 0x1d2b3a, emissiveIntensity: .6 });
+  const gripM = new THREE.MeshStandardMaterial({ color: 0x241c14, roughness: .82, metalness: .05 });
+  const bolM = new THREE.MeshStandardMaterial({ color: 0x8a8f95, roughness: .35, metalness: .85 });
+  const bs = new THREE.Shape();
+  bs.moveTo(0, -.011); bs.lineTo(.02, -.012); bs.lineTo(.10, -.006); bs.lineTo(.185, .004);
+  bs.lineTo(.196, .012); bs.lineTo(.10, .020); bs.lineTo(.02, .017); bs.lineTo(0, .013); bs.closePath();
+  const bladeG = new THREE.ExtrudeGeometry(bs, { depth: .005, bevelEnabled: true, bevelSize: .0012, bevelThickness: .0012, bevelSegments: 2, curveSegments: 2 });
+  bladeG.translate(0, 0, -.0025);
+  const blade = new THREE.Mesh(bladeG, steel); knife.add(blade);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(.17, .0022, .0016), edgeM);
+  edge.position.set(.093, -.0095, 0); edge.rotation.z = .055; knife.add(edge);
+  const bolster = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .016, 12), bolM);
+  bolster.rotation.z = Math.PI / 2; bolster.position.set(-.006, .001, 0); knife.add(bolster);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.0115, .0125, .095, 14), gripM);
+  grip.rotation.z = Math.PI / 2; grip.position.set(-.062, .0005, 0); knife.add(grip);
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(.0125, 12, 10), bolM);
+  pommel.position.set(-.111, .0005, 0); knife.add(pommel);
+  knife.position.set(.175, -.135, -.70); knife.rotation.set(-.16, -.42, .30);
+  rig.add(knife);
+
   rig.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } });
-  handRig = { rig, palmG, fingers, thumbBase, thumbJoint, phone3d, led, arm };
+  handRig = { rig, palmG, fingers, thumbBase, thumbJoint, phone3d, led, arm, knife };
   return handRig;
 }
 function handTap(e) {
@@ -4153,7 +4176,7 @@ function armsTick(dt) {
     .34 - e * .34 + Math.sin(S.bob * 2 + 1) * (.003 + mv * .008) - (S.pitch || 0) * .07,
     -.22 + e * .22,
     .14 - e * .14 + Math.sin(S.bob) * (.004 + mv * .012));
-  handRig.phone3d.visible = e > .55;
+  handRig.phone3d.visible = e > .55; if (handRig.knife) handRig.knife.visible = e < .55;
   handRig.led.material.emissiveIntensity = (typeof phTorch !== 'undefined' && phTorch) ? 3.2 : 0;
   // صوابع تشد على الهاتف وهو طالع، وترخي وهو نازل
   const curl = .55 + e * .5;
