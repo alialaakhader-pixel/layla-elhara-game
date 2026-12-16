@@ -975,7 +975,7 @@ function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: .98, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0xa9a08a, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x9e9682, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
@@ -1073,9 +1073,7 @@ function buildWatcher() {
   seg2(.154, .196, .34, 1.15, .35, 1.6, .82).rotation.z = -.04;
   seg2(.15, .192, .3, 1.17, 2.15, 1.5, .8).rotation.z = .05;
   seg2(.152, .19, .26, 1.2, 3.85, 1.35, .82).rotation.z = -.06;
-  for (const s of [-1, 1]) bx(.17, .02, .15, cloth, s * .125, s < 0 ? 1.76 : 1.72, .01, 0, 0, s * .12);
-  bx(.055, .5, .012, cloth, .03, 1.5, .105, 0, 0, .38);
-  bx(.05, .42, .012, cloth, -.05, 1.42, .1, 0, 0, -.52);
+  for (const s of [-1, 1]) bx(.115, .018, .13, cloth, s * .115, (s < 0 ? 1.76 : 1.72) - .015, .012, 0, 0, s * .26);
   for (let i = 0; i < 9; i++) {
     const a2 = i / 9 * 6.28 + .2, m = new THREE.Mesh(new THREE.ConeGeometry(.032, .1 + (i % 4) * .045, 4), cloth);
     m.position.set(Math.cos(a2) * .168, .93 - (i % 3) * .02, Math.sin(a2) * .168 * .82);
