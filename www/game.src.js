@@ -995,7 +995,8 @@ function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x8f8672, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x24221c, emissiveIntensity: .32 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x7e7663, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x201e18, emissiveIntensity: .28 });
+  const cloth2 = new THREE.MeshStandardMaterial({ color: 0x6d6654, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1914, emissiveIntensity: .24 });
   const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
@@ -1083,13 +1084,14 @@ function buildWatcher() {
   };
   const rag = (th, yTop, h, w, rad, jag) => {
     const grp = new THREE.Group(); grp.rotation.y = th; g.add(grp);
-    const main = new THREE.Mesh(new THREE.BoxGeometry(w, h * .76, .01), cloth);
+    const cm = (Math.round(th * 10) % 2) ? cloth2 : cloth;
+    const main = new THREE.Mesh(new THREE.BoxGeometry(w, h * .76, .01), cm);
     main.position.set(0, yTop - h * .38, rad); main.rotation.set(.06 * jag, .13 * jag, .1 * jag);
     main.castShadow = true; grp.add(main);
     const frags = [[w * .5, .15, -.26], [w * .36, .21, .05], [w * .28, .11, .3]];
     for (let i = 0; i < 3; i++) {
       const f = frags[i], hh = h * f[1];
-      const m = new THREE.Mesh(new THREE.BoxGeometry(f[0], hh, .01), cloth);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(f[0], hh, .01), i === 1 ? cloth2 : cm);
       m.position.set(w * f[2], yTop - h * .76 - hh * .45, rad - .004);
       m.rotation.set(.06 * jag, .13 * jag, (i - 1) * .13);
       m.castShadow = true; grp.add(m);
