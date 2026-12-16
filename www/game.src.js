@@ -502,7 +502,7 @@ function woodChair(x, z, rot) {
   const L = [];
   for (let n = 0; n < 26; n++) { const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-80, 80); const y = rr(5.4, 7.6); L.push({ alongX, sc, t, y }); }
   const lineM = new THREE.InstancedMesh(new THREE.BoxGeometry(8, .02, .02), dark, L.length);
-  const clothM = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .95, .016), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, emissive: 0x24241e, emissiveIntensity: 1 }), L.length * 4);
+  const clothM = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .95, .016), new THREE.MeshStandardMaterial({ color: 0x6a6558, side: THREE.DoubleSide, roughness: 1, emissive: 0x141310, emissiveIntensity: .5 }), L.length * 4);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(1, 1, 1), p3 = new THREE.Vector3(), eu = new THREE.Euler();
   const cols = [0xbdbdab, 0x9c6262, 0x6b7d95, 0xa89a6a]; const cc = new THREE.Color();
   let ci = 0;
@@ -975,7 +975,7 @@ function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0xcfc7b4, roughness: .96, metalness: 0, emissive: 0x3a372f, emissiveIntensity: .55 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x8d8677, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2a2822, emissiveIntensity: .55 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x7d7668, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x24221d, emissiveIntensity: .5 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xe6e0cc, roughness: .5, emissive: 0x6a6250, emissiveIntensity: .9 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
@@ -1002,26 +1002,28 @@ function buildWatcher() {
   }
   // رقبة وراس طويل
   add(new THREE.CylinderGeometry(.042, .05, .13, 10), skin, 0, 1.76, 0);
-  const head = new THREE.Group(); head.position.set(0, 1.9, .01); g.add(head);
+  const head = new THREE.Group(); head.position.set(0, 1.88, .03); head.rotation.x = .12; g.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
   skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
   const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
   jaw.position.set(0, -.085, .012); jaw.castShadow = true; head.add(jaw);
   // عينين غايرتين جوّا حفر
   for (const s of [-1, 1]) {
-    const sock = new THREE.Mesh(new THREE.SphereGeometry(.032, 12, 10), dark);
-    sock.position.set(s * .038, .012, .078); sock.scale.set(1, .82, .7); head.add(sock);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.017, 12, 10), eyeM);
-    eye.position.set(s * .038, .012, .09); head.add(eye);
+    const sock = new THREE.Mesh(new THREE.SphereGeometry(.042, 12, 10), dark);
+    sock.position.set(s * .04, .008, .072); sock.scale.set(1.05, .95, .75); head.add(sock);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 10), eyeM);
+    eye.position.set(s * .04, .006, .088); head.add(eye);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.055, .012, .02), dark);
+    brow.position.set(s * .04, .045, .082); brow.rotation.z = s * .18; head.add(brow);
   }
   // بوز عضمي وفم مفتوح بسنان
   const nose = new THREE.Mesh(new THREE.ConeGeometry(.016, .045, 8), skin);
   nose.position.set(0, -.022, .088); nose.rotation.x = 1.35; head.add(nose);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.052, .062, .02), dark);
-  mouth.position.set(0, -.075, .076); head.add(mouth);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.072, .085, .03), dark);
+  mouth.position.set(0, -.072, .072); mouth.rotation.x = .12; head.add(mouth);
   for (let i = 0; i < 4; i++) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(.009, .014, .006), toothM);
-    t.position.set(-.018 + i * .012, -.05, .085); head.add(t);
+    t.position.set(-.024 + i * .016, -.042, .086); head.add(t);
   }
   // كفن ممزق حوالين الجسم
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.175, .27, 1.02, 16, 1, false), cloth);
