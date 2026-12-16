@@ -971,14 +971,35 @@ function watcherClothTex() {
   for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(70,64,54,${(0.05 + Math.random() * .18).toFixed(2)})`; x.fillRect(Math.random() * 128, Math.random() * 256, 2 + Math.random() * 16, 2 + Math.random() * 22); }
   return tex(c);
 }
+function watcherTorsoTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#8a8375'; x.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 170; i++) {
+    x.fillStyle = `rgba(${38 + (Math.random() * 60 | 0)},${36 + (Math.random() * 55 | 0)},${28 + (Math.random() * 45 | 0)},${(.06 + Math.random() * .18).toFixed(2)})`;
+    const r = 2 + Math.random() * 13; x.beginPath(); x.arc(Math.random() * 128, Math.random() * 256, r, 0, 6.3); x.fill();
+  }
+  for (let i = 0; i < 4; i++) {
+    const y = 52 + i * 36;
+    const gr = x.createLinearGradient(0, y - 10, 0, y + 10);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.42, 'rgba(26,22,16,.6)');
+    gr.addColorStop(.58, 'rgba(26,22,16,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.fillRect(0, y - 10, 128, 20);
+    const gl = x.createLinearGradient(0, y + 10, 0, y + 20);
+    gl.addColorStop(0, 'rgba(196,188,168,.3)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gl; x.fillRect(0, y + 10, 128, 10);
+  }
+  return tex(c);
+}
 function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
-  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: .98, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
+  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
   const cloth = new THREE.MeshStandardMaterial({ color: 0x9e9682, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
+  const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
-  const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
+  const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 1 });
   const UP = new THREE.Vector3(0, 1, 0);
   const limb = (a, b, r1, r2, mat, seg) => {
     const A = new THREE.Vector3(a[0], a[1], a[2]), B = new THREE.Vector3(b[0], b[1], b[2]);
@@ -1011,21 +1032,15 @@ function buildWatcher() {
   }
   // ---------- حوض وقفص صدري بعضم باين ----------
   const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(.125, .1, .22, 12), skin);
-  pelvis.position.set(0, 1.19, 0); pelvis.scale.set(1, 1, .8); pelvis.castShadow = true; g.add(pelvis);
-  const ribs = new THREE.Mesh(new THREE.CylinderGeometry(.122, .098, .48, 12), skin);
-  ribs.position.set(0, 1.52, 0); ribs.scale.set(1, 1, .74); ribs.castShadow = true; g.add(ribs);
-  for (let i = 0; i < 4; i++) {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(.117 - i * .004, .0085, 6, 14), skin);
-    t.position.set(0, 1.36 + i * .1, 0); t.rotation.x = Math.PI / 2; t.scale.set(1, 1, .74);
-    t.castShadow = true; g.add(t);
-  }
-  for (let i = 0; i < 5; i++) ball(0, 1.3 + i * .1, -.095, .022, skin, .8, 1.1, .8);
-  bx(.05, .4, .03, skin, 0, 1.52, .078);
+  pelvis.position.set(0, 1.19, -.015); pelvis.rotation.x = -.06; pelvis.scale.set(1, 1, .8); pelvis.castShadow = true; g.add(pelvis);
+  const ribs = new THREE.Mesh(new THREE.CylinderGeometry(.12, .098, .48, 18, 1, false), torso);
+  ribs.position.set(0, 1.52, .012); ribs.rotation.x = .12; ribs.scale.set(1, 1, .76); ribs.castShadow = true; g.add(ribs);
+  for (let i = 0; i < 5; i++) ball(0, 1.31 + i * .095, -.084 + i * .008, .019, skin, .8, 1.1, .8);
   // ---------- أكتاف ضيقة مايلة لقدام (كتف أعلى من التاني) ----------
   for (const s of [-1, 1]) {
-    const sy = s < 0 ? 1.75 : 1.71;
-    ball(s * .148, sy, .012, .052, skin, 1.15, 1, 1.1);
-    limb([s * .05, sy + .02, -.01], [s * .145, sy, .012], .03, .036, skin, 8);
+    const sy = s < 0 ? 1.72 : 1.685;
+    limb([0, 1.82, .03], [s * .132, sy, .035], .044, .028, torso, 10);
+    ball(s * .14, sy - .008, .035, .044, skin, 1.1, 1.05, 1.05);
   }
   // ---------- دراعات طويلة لتحت الركبة ----------
   for (const s of [-1, 1]) {
@@ -1038,8 +1053,8 @@ function buildWatcher() {
     for (let f = 0; f < 3; f++) limb([s * .252, .645, .09], [s * (.238 + f * .012), .585, .1 + f * .008], .007, .005, skin, 5);
   }
   // ---------- رقبة وراس صغير نسبيًا ----------
-  limb([0, 1.72, -.01], [0, 1.9, .035], .045, .038, skin, 10);
-  const head = new THREE.Group(); head.position.set(0, 1.98, .05); head.rotation.x = .14; head.rotation.z = .2; head.scale.set(.8, .78, .8); g.add(head);
+  limb([0, 1.70, -.03], [0, 1.88, .075], .046, .035, torso, 10);
+  const head = new THREE.Group(); head.position.set(0, 1.955, .105); head.rotation.x = .22; head.rotation.z = .2; head.scale.set(.8, .78, .8); g.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
   skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
   const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
@@ -1066,14 +1081,20 @@ function buildWatcher() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 12, 1, true, tS, tL), cloth);
     m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; g.add(m); return m;
   };
-  seg2(.152, .138, .46, 1.55, .55, 1.35, .8).rotation.z = .05;
-  seg2(.148, .132, .38, 1.6, 2.05, 1.05, .78).rotation.z = -.07;
-  seg2(.15, .134, .44, 1.54, 3.35, 1.25, .8).rotation.z = .06;
-  seg2(.146, .13, .34, 1.62, 4.75, .95, .78).rotation.z = -.05;
-  seg2(.154, .196, .34, 1.15, .35, 1.6, .82).rotation.z = -.04;
-  seg2(.15, .192, .3, 1.17, 2.15, 1.5, .8).rotation.z = .05;
-  seg2(.152, .19, .26, 1.2, 3.85, 1.35, .82).rotation.z = -.06;
-  for (const s of [-1, 1]) bx(.115, .018, .13, cloth, s * .115, (s < 0 ? 1.76 : 1.72) - .015, .012, 0, 0, s * .26);
+  const rag = (th, yTop, h, w, lat) => {
+    const grp = new THREE.Group(); grp.rotation.y = th; g.add(grp);
+    for (let i = 0; i < 3; i++) {
+      const hh = h / 3 * (i === 2 ? .74 : 1.06);
+      const ww = w * (1 - i * .19) * (i === 1 ? 1.09 : 1);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, .011), cloth);
+      m.position.set((i % 2 ? .012 : -.009) + lat, yTop - h / 3 * (i + .47), .151 + i * .006);
+      m.rotation.z = (i % 2 ? .1 : -.08); m.castShadow = true; grp.add(m);
+    }
+    return grp;
+  };
+  rag(.35, 1.79, .46, .175, 0); rag(1.15, 1.74, .33, .13, .012); rag(2.1, 1.78, .43, .155, -.01);
+  rag(3.3, 1.76, .37, .14, 0); rag(4.4, 1.8, .45, .165, .01); rag(5.4, 1.73, .29, .12, 0);
+  rag(.9, 1.33, .35, .185, 0); rag(2.6, 1.3, .3, .16, .012); rag(4.3, 1.34, .37, .17, -.012); rag(5.9, 1.28, .25, .14, 0);
   for (let i = 0; i < 9; i++) {
     const a2 = i / 9 * 6.28 + .2, m = new THREE.Mesh(new THREE.ConeGeometry(.032, .1 + (i % 4) * .045, 4), cloth);
     m.position.set(Math.cos(a2) * .168, .93 - (i % 3) * .02, Math.sin(a2) * .168 * .82);
