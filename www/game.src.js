@@ -991,127 +991,137 @@ function watcherTorsoTex() {
   }
   return tex(c);
 }
+function watcherLimbTex() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#8a8375'; x.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 95; i++) {
+    x.fillStyle = `rgba(${40 + (Math.random() * 50 | 0)},${36 + (Math.random() * 46 | 0)},${28 + (Math.random() * 38 | 0)},${(.05 + Math.random() * .16).toFixed(2)})`;
+    const r = 1 + Math.random() * 7; x.beginPath(); x.arc(Math.random() * 64, Math.random() * 128, r, 0, 6.3); x.fill();
+  }
+  for (let i = 0; i < 6; i++) {
+    x.strokeStyle = `rgba(50,44,36,${(.2 + Math.random() * .24).toFixed(2)})`;
+    x.lineWidth = .8 + Math.random() * 1.5; x.beginPath();
+    let px = Math.random() * 64, py = 0; x.moveTo(px, py);
+    for (let k = 0; k < 7; k++) { px += (Math.random() - .5) * 13; py += 19; x.lineTo(px, py); }
+    x.stroke();
+  }
+  return tex(c);
+}
 function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
-  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
+  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .4 });
+  const limbM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x847d6c, roughness: 1, metalness: 0, emissive: 0x232019, emissiveIntensity: .38 });
+  const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .4 });
   const cloth = new THREE.MeshStandardMaterial({ color: 0x7e7663, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x201e18, emissiveIntensity: .28 });
   const cloth2 = new THREE.MeshStandardMaterial({ color: 0x6d6654, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1914, emissiveIntensity: .24 });
-  const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 1 });
   const UP = new THREE.Vector3(0, 1, 0);
-  const limb = (a, b, r1, r2, mat, seg) => {
+  const grp = (px, py, pz, parent) => { const o = new THREE.Group(); o.position.set(px, py, pz); (parent || g).add(o); return o; };
+  const mesh = (geo, mat, px, py, pz, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; (parent || g).add(m); return m; };
+  const limbIn = (parent, a, b, r1, r2, mat, seg) => {
     const A = new THREE.Vector3(a[0], a[1], a[2]), B = new THREE.Vector3(b[0], b[1], b[2]);
     const dir = new THREE.Vector3().subVectors(B, A); const len = dir.length();
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, len, seg || 8), mat);
     m.position.copy(A).add(B).multiplyScalar(.5);
     m.quaternion.setFromUnitVectors(UP, dir.normalize());
-    m.castShadow = true; g.add(m); return m;
+    m.castShadow = true; parent.add(m); return m;
   };
-  const ball = (x, y, z, r, mat, sx, sy, sz) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
-    m.position.set(x, y, z); m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
-    m.castShadow = true; g.add(m); return m;
-  };
-  const bx = (w, h, d, mat, x, y, z, rx, ry, rz) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
-    m.castShadow = true; g.add(m); return m;
-  };
-  // ---------- رجلين: ركبة وكعب باينين ----------
+  // ===== رجلين بمفاصل (ورك + ركبة) =====
+  const hips = [], knees = [];
   for (const s of [-1, 1]) {
-    const hip = [s * .085, 1.16, 0], knee = [s * .078, .66, .015], ankle = [s * .072, .1, -.005];
-    limb(ankle, knee, .026, .034, skin, 9);
-    limb(knee, hip, .032, .043, skin, 9);
-    ball(knee[0], knee[1], knee[2] + .012, .04, skin, 1, .95, 1.05);
-    ball(ankle[0], .06, -.03, .028, skin, 1, .9, 1.3);
-    bx(.075, .04, .17, skin, s * .075, .028, .055, 0, s * .06, 0);
-    bx(.055, .022, .05, skin, s * .078, .022, .145, 0, s * .06, 0);
-    ball(hip[0], hip[1], 0, .05, skin, 1.1, 1, 1);
+    const hip = grp(s * .082, 1.16, 0);
+    mesh(new THREE.CylinderGeometry(.028, .036, .5, 10), limbM, 0, -.25, 0, hip);
+    const knee = grp(0, -.5, 0, hip);
+    mesh(new THREE.CylinderGeometry(.019, .026, .54, 10), limbM, 0, -.27, 0, knee);
+    mesh(new THREE.SphereGeometry(.03, 10, 8), limbM, 0, 0, .006, knee);
+    mesh(new THREE.BoxGeometry(.068, .032, .15), limbM, 0, -.555, .045, knee);
+    mesh(new THREE.BoxGeometry(.046, .018, .05), limbM, 0, -.565, .125, knee);
+    hip.rotation.x = s < 0 ? .05 : -.03;
+    knee.rotation.x = -.12;
+    hips.push(hip); knees.push(knee);
   }
-  // ---------- حوض وقفص صدري بعضم باين ----------
-  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(.125, .1, .22, 12), skin);
-  pelvis.position.set(0, 1.19, -.015); pelvis.rotation.x = -.06; pelvis.scale.set(1, 1, .8); pelvis.castShadow = true; g.add(pelvis);
-  const ribs = new THREE.Mesh(new THREE.CylinderGeometry(.12, .098, .48, 18, 1, false), torso);
-  ribs.position.set(0, 1.52, .012); ribs.rotation.x = .12; ribs.scale.set(1, 1, .76); ribs.castShadow = true; g.add(ribs);
-  for (let i = 0; i < 5; i++) ball(0, 1.31 + i * .095, -.084 + i * .008, .019, skin, .8, 1.1, .8);
-  // ---------- أكتاف ضيقة مايلة لقدام (كتف أعلى من التاني) ----------
+  // ===== حوض أنحف من القفص =====
+  const pelvis = mesh(new THREE.CylinderGeometry(.098, .076, .2, 12), skin, 0, 1.19, -.015);
+  pelvis.rotation.x = -.06; pelvis.scale.set(1, 1, .82);
+  // ===== جذع وقفص صدري =====
+  const chest = grp(0, 1.24, 0); chest.rotation.x = .12;
+  const ribs = mesh(new THREE.CylinderGeometry(.118, .09, .46, 18, 1, false), torso, 0, .26, 0, chest);
+  ribs.scale.set(1, 1, .76);
+  for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(.017, 8, 6), skin, 0, .1 + i * .085, -.075 + i * .008, chest);
+  // ===== كتف مايل =====
+  const shG = [], elG = [];
   for (const s of [-1, 1]) {
-    const sy = s < 0 ? 1.72 : 1.685;
-    limb([0, 1.82, .03], [s * .132, sy, .035], .044, .028, torso, 10);
-    ball(s * .14, sy - .008, .035, .044, skin, 1.1, 1.05, 1.05);
-  }
-  // ---------- دراعات طويلة لتحت الركبة ----------
-  for (const s of [-1, 1]) {
-    const sy = s < 0 ? 1.75 : 1.71;
-    const sh = [s * .155, sy, .012], el = [s * .225, 1.26, .05], wr = [s * .245, .78, .085];
-    limb(sh, el, .031, .025, skin, 9);
-    ball(el[0], el[1], el[2], .033, skin, 1.1, 1.15, 1.1);
-    limb(el, wr, .025, .019, skin, 9);
-    limb(wr, [s * .252, .63, .095], .019, .013, skin, 7);
-    for (let f = 0; f < 3; f++) limb([s * .252, .645, .09], [s * (.238 + f * .012), .585, .1 + f * .008], .007, .005, skin, 5);
-  }
-  // ---------- رقبة وراس صغير نسبيًا ----------
-  limb([0, 1.70, -.03], [0, 1.88, .075], .046, .035, torso, 10);
-  const head = new THREE.Group(); head.position.set(0, 1.95, .085); head.rotation.x = .22; head.rotation.z = .2; head.scale.set(.8, .78, .8); g.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
-  skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
-  const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
-  jaw.position.set(0, -.085, .012); jaw.castShadow = true; head.add(jaw);
-  for (const s of [-1, 1]) {
-    const sock = new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 12), dark);
-    sock.position.set(s * .042, .006, .054); sock.scale.set(1.12, .95, .95); head.add(sock);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.012, 12, 10), eyeM);
-    eye.position.set(s * .042, .004, .099); head.add(eye);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(.064, .015, .024), dark);
-    brow.position.set(s * .042, .05, .078); brow.rotation.z = s * .22; head.add(brow);
-  }
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(.016, .045, 8), skin);
-  nose.position.set(0, -.022, .088); nose.rotation.x = 1.35; head.add(nose);
-  const mouthM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, emissive: 0x000000 });
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.1, .115, .055), mouthM);
-  mouth.position.set(0, -.082, .056); mouth.rotation.x = .14; head.add(mouth);
-  for (let i = 0; i < 4; i++) {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(.009, .014, .006), toothM);
-    t.position.set(-.034 + i * .0226, -.05, .081); t.scale.set(1.35, 1.9, 1); head.add(t);
-  }
-  // ---------- هدوم رقيقة مقطعة فوق الجسم (فتحات وياقة مفتوحة) ----------
-  const seg2 = (rT, rB, h, y, tS, tL, zs) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 12, 1, true, tS, tL), cloth);
-    m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; g.add(m); return m;
-  };
-  const rag = (th, yTop, h, w, rad, jag) => {
-    const grp = new THREE.Group(); grp.rotation.y = th; g.add(grp);
-    const cm = (Math.round(th * 10) % 2) ? cloth2 : cloth;
-    const main = new THREE.Mesh(new THREE.BoxGeometry(w, h * .76, .01), cm);
-    main.position.set(0, yTop - h * .38, rad); main.rotation.set(.06 * jag, .13 * jag, .1 * jag);
-    main.castShadow = true; grp.add(main);
-    const frags = [[w * .5, .15, -.26], [w * .36, .21, .05], [w * .28, .11, .3]];
-    for (let i = 0; i < 3; i++) {
-      const f = frags[i], hh = h * f[1];
-      const m = new THREE.Mesh(new THREE.BoxGeometry(f[0], hh, .01), i === 1 ? cloth2 : cm);
-      m.position.set(w * f[2], yTop - h * .76 - hh * .45, rad - .004);
-      m.rotation.set(.06 * jag, .13 * jag, (i - 1) * .13);
-      m.castShadow = true; grp.add(m);
+    const sy = s < 0 ? .49 : .455;
+    limbIn(chest, [0, .55, .02], [s * .128, sy, .03], .04, .026, torso, 10);
+    const sh = grp(s * .134, sy, .03, chest);
+    sh.rotation.z = s * .16; sh.rotation.x = s < 0 ? .06 : .1;
+    mesh(new THREE.SphereGeometry(.038, 10, 8), limbM, 0, 0, 0, sh);
+    mesh(new THREE.CylinderGeometry(.021, .028, .44, 9), limbM, 0, -.22, 0, sh);
+    const el = grp(0, -.44, 0, sh);
+    el.rotation.x = -.24;
+    mesh(new THREE.SphereGeometry(.026, 9, 7), limbM, 0, 0, 0, el);
+    mesh(new THREE.CylinderGeometry(.016, .021, .46, 9), limbM, 0, -.23, 0, el);
+    const hand = grp(0, -.46, 0, el);
+    mesh(new THREE.BoxGeometry(.042, .075, .026), limbM, 0, -.036, .004, hand);
+    for (let f = 0; f < 3; f++) {
+      const fg = grp((f - 1) * .015, -.075, .004, hand);
+      fg.rotation.x = -.5 - f * .12;
+      mesh(new THREE.CylinderGeometry(.006, .005, .052, 6), limbM, 0, -.026, 0, fg);
+      const fg2 = grp(0, -.052, 0, fg); fg2.rotation.x = -.55;
+      mesh(new THREE.CylinderGeometry(.0045, .0035, .042, 6), limbM, 0, -.021, 0, fg2);
     }
-    return grp;
+    const th = grp(.022, -.03, -.01, hand); th.rotation.set(-.3, 0, -.7);
+    mesh(new THREE.CylinderGeometry(.006, .005, .05, 6), limbM, 0, -.025, 0, th);
+    shG.push(sh); elG.push(el);
+  }
+  // ===== رقبة وراس =====
+  limbIn(chest, [0, .48, -.03], [0, .63, .07], .038, .03, limbM);
+  const head = grp(0, .7, .09, chest);
+  head.rotation.set(.2, 0, .18); head.scale.set(.8, .78, .8);
+  const skull = mesh(new THREE.SphereGeometry(.098, 16, 12), skin, 0, 0, 0, head);
+  skull.scale.set(.86, 1.18, .92);
+  mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin, 0, -.085, .012, head);
+  for (const s of [-1, 1]) {
+    const sock = mesh(new THREE.SphereGeometry(.05, 14, 12), dark, s * .042, .006, .054, head);
+    sock.scale.set(1.12, .95, .95);
+    mesh(new THREE.SphereGeometry(.012, 12, 10), eyeM, s * .042, .004, .099, head);
+    const brow = mesh(new THREE.BoxGeometry(.064, .015, .024), dark, s * .042, .05, .078, head);
+    brow.rotation.z = s * .22;
+  }
+  const nose = mesh(new THREE.ConeGeometry(.016, .045, 8), skin, 0, -.022, .088, head);
+  nose.rotation.x = 1.35;
+  const mouthM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 });
+  const mouth = mesh(new THREE.BoxGeometry(.1, .115, .055), mouthM, 0, -.082, .056, head);
+  mouth.rotation.x = .14;
+  for (let i = 0; i < 4; i++) {
+    const t = mesh(new THREE.BoxGeometry(.009, .014, .006), toothM, -.034 + i * .0226, -.05, .081, head);
+    t.scale.set(1.35, 1.9, 1);
+  }
+  // ===== قماش منحني حوالين الجسم =====
+  const panel = (parent, rad, h, y, t0, tl, zs, mat) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.06, h, 10, 1, true, t0, tl), mat);
+    m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; parent.add(m); return m;
   };
-  rag(.22, 1.8, .5, .15, .15, 1); rag(.78, 1.74, .34, .12, .158, -1);
-  rag(1.34, 1.79, .46, .14, .148, 1); rag(1.92, 1.76, .3, .11, .162, -1);
-  rag(2.5, 1.81, .5, .15, .146, -1); rag(3.08, 1.75, .38, .13, .159, 1);
-  rag(3.66, 1.8, .47, .145, .149, -1); rag(4.24, 1.73, .32, .12, .161, 1);
-  rag(4.82, 1.79, .44, .14, .147, -1); rag(5.4, 1.76, .36, .125, .157, 1);
-  rag(.6, 1.33, .36, .16, .153, -1); rag(1.7, 1.3, .3, .13, .162, 1);
-  rag(2.8, 1.35, .38, .155, .147, -1); rag(3.9, 1.29, .26, .12, .16, 1);
-  rag(5.0, 1.33, .33, .14, .151, -1);
+  panel(chest, .132, .42, .3, .35, 1.15, .84, cloth);
+  panel(chest, .134, .34, .26, 1.75, .95, .82, cloth2);
+  panel(chest, .13, .46, .31, 2.95, 1.1, .84, cloth);
+  panel(chest, .135, .28, .2, 4.3, .9, .82, cloth2);
+  panel(chest, .131, .4, .28, 5.4, 1.05, .83, cloth);
+  panel(g, .118, .3, 1.15, .2, 1.2, .86, cloth2);
+  panel(g, .12, .34, 1.13, 1.6, 1.1, .85, cloth);
+  panel(g, .116, .26, 1.17, 3.1, 1.15, .86, cloth2);
+  panel(g, .121, .32, 1.14, 4.5, 1.0, .85, cloth);
   for (let i = 0; i < 9; i++) {
-    const a2 = i / 9 * 6.28 + .2, m = new THREE.Mesh(new THREE.ConeGeometry(.032, .1 + (i % 4) * .045, 4), cloth);
-    m.position.set(Math.cos(a2) * .168, .93 - (i % 3) * .02, Math.sin(a2) * .168 * .82);
-    m.rotation.set(Math.PI, a2, .05); m.castShadow = true; g.add(m);
+    const a2 = i / 9 * 6.28 + .2;
+    const m = mesh(new THREE.ConeGeometry(.028, .09 + (i % 4) * .04, 4), i % 2 ? cloth : cloth2, Math.cos(a2) * .115, .99 - (i % 3) * .02, Math.sin(a2) * .115 * .85);
+    m.rotation.set(Math.PI, a2, .05);
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  g.userData = { chest, head, headYaw: 0, hips, knees, shL: shG[0], shR: shG[1], elL: elG[0], elR: elG[1], phase: 0, t: 0, blink: 0, gone: 0 };
   return g;
 }
 function preloadWatcher() {
@@ -4063,14 +4073,75 @@ function farFigTick(dt) {
   }
 }
 let WATCH = null, watchCool = 20, watchShow = 0, watchNoHide = false;
+function watchPose(dt, d, dx, dz) {
+  const U = WATCH.userData; if (!U) return;
+  U.t += dt;
+  const br = Math.sin(U.t * 1.55), sw = Math.sin(U.t * .83);
+  U.chest.rotation.x = .12 + br * .014;
+  U.chest.scale.set(1 + br * .012, 1 + br * .022, 1 + br * .014);
+  WATCH.rotation.z = sw * .014;
+  const rel = Math.atan2(-dx, -dz) - WATCH.rotation.y;
+  const relW = Math.atan2(Math.sin(rel), Math.cos(rel));
+  const want = Math.max(-.85, Math.min(.85, relW));
+  U.headYaw += (want - U.headYaw) * Math.min(1, dt * 2.4);
+  U.head.rotation.y = U.headYaw + Math.sin(U.t * .63) * .05;
+  U.head.rotation.z = .18 + Math.sin(U.t * .77) * .06;
+  U.head.rotation.x = .2 + Math.sin(U.t * 1.1) * .03;
+  const walking = d < 15 && d > 3.1 && WATCH.visible;
+  if (walking) {
+    U.phase += dt * (2.05 + Math.sin(U.t * .37) * .55);
+    const limp = .33 + Math.sin(U.t * .53) * .08;
+    const s1 = Math.sin(U.phase), s2 = Math.sin(U.phase + Math.PI);
+    U.hips[0].rotation.x = s1 * limp;
+    U.hips[1].rotation.x = s2 * limp * .55;
+    U.knees[0].rotation.x = -.12 - Math.max(0, -s1) * .55;
+    U.knees[1].rotation.x = -.12 - Math.max(0, -s2) * .34;
+    U.shL.rotation.x = -s1 * .26;
+    U.shR.rotation.x = -s2 * .26;
+    U.elL.rotation.x = -.24 - Math.max(0, s1) * .22;
+    U.elR.rotation.x = -.24 - Math.max(0, s2) * .16;
+    WATCH.position.y = Math.abs(Math.sin(U.phase)) * .03;
+    const spd = .52 + Math.sin(U.t * .29) * .14;
+    const ang = Math.atan2(-dx, -dz) + Math.sin(U.t * .47) * .03;
+    const nx = WATCH.position.x - Math.sin(ang) * spd * dt;
+    const nz = WATCH.position.z - Math.cos(ang) * spd * dt;
+    if (spotFree(nx, nz, .5)) { WATCH.position.x = nx; WATCH.position.z = nz; }
+  } else {
+    const rest = Math.sin(U.t * .9);
+    U.hips[0].rotation.x = .05; U.hips[1].rotation.x = -.03;
+    U.knees[0].rotation.x = -.12 + rest * .012; U.knees[1].rotation.x = -.12;
+    U.shL.rotation.x = .06 + Math.sin(U.t * .8) * .03;
+    U.shR.rotation.x = .1 + Math.sin(U.t * .75 + 1) * .03;
+    U.elL.rotation.x = -.24; U.elR.rotation.x = -.24;
+    WATCH.position.y = Math.sin(U.t * 1.55) * .008;
+  }
+}
 function watchTick(dt) {
   if (!S.run) return;
   if (!WATCH) return;
+  const U = WATCH.userData;
   const dx = WATCH.position.x - S.pos.x, dz = WATCH.position.z - S.pos.z, d = Math.hypot(dx, dz);
   if (watchShow > 0) {
     watchShow -= dt;
     WATCH.rotation.y = Math.atan2(-dx, -dz);
-    if ((d < 7 && !watchNoHide) || watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(22, 40); }
+    watchPose(dt, d, dx, dz);
+    if (U && U.gone > 0) {
+      U.gone -= dt;
+      if (U.gone <= 0) {
+        const back = 5.2 + Math.random() * 1.7;
+        const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+        let bx = S.pos.x - fx * back, bz = S.pos.z - fz * back;
+        if (!spotFree(bx, bz, .55)) { bx = S.pos.x + fx * back; bz = S.pos.z + fz * back; }
+        if (!spotFree(bx, bz, .55)) { bx = S.pos.x - fz * back; bz = S.pos.z + fx * back; }
+        WATCH.position.set(bx, 0, bz); WATCH.visible = true;
+        watchShow = Math.max(watchShow, 5);
+        if (AC) { tone(34, 2.2, 'sine', .045); sfxNoise(1.6, .03, 190, 'bandpass', .5); }
+      }
+    } else if (d < 3 && !watchNoHide && U) {
+      WATCH.visible = false; U.gone = .8; WATCH.position.y = 0;
+      if (AC) { tone(26, 1.9, 'sine', .05); sfxNoise(1.2, .028, 150, 'bandpass', .5); }
+    }
+    if (watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(22, 40); }
   } else {
     watchCool -= dt;
     if (watchCool <= 0) {
@@ -4088,6 +4159,7 @@ function watchTick(dt) {
       else { const a = S.yaw + rr(-.3, .3), dd2 = rr(9, 12.5); wx = S.pos.x + Math.sin(a) * dd2; wz = S.pos.z + Math.cos(a) * dd2; }
       if (!spotFree(wx, wz, .7)) { const a2 = S.yaw + rr(-.5, .5), d3 = rr(9, 12.5); wx = S.pos.x + Math.sin(a2) * d3; wz = S.pos.z + Math.cos(a2) * d3; }
       WATCH.position.set(wx, 0, wz); WATCH.visible = true; watchShow = rr(8, 13);
+      if (U) { U.t = 0; U.phase = 0; U.gone = 0; U.headYaw = 0; }
       if (AC) { tone(36, 2.6, 'sine', .04); sfxNoise(2.4, .028, 210, 'bandpass', .65); }
     }
   }
