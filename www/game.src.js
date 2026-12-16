@@ -931,6 +931,14 @@ function loadPeople() { for (const P of PEOPLE) {
   }, undefined, e => console.log(P.f + ' failed', e));
 } }
 window.__loadPeople = loadPeople;
+function preloadWatcher() {
+  if (WATCH) return;
+  new GLTFLoader().load('people/nexmora.glb', g => {
+      const o = unitize(g.scene); prepPerson(o, 1.95);
+      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .95, metalness: 0, emissive: 0x3a3830, emissiveIntensity: .85, map: m.material.map || null }); m.castShadow = true; } });
+      const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
+  }, undefined, () => {});
+}
 
 // ---------- Gangsta: وقفة ومشي احترافي + مشهد الإغراء (إيحائي فقط، من غير أي محتوى صريح) ----------
 const lureLight = new THREE.PointLight(0xff2436, 0, 15, 2); lureLight.position.set(0, 1.85, 0); lureLight.visible = false; scene.add(lureLight);
@@ -3876,13 +3884,6 @@ function farFigTick(dt) {
 let WATCH = null, watchCool = 20, watchShow = 0;
 function watchTick(dt) {
   if (!S.run) return;
-  if (!WATCH) {
-    new GLTFLoader().load('people/nexmora.glb', g => {
-      const o = unitize(g.scene); prepPerson(o, 1.95);
-      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .95, metalness: 0, emissive: 0x3a3830, emissiveIntensity: .85, map: m.material.map || null }); m.castShadow = true; } });
-      const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
-    }, undefined, () => {});
-  }
   if (!WATCH) return;
   const dx = WATCH.position.x - S.pos.x, dz = WATCH.position.z - S.pos.z, d = Math.hypot(dx, dz);
   if (watchShow > 0) {
@@ -4191,6 +4192,7 @@ function armsTick(dt) {
 window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
+preloadWatcher();
 if (params.has('jump')) J.next = .2;
 if (params.has('rise')) setTimeout(() => riseStart(), 600);
 if (params.has('clearfog')) mirrors.forEach(M => { M.fx.clearRect(0, 0, 128, 192); M.fogT.needsUpdate = true; });
