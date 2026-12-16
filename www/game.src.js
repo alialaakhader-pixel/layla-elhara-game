@@ -933,9 +933,9 @@ function loadPeople() { for (const P of PEOPLE) {
 window.__loadPeople = loadPeople;
 function preloadWatcher() {
   if (WATCH) return;
-  new GLTFLoader().load('people/nexmora.glb', g => {
+  new GLTFLoader().load('people/gangsta.glb', g => {
       const o = unitize(g.scene); prepPerson(o, 1.95);
-      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xe4dfd2, roughness: 1, metalness: 0, emissive: 0x4a463c, emissiveIntensity: 1.0 }); m.castShadow = true; } });
+      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xe8e3d6, roughness: 1, metalness: 0, emissive: 0x6a6458, emissiveIntensity: 1.15 }); m.castShadow = true; } });
       const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
   }, undefined, () => {});
 }
