@@ -1054,7 +1054,7 @@ function buildWatcher() {
   }
   // ---------- رقبة وراس صغير نسبيًا ----------
   limb([0, 1.70, -.03], [0, 1.88, .075], .046, .035, torso, 10);
-  const head = new THREE.Group(); head.position.set(0, 1.955, .105); head.rotation.x = .22; head.rotation.z = .2; head.scale.set(.8, .78, .8); g.add(head);
+  const head = new THREE.Group(); head.position.set(0, 1.95, .085); head.rotation.x = .22; head.rotation.z = .2; head.scale.set(.8, .78, .8); g.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(.098, 16, 12), skin);
   skull.scale.set(.86, 1.18, .92); skull.castShadow = true; head.add(skull);
   const jaw = new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin);
@@ -1081,20 +1081,25 @@ function buildWatcher() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 12, 1, true, tS, tL), cloth);
     m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; g.add(m); return m;
   };
-  const rag = (th, yTop, h, w, lat) => {
+  const rag = (th, yTop, h, w, lat, jag) => {
     const grp = new THREE.Group(); grp.rotation.y = th; g.add(grp);
+    const main = new THREE.Mesh(new THREE.BoxGeometry(w, h * .78, .011), cloth);
+    main.position.set(lat, yTop - h * .39, .152); main.rotation.z = (jag || 0) * .12; main.castShadow = true; grp.add(main);
+    const frags = [[w * .46, .16, -.3], [w * .34, .22, .06], [w * .26, .12, .34]];
     for (let i = 0; i < 3; i++) {
-      const hh = h / 3 * (i === 2 ? .74 : 1.06);
-      const ww = w * (1 - i * .19) * (i === 1 ? 1.09 : 1);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, .011), cloth);
-      m.position.set((i % 2 ? .012 : -.009) + lat, yTop - h / 3 * (i + .47), .151 + i * .006);
-      m.rotation.z = (i % 2 ? .1 : -.08); m.castShadow = true; grp.add(m);
+      const f = frags[i], hh = h * f[1];
+      const m = new THREE.Mesh(new THREE.BoxGeometry(f[0], hh, .011), cloth);
+      m.position.set(lat + w * f[2], yTop - h * .78 - hh * .45, .152); m.rotation.z = (i - 1) * .12;
+      m.castShadow = true; grp.add(m);
     }
     return grp;
   };
-  rag(.35, 1.79, .46, .175, 0); rag(1.15, 1.74, .33, .13, .012); rag(2.1, 1.78, .43, .155, -.01);
-  rag(3.3, 1.76, .37, .14, 0); rag(4.4, 1.8, .45, .165, .01); rag(5.4, 1.73, .29, .12, 0);
-  rag(.9, 1.33, .35, .185, 0); rag(2.6, 1.3, .3, .16, .012); rag(4.3, 1.34, .37, .17, -.012); rag(5.9, 1.28, .25, .14, 0);
+  rag(.3, 1.8, .52, .235, 0, 1); rag(1.05, 1.75, .4, .15, .01, -1);
+  rag(1.95, 1.79, .48, .21, -.01, 1); rag(2.95, 1.77, .42, .17, 0, -1);
+  rag(3.85, 1.81, .5, .225, .01, 1); rag(4.9, 1.74, .34, .14, 0, -1);
+  rag(5.6, 1.78, .45, .19, -.01, 1);
+  rag(.85, 1.34, .38, .2, 0, -1); rag(2.3, 1.31, .32, .16, .012, 1);
+  rag(3.7, 1.35, .4, .21, -.01, -1); rag(5.1, 1.29, .27, .14, 0, 1);
   for (let i = 0; i < 9; i++) {
     const a2 = i / 9 * 6.28 + .2, m = new THREE.Mesh(new THREE.ConeGeometry(.032, .1 + (i % 4) * .045, 4), cloth);
     m.position.set(Math.cos(a2) * .168, .93 - (i % 3) * .02, Math.sin(a2) * .168 * .82);
