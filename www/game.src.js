@@ -198,20 +198,31 @@ function building(cx, cz, w, d) {
     const nrm = face === 0 ? [0, 1] : face === 1 ? [0, -1] : face === 2 ? [1, 0] : [-1, 0];
     const ry = face === 0 ? 0 : face === 1 ? Math.PI : face === 2 ? Math.PI / 2 : -Math.PI / 2;
     const bx = cx + nrm[0] * (w / 2), bz = cz + nrm[1] * (d / 2);
+    const rowOff = (Math.random() - .5) * step * .45;
     for (let fl = 1; fl < f.floors; fl++) {
       const y = fl * 3.6 + WY;
       for (let k = 0; k < n; k++) {
-        const off = -len / 2 + step * (k + .5);
+        const off = -len / 2 + step * (k + .5) + rowOff;
         const px = horiz ? bx + off : bx, pz = horiz ? bz : bz + off;
         if (rnd() < .08) continue;
         const o = .06, WD = .16, gf = o + WD / 2;
-        instPush(INST.reveal, px + nrm[0] * o, y, pz + nrm[1] * o, 1.22, WH + .26, WD, ry);
-        instPush(INST.wood, px + nrm[0] * (gf + .004), y, pz + nrm[1] * (gf + .004), 1.1, WH + .12, .06, ry);
+        const jw = .86 + Math.random() * .24, jh = .88 + Math.random() * .2;
+        const ww = 1.12 * jw, wh = WH * jh;
+        instPush(INST.reveal, px + nrm[0] * o, y, pz + nrm[1] * o, ww + .12, wh + .26, WD, ry);
+        instPush(INST.wood, px + nrm[0] * (gf + .004), y, pz + nrm[1] * (gf + .004), ww, wh + .12, .06, ry);
         const lit = rnd() < (fl === 1 ? .55 : .28);
-        instPush(lit ? INST.lit : INST.glass, px + nrm[0] * (gf + .042), y, pz + nrm[1] * (gf + .042), .94, WH, 1, ry);
-        if (lit) instPush(INST.litGlow, px + nrm[0] * (gf + .1), y, pz + nrm[1] * (gf + .1), 1.95, 2.45, 1, ry);
-        instPush(INST.sill, px + nrm[0] * (o + .03), y - WH / 2 - .12, pz + nrm[1] * (o + .03), 1.34, .11, .3, ry);
-        if (rnd() < .3) instPush(INST.wood, px + nrm[0] * (o + .02), y + WH / 2 + .18, pz + nrm[1] * (o + .02), 1.36, .12, .32, ry);
+        instPush(lit ? INST.lit : INST.glass, px + nrm[0] * (gf + .042), y, pz + nrm[1] * (gf + .042), ww - .16, wh, 1, ry);
+        const vs = Math.random();
+        if (!lit && vs < .16) {
+          const by = y - wh * .18, bo = gf + .075;
+          instPush(INST.wood, px + nrm[0] * bo, by, pz + nrm[1] * bo, ww - .06, .11, .05, ry);
+          instPush(INST.wood, px + nrm[0] * bo, by + wh * .34, pz + nrm[1] * bo, ww - .06, .11, .05, ry);
+        } else if (!lit && vs < .3) {
+          const so = gf + .07;
+          instPush(INST.wood, px + nrm[0] * so, y, pz + nrm[1] * so, ww - .02, wh, .04, ry);
+        }
+        instPush(INST.sill, px + nrm[0] * (o + .03), y - wh / 2 - .12, pz + nrm[1] * (o + .03), ww + .2, .11, .3, ry);
+        if (Math.random() < .3) instPush(INST.wood, px + nrm[0] * (o + .02), y + wh / 2 + .18, pz + nrm[1] * (o + .02), ww + .24, .12, .32, ry);
       }
     }
     for (let fl = 1; fl < f.floors; fl++) instPush(INST.trim, cx, fl * 3.6, cz, horiz ? w + .26 : .26, .16, horiz ? .26 : d + .26, 0);
@@ -526,7 +537,7 @@ const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .34); scene.add(hemi
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xdbe6ff, 0, 26, 2); scene.add(l); pool.push(l); }
 
 // flashlight
-const flash = new THREE.SpotLight(0xfff2d6, 210, 70, .62, .5, 1.2);
+const flash = new THREE.SpotLight(0xfff2d6, 150, 70, .62, .5, 1.25);
 flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.bias = -0.0004; flash.shadow.camera.near = .3; flash.shadow.camera.far = 50;
 camera.add(flash); flash.position.set(.38, -.28, .1); camera.add(flash.target); flash.target.position.set(.25, -.3, -5);
 let flashOn = false; // الكشاف من الهاتف بس (v73)
@@ -560,7 +571,7 @@ scene.add(ghost);
 // ---------- Dedra car model (CC-BY-4.0) ----------
 new GLTFLoader().load('car/car.gltf', g => {
   const proto = g.scene;
-  proto.traverse(m => { if (m.isMesh && m.material) { m.material.metalness = 0; m.material.roughness = .85; m.castShadow = true; } });
+  proto.traverse(m => { if (m.isMesh && m.material) { const om = m.material, map = om.map || null; m.material = new THREE.MeshStandardMaterial({ map, color: map ? 0x585d62 : 0x60656a, roughness: .66, metalness: .2 }); m.castShadow = true; m.receiveShadow = true; } });
   const box = new THREE.Box3().setFromObject(proto); const size = box.getSize(new THREE.Vector3());
   const sc = 4.3 / Math.max(size.x, size.z);
   for (const sp of carSpots) {
@@ -1238,7 +1249,7 @@ function tickFigures(now) {
   const t = now / 1000; const dt = Math.min(.05, figLast ? t - figLast : .016); figLast = t;
   for (const F of FIGURES) {
     if (F.hero) { heroTick(F, dt); continue; }
-    if (F.still) { F.grp.rotation.y = Math.atan2(S.pos.x - F.grp.position.x, S.pos.z - F.grp.position.z) + Math.PI; continue; }
+    if (F.still) { F.ph += dt * 1.1; F.grp.rotation.y = Math.atan2(S.pos.x - F.grp.position.x, S.pos.z - F.grp.position.z) + Math.PI; F.grp.position.y = Math.sin(F.ph) * .008; const Bs = F.bones; if (Bs) { Bs.chest.rotation.x = .02 + Math.sin(F.ph) * .015; Bs.head.rotation.y = Math.sin(F.ph * .43) * .12; } continue; }
     const ax = F.a[0], az = F.a[1], bx = F.b[0], bz = F.b[1];
     const len = Math.hypot(bx - ax, bz - az) || 1;
     F.u += (F.sp * dt / len) * F.dir;
@@ -1256,6 +1267,12 @@ function tickFigures(now) {
     B.armL2.rotation.x = -.22 - Math.max(0, s1) * .18; B.armR2.rotation.x = -.22 - Math.max(0, -s1) * .18;
     B.hips.rotation.y = s1 * .07; B.chest.rotation.y = -s1 * .07;
     B.chest.rotation.x = .04; B.head.rotation.x = -.03;
+    const ddx = S.pos.x - x, ddz = S.pos.z - z, dd = Math.hypot(ddx, ddz);
+    if (dd < 15) {
+      const want = Math.atan2(ddx, ddz) - F.grp.rotation.y;
+      const tgt = Math.max(-.75, Math.min(.75, Math.atan2(Math.sin(want), Math.cos(want))));
+      B.head.rotation.y += (tgt - B.head.rotation.y) * Math.min(1, dt * 2.2);
+    } else B.head.rotation.y *= .94;
   }
   tickLure(dt);
   tickMasked(dt);
@@ -3492,7 +3509,7 @@ function drawMini() {
 // quality presets: www/js/quality.js
 let Q = QUAL.high;
 let curQual = 'high';
-function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.toneMappingExposure = name === 'low' ? 1.18 : name === 'medium' ? 1.26 : name === 'ultra' ? 1.42 : 1.34; renderer.shadowMap.enabled = Q.sh > 0; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
+function applyQuality(name) { curQual = name; Q = QUAL[name] || QUAL.high; renderer.toneMappingExposure = name === 'low' ? 1.05 : name === 'medium' ? 1.12 : name === 'ultra' ? 1.26 : 1.19; renderer.shadowMap.enabled = Q.sh > 0; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); resize(); flash.castShadow = Q.sh > 0; if (Q.sh) { flash.shadow.mapSize.set(Q.sh, Q.sh); if (flash.shadow.map) { flash.shadow.map.dispose(); flash.shadow.map = null; } } $('grain').style.display = Q.grain ? 'block' : 'none'; try { localStorage.setItem('hara-q', name); } catch (e) { } }
 { let sv = null; try { sv = localStorage.getItem('hara-q'); } catch (e) { } const d = params.get('q') || sv || (isTouch ? 'medium' : 'high'); $('qual').value = QUAL[d] ? d : 'high'; applyQuality($('qual').value); }
 $('qual').addEventListener('change', e => applyQuality(e.target.value));
 document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('button') && typeof sfxUI === 'function') sfxUI(); }, true);
@@ -3705,7 +3722,7 @@ function update(dt) {
     }
   }
   taskTick(dt); phoneTick(dt); ghostBrainTick(dt); atmoTick(dt, dist); tensionTick(dt, dist); ghostStepTick(dt, dist);
-  scareTick(dt); perfTick(dt); farFigTick(dt); followTick(dt); noiseTick(dt, speed, wantRun);
+  scareTick(dt); perfTick(dt); farFigTick(dt); watchTick(dt); followTick(dt); noiseTick(dt, speed, wantRun);
   if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w * (0.45 + WIND.strength * .42) + (WIND.gusting ? .035 : 0); }
   if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
   musicTick(dt); ambTick(dt); horrorTick(dt); sceneTick(dt); keyTick(dt); tvTick(dt);
@@ -3853,6 +3870,42 @@ function farFigTick(dt) {
       farFig.position.set(S.pos.x + Math.sin(a) * d, 0, S.pos.z + Math.cos(a) * d);
       farFig.rotation.y = a + Math.PI; farFig.visible = true; farFigShow = rr(4, 7);
       if (AC) { sfxNoise(2.4, .05, 240, 'bandpass', .7); tone(46, 1.8, 'sine', .05); }
+    }
+  }
+}
+let WATCH = null, watchCool = 20, watchShow = 0;
+function watchTick(dt) {
+  if (!S.run) return;
+  if (!WATCH) {
+    new GLTFLoader().load('people/nexmora.glb', g => {
+      const o = unitize(g.scene); prepPerson(o, 1.95);
+      o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0x565c63, roughness: .95, metalness: 0, map: m.material.map || null }); m.castShadow = true; } });
+      const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
+    }, undefined, () => {});
+  }
+  if (!WATCH) return;
+  const dx = WATCH.position.x - S.pos.x, dz = WATCH.position.z - S.pos.z, d = Math.hypot(dx, dz);
+  if (watchShow > 0) {
+    watchShow -= dt;
+    WATCH.rotation.y = Math.atan2(-dx, -dz);
+    if (d < 14 || watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(22, 40); }
+  } else {
+    watchCool -= dt;
+    if (watchCool <= 0) {
+      let best = null, bd = 1e9;
+      for (const L of lamps) {
+        if (!L.on) continue;
+        const lx = L.x - S.pos.x, lz = L.z - S.pos.z, ld = Math.hypot(lx, lz);
+        if (ld < 16 || ld > 30) continue;
+        const ang = Math.atan2(lx, lz) - S.yaw, ad = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang)));
+        if (ad > .55) continue;
+        if (ld < bd) { bd = ld; best = L; }
+      }
+      let wx, wz;
+      if (best) { wx = best.x + rr(-.9, .9); wz = best.z + rr(-.9, .9); }
+      else { const a = S.yaw + rr(-.3, .3), dd2 = rr(17, 24); wx = S.pos.x + Math.sin(a) * dd2; wz = S.pos.z + Math.cos(a) * dd2; }
+      if (spotFree(wx, wz, .7)) { WATCH.position.set(wx, 0, wz); WATCH.visible = true; watchShow = rr(8, 13); if (AC) { tone(36, 2.6, 'sine', .04); sfxNoise(2.4, .028, 210, 'bandpass', .65); } }
+      else watchCool = 4;
     }
   }
 }
@@ -4111,7 +4164,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 if (params.has('jump')) J.next = .2;
