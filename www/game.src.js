@@ -183,7 +183,7 @@ function buildInstances() {
 }
 const pipeGeo = new THREE.CylinderGeometry(.09, .09, 1, 6), winGlowGeo = new THREE.PlaneGeometry(1.05, 1.35);
 const litMat = new THREE.MeshBasicMaterial({ color: 0xffc987, transparent: true, opacity: .92 });
-const shopGeo = new THREE.PlaneGeometry(2.6, 2.4), shopMat = new THREE.MeshStandardMaterial({ color: 0x5a5a52, roughness: .8, metalness: .5 });
+const shopGeo = new THREE.BoxGeometry(2.6, 2.4, .16), shopMat = new THREE.MeshStandardMaterial({ color: 0x3c3c35, roughness: .78, metalness: .35 });
 const signGeo = new THREE.PlaneGeometry(2.4, .5);
 const signMats = [0x8a2a20, 0x1f4a6a, 0x2a5a2a].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .4, roughness: 1 }));
 function building(cx, cz, w, d) {
@@ -933,7 +933,7 @@ function loadPeople() { for (const P of PEOPLE) {
 window.__loadPeople = loadPeople;
 function preloadWatcher() {
   if (WATCH) return;
-  new GLTFLoader().load('people/gangsta.glb', g => {
+  new GLTFLoader().load('people/nexmora.glb', g => {
       const o = unitize(g.scene); prepPerson(o, 1.95);
       o.traverse(m => { if (m.isMesh && m.material) { m.material = new THREE.MeshStandardMaterial({ color: 0xe8e3d6, roughness: 1, metalness: 0, emissive: 0x6a6458, emissiveIntensity: 1.15 }); m.castShadow = true; } });
       const grp = new THREE.Group(); grp.add(o); grp.visible = false; scene.add(grp); WATCH = grp;
