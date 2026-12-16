@@ -484,7 +484,7 @@ function falus(x, y, z, rot) {
   const capB = new THREE.Mesh(new THREE.ConeGeometry(.24, .14, 8), frame); capB.rotation.x = Math.PI; capB.position.y = -.31; g.add(capB);
   const l = new THREE.PointLight(0xffb060, 24, 26, 1.5); l.position.y = .05; g.add(l); l.userData.base = 15;
   LANT.push({ l, g, body, ph: rr(0, 6.3) });
-  const wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 9, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); wire.rotation.z = Math.PI / 2; wire.position.y = .42; g.add(wire);
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 9, 6), new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: .9, metalness: .1 })); wire.rotation.z = Math.PI / 2; wire.position.y = .42; g.add(wire);
   const link = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); link.position.y = .28; g.add(link);
   g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); return g;
 }
@@ -502,7 +502,7 @@ function woodChair(x, z, rot) {
   const L = [];
   for (let n = 0; n < 26; n++) { const alongX = rnd() < .5; const sc = streetC[(rnd() * 6) | 0]; const t = rr(-80, 80); const y = rr(5.4, 7.6); L.push({ alongX, sc, t, y }); }
   const lineM = new THREE.InstancedMesh(new THREE.BoxGeometry(8, .02, .02), dark, L.length);
-  const clothM = new THREE.InstancedMesh(new THREE.PlaneGeometry(.62, .95), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, emissive: 0x24241e, emissiveIntensity: 1 }), L.length * 4);
+  const clothM = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .95, .016), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, emissive: 0x24241e, emissiveIntensity: 1 }), L.length * 4);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(1, 1, 1), p3 = new THREE.Vector3(), eu = new THREE.Euler();
   const cols = [0xbdbdab, 0x9c6262, 0x6b7d95, 0xa89a6a]; const cc = new THREE.Color();
   let ci = 0;
