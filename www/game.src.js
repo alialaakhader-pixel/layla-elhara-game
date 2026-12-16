@@ -975,7 +975,7 @@ function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0xcfc7b4, roughness: .96, metalness: 0, emissive: 0x3a372f, emissiveIntensity: .55 });
-  const cloth = new THREE.MeshStandardMaterial({ map: watcherClothTex(), color: 0xb9b3a2, roughness: 1, metalness: 0, transparent: true, alphaTest: .45, side: THREE.DoubleSide, emissive: 0x2e2c26, emissiveIntensity: .6 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x8d8677, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2a2822, emissiveIntensity: .55 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xe6e0cc, roughness: .5, emissive: 0x6a6250, emissiveIntensity: .9 });
   const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .7 });
@@ -1024,12 +1024,11 @@ function buildWatcher() {
     t.position.set(-.018 + i * .012, -.05, .085); head.add(t);
   }
   // كفن ممزق حوالين الجسم
-  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.2, .33, 1.12, 18, 1, true), cloth);
-  shroud.position.set(0, 1.06, 0); shroud.castShadow = false; g.add(shroud);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(.135, .17, .3, 16, 1, true), cloth);
-  hood.position.set(0, 1.76, 0); g.add(hood);
-  const rag = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, .5, 14, 1, true), cloth);
-  rag.position.set(0, 1.5, 0); rag.rotation.z = .05; g.add(rag);
+  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.175, .27, 1.02, 16, 1, false), cloth);
+  shroud.position.set(0, 1.03, 0); shroud.castShadow = true; g.add(shroud);
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(.12, .155, .26, 14, 1, false), cloth);
+  hood.position.set(0, 1.72, 0); g.add(hood);
+  for (let i = 0; i < 5; i++) { const a2 = i / 5 * 6.28; const t2 = new THREE.Mesh(new THREE.ConeGeometry(.055, .26, 4), cloth); t2.position.set(Math.cos(a2) * .24, .5, Math.sin(a2) * .24); t2.rotation.set(Math.PI, a2, .1); g.add(t2); }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   return g;
 }
