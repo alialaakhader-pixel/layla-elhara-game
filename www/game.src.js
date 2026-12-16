@@ -4177,7 +4177,7 @@ function armsTick(dt) {
     .34 - e * .34 + Math.sin(S.bob * 2 + 1) * (.003 + mv * .008) - (S.pitch || 0) * .07,
     -.22 + e * .22,
     .14 - e * .14 + Math.sin(S.bob) * (.004 + mv * .012));
-  handRig.phone3d.visible = e > .55; if (handRig.knife) handRig.knife.visible = e < .55;
+  const phUp = e > .55 && (typeof PH !== 'undefined' && PH.open); handRig.phone3d.visible = phUp; if (handRig.knife) handRig.knife.visible = !phUp;
   handRig.led.material.emissiveIntensity = (typeof phTorch !== 'undefined' && phTorch) ? 3.2 : 0;
   // صوابع تشد على الهاتف وهو طالع، وترخي وهو نازل
   const curl = .55 + e * .5;
