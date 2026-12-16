@@ -995,7 +995,7 @@ function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
   const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .45 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x9e9682, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x2c2a22, emissiveIntensity: .45 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x8f8672, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x24221c, emissiveIntensity: .32 });
   const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
@@ -1081,25 +1081,29 @@ function buildWatcher() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 12, 1, true, tS, tL), cloth);
     m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; g.add(m); return m;
   };
-  const rag = (th, yTop, h, w, lat, jag) => {
+  const rag = (th, yTop, h, w, rad, jag) => {
     const grp = new THREE.Group(); grp.rotation.y = th; g.add(grp);
-    const main = new THREE.Mesh(new THREE.BoxGeometry(w, h * .78, .011), cloth);
-    main.position.set(lat, yTop - h * .39, .152); main.rotation.z = (jag || 0) * .12; main.castShadow = true; grp.add(main);
-    const frags = [[w * .46, .16, -.3], [w * .34, .22, .06], [w * .26, .12, .34]];
+    const main = new THREE.Mesh(new THREE.BoxGeometry(w, h * .76, .01), cloth);
+    main.position.set(0, yTop - h * .38, rad); main.rotation.set(.06 * jag, .13 * jag, .1 * jag);
+    main.castShadow = true; grp.add(main);
+    const frags = [[w * .5, .15, -.26], [w * .36, .21, .05], [w * .28, .11, .3]];
     for (let i = 0; i < 3; i++) {
       const f = frags[i], hh = h * f[1];
-      const m = new THREE.Mesh(new THREE.BoxGeometry(f[0], hh, .011), cloth);
-      m.position.set(lat + w * f[2], yTop - h * .78 - hh * .45, .152); m.rotation.z = (i - 1) * .12;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(f[0], hh, .01), cloth);
+      m.position.set(w * f[2], yTop - h * .76 - hh * .45, rad - .004);
+      m.rotation.set(.06 * jag, .13 * jag, (i - 1) * .13);
       m.castShadow = true; grp.add(m);
     }
     return grp;
   };
-  rag(.3, 1.8, .52, .235, 0, 1); rag(1.05, 1.75, .4, .15, .01, -1);
-  rag(1.95, 1.79, .48, .21, -.01, 1); rag(2.95, 1.77, .42, .17, 0, -1);
-  rag(3.85, 1.81, .5, .225, .01, 1); rag(4.9, 1.74, .34, .14, 0, -1);
-  rag(5.6, 1.78, .45, .19, -.01, 1);
-  rag(.85, 1.34, .38, .2, 0, -1); rag(2.3, 1.31, .32, .16, .012, 1);
-  rag(3.7, 1.35, .4, .21, -.01, -1); rag(5.1, 1.29, .27, .14, 0, 1);
+  rag(.22, 1.8, .5, .15, .15, 1); rag(.78, 1.74, .34, .12, .158, -1);
+  rag(1.34, 1.79, .46, .14, .148, 1); rag(1.92, 1.76, .3, .11, .162, -1);
+  rag(2.5, 1.81, .5, .15, .146, -1); rag(3.08, 1.75, .38, .13, .159, 1);
+  rag(3.66, 1.8, .47, .145, .149, -1); rag(4.24, 1.73, .32, .12, .161, 1);
+  rag(4.82, 1.79, .44, .14, .147, -1); rag(5.4, 1.76, .36, .125, .157, 1);
+  rag(.6, 1.33, .36, .16, .153, -1); rag(1.7, 1.3, .3, .13, .162, 1);
+  rag(2.8, 1.35, .38, .155, .147, -1); rag(3.9, 1.29, .26, .12, .16, 1);
+  rag(5.0, 1.33, .33, .14, .151, -1);
   for (let i = 0; i < 9; i++) {
     const a2 = i / 9 * 6.28 + .2, m = new THREE.Mesh(new THREE.ConeGeometry(.032, .1 + (i % 4) * .045, 4), cloth);
     m.position.set(Math.cos(a2) * .168, .93 - (i % 3) * .02, Math.sin(a2) * .168 * .82);
