@@ -5,6 +5,7 @@ import { DIFFS, SET, DIFF, fmtTime, bestTime, saveSettings } from './js/settings
 import { QUAL } from './js/quality.js';
 import { makeBody, stepBody, collidePair, pushBy, makeWind, stepWind, windGust, makeDoor, stepDoor, makePendulum, stepPendulum } from './js/physics.js';
 import { VOICES } from './js/voices.js';
+import { freshDayNight, dayFactor, isNight, phaseName, fmtClock, ghostScale, sightScale, tickDayNight, sleepAdvance, serializeDN, restoreDN } from './js/daynight.js';
 import { freshPhone, computeSignal, canCallPolice, phoneBatteryTick, deliverMsgs, CONTACTS, CALL_SCRIPT, CALL_END, serializePhone, restorePhone } from './js/phone.js';
 
 const $ = id => document.getElementById(id);
@@ -532,6 +533,82 @@ woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
 const moonLight = new THREE.DirectionalLight(0x7f9be0, .62); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
 const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .55); scene.add(hemiL);
+// ---------- v75: صبح وليل (٧ أيام جوه اللعبة) + انعكاسات ----------
+const DN = freshDayNight();
+const sunLight = new THREE.DirectionalLight(0xffdfae, 0);
+sunLight.castShadow = true; sunLight.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
+sunLight.shadow.camera.left = -70; sunLight.shadow.camera.right = 70; sunLight.shadow.camera.top = 70; sunLight.shadow.camera.bottom = -70;
+sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 420; sunLight.shadow.bias = -0.0006;
+scene.add(sunLight); scene.add(sunLight.target);
+const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(9, 18, 12), new THREE.MeshBasicMaterial({ color: 0xffedb8, fog: false }));
+scene.add(sunMesh);
+// خريطة بيئة إجرائية للانعكاسات (سما فوق، أرض تحت، وهج لمبات)
+const envTex = (() => {
+  const mk = (top, mid, bot, glow) => { const [c, x] = cv(128, 128); const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, top); g.addColorStop(.52, mid); g.addColorStop(1, bot); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    if (glow) { const r = x.createRadialGradient(64, 62, 2, 64, 62, 42); r.addColorStop(0, glow); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); }
+    return c; };
+  const side = mk('#1a2438', '#3a2f28', '#0c0a08', 'rgba(255,190,110,.85)');
+  const t = new THREE.CubeTexture([side, side, mk('#8fb6dd', '#c8d8e8', '#5a6a7a'), mk('#14100c', '#0c0a08', '#050403'), side, side]);
+  t.needsUpdate = true; return t;
+})();
+scene.environment = envTex;
+// برك مية في الشوارع تعكس السما واللمبات + أرض مبلولة
+const puddleMat = new THREE.MeshStandardMaterial({ color: 0x11161e, roughness: .06, metalness: .92, envMap: envTex, envMapIntensity: 1.5, transparent: true, opacity: .92 });
+const PUDDLES = [];
+{ let seed = 7; const prnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 22; i++) {
+    const alongX = prnd() < .5, sc = streetC[(prnd() * 6) | 0] + (prnd() - .5) * 5, tt = (prnd() - .5) * 130;
+    const r = 1.1 + prnd() * 2.3;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 22), puddleMat);
+    m.rotation.x = -Math.PI / 2; m.position.set(alongX ? tt : sc, .02, alongX ? sc : tt);
+    m.scale.set(1, .55 + prnd() * .5, 1); m.receiveShadow = true; scene.add(m); PUDDLES.push(m);
+  } }
+asphalt.roughness = .48; asphalt.metalness = .18; asphalt.envMap = envTex; asphalt.envMapIntensity = .55;
+metal.envMap = envTex; metal.envMapIntensity = .9; metal.roughness = .42;
+instMats.glass.envMap = envTex; instMats.glass.envMapIntensity = 1.25; instMats.glass.roughness = .1;
+shopMat.envMap = envTex; shopMat.envMapIntensity = .8;
+const _skyDay = new THREE.Color(0x87a8c8), _skyDusk = new THREE.Color(0x5a3040), _skyNight = new THREE.Color(0x0d0a14), _skyTmp = new THREE.Color();
+const _fogDay = new THREE.Color(0x9db2c4), _fogNight = new THREE.Color(0x08060b);
+let dnHudT = 0;
+function dnTick(dt) {
+  if (!S.run || S.over) { dnApply(); return; }
+  const sprinting = Math.hypot(S.vel.x, S.vel.z) > 4.6;
+  for (const e of tickDayNight(DN, dt, { sleeping: S.sleeping, sprinting })) {
+    if (e === 'dawn') { say('🌅 الشمس طلعت على الحارة... اليوم ' + DN.day + ' من ٧. الصبح أمان نسبي، خلّص مهامك', 5600); ambBirds(); }
+    else if (e === 'dusk') { say('🌇 المغرب جه... الليل بيصحّي اللي في الحارة. اليوم ' + DN.day + ' من ٧', 5600); playVoice('whisper2', .55); }
+    else if (e === 'newday') say('📅 يوم جديد جوه الحارة: اليوم ' + DN.day + ' من ٧ — وكل يوم أخطر', 5200);
+    else if (e === 'collapse') { say('😵 التعب وقّعك... لازم تنام في سرير قبل ما جسمك يخونك', 5600); S.san = Math.max(0, (S.san == null ? 100 : S.san) - 18); S.shake = .8; playVoice('hero3', .8); }
+  }
+  if (DN.fatigue > 82 && Math.random() < dt * .06) say('🥱 عينك بتقفل... دور على سرير ونام', 3200);
+  dnApply();
+  dnHudT -= dt;
+  if (dnHudT <= 0) { dnHudT = .5; const el = $('dnClock'); if (el) el.textContent = (isNight(DN.hour) ? '🌙' : '☀️') + ' اليوم ' + DN.day + '/٧ · ' + fmtClock(DN.hour) + ' ' + phaseName(DN.hour) + (DN.fatigue > 65 ? ' · 😵 تعب ' + Math.round(DN.fatigue) + '%' : ''); }
+}
+function dnApply() {
+  const df = dayFactor(DN.hour), h = DN.hour;
+  const ang = (h - 6) / 12 * Math.PI;                    // مسار الشمس
+  const sx = Math.cos(ang) * 260, sy = Math.sin(ang) * 230;
+  sunMesh.position.set(sx, Math.max(-40, sy), -150); sunMesh.visible = sy > -25;
+  sunLight.position.set(S.pos.x + sx * .7, Math.max(18, sy), S.pos.z - 105);
+  sunLight.target.position.set(S.pos.x, 0, S.pos.z);
+  const duskK = Math.max(0, 1 - Math.abs(df - .22) / .22);
+  sunLight.intensity = df * 2.5; sunLight.color.setHSL(.1 - duskK * .045, .55 + duskK * .35, .72);
+  moonLight.intensity = .62 * (1 - df);
+  const mang = ((h + 12) % 24 - 6) / 12 * Math.PI;
+  moon.position.set(Math.cos(mang) * 260, Math.max(-30, Math.sin(mang) * 210), -200);
+  moon.visible = df < .85;
+  hemiL.intensity = .55 + df * .6;
+  hemiL.color.setHSL(.6, .35, .16 + df * .42);
+  _skyTmp.copy(_skyNight).lerp(_skyDusk, duskK * .8).lerp(_skyDay, df);
+  scene.background.copy(_skyTmp);
+  const LV = LEVELS[S.level || 0];
+  if (LV) { scene.fog.color.copy(_fogNight).lerp(_fogDay, df * .85); scene.fog.density = LV.fog[1] * (1 - df * .62); }
+  puddleMat.envMapIntensity = .7 + df * 1.1;
+  const refl = (typeof Q !== 'undefined' && Q) ? (Q.sh ? 1 : .45) : 1;
+  asphalt.envMapIntensity = .55 * refl; instMats.glass.envMapIntensity = 1.25 * refl;
+  sunLight.castShadow = !!(typeof Q === 'undefined' || !Q || Q.sh) && df > .03;
+}
 
 // lamp light pool
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xdbe6ff, 0, 26, 2); scene.add(l); pool.push(l); }
@@ -1138,7 +1215,7 @@ function heroTick(F, dt) {
   F.gestT = (F.gestT || 0) - dt; F.gest = F.gest || 0;
   const pd = Math.hypot(S.pos.x - G.x, S.pos.z - G.z);
   const L = S.lure || (S.lure = { st: 0, t: 0 });
-  const want = (pd < 9.5 || L.st === 1 || L.st === 2) ? 'idle' : 'walk';
+  const want = (pd < 9.5 || L.st === 1 || L.st === 2 || L.st === 15) ? 'idle' : 'walk';
   if (want !== F.mode) { F.mode = want; F.modeT = 0; }
   const k = Math.min(1, F.modeT / .8), t = S.t || 0;
   if (F.mode === 'idle') {
@@ -1154,7 +1231,7 @@ function heroTick(F, dt) {
     B.legL.rotation.x = (-.05 + sway * .04) * e; B.legR.rotation.x = (.11 - sway * .05) * e;
     B.legL.rotation.z = -.05 * e; B.legR.rotation.z = .07 * e;
     B.legL2.rotation.x = .07 * e; B.legR2.rotation.x = .03 * e;
-    const beck = L.st === 1 ? (Math.sin(t * 4.2) * .5 + .5) : 0;
+    const beck = L.st === 15 ? 1 : L.st === 1 ? (Math.sin(t * 4.2) * .5 + .5) : 0;
     if (F.gestT <= 0 && L.st !== 1) { F.gestT = rr(7, 12); F.gest = 1; }
     if (F.gest > 0) F.gest = Math.max(0, F.gest - dt * .7);
     const gl = Math.sin((1 - F.gest) * Math.PI) * F.gest;
@@ -1247,8 +1324,34 @@ function tickLure(dt) {
     lureLight.intensity = 1.6 + Math.sin(L.t * 2.6) * .7;
     L.pulse = (L.pulse || 0) - dt; if (L.pulse <= 0) { L.pulse = 1.5; lureSfx('pulse'); }
     if (!L.said2 && L.t > 4) { L.said2 = 1; say('بتشاور على بيت الست وتبتسم: «لسه بدري على المشي... اقعد معايا شوية»', 4600); playVoice('woman3', .9); }
-    if (L.t > 7) { L.st = 2; L.t = 0; say('مشيت ناحية البيت ووقفت عند الباب... اتبعها بحذر', 4200); playVoice('hero6', .75); }
+    if (L.t > 7 && d < 4.2) { L.st = 15; L.t = 0; L.resist = 0;
+      say('مسكت إيدك وبتسحبك ناحية البيت وهي بتفك طرحتها... قاوم! ارجع لورا أو انحني وشد إيدك', 5600);
+      playVoice('woman1', .95); lureSfx('whisper'); }
+    else if (L.t > 16) { L.st = 2; L.t = 0; say('مشيت ناحية البيت ووقفت عند الباب... اتبعها بحذر', 4200); playVoice('hero6', .75); }
     else if (d > 20) { L.st = 0; L.cd = 20; lureLight.visible = false; }
+  } else if (L.st === 15) {
+    // بتسحبك من إيدك للبيت وهي بتقلع طرحتها/عبايتها إيحاءً بالظل — من غير أي عُري صريح
+    L.t += dt;
+    const dx = door.x - G.x, dz = door.z - G.z, dl = Math.hypot(dx, dz) || 1;
+    const resisting = keys.KeyS || keys.ArrowDown || S.crouchTgl || mv.y > .45;
+    L.resist = Math.max(0, (L.resist || 0) + (resisting ? dt * 1.15 : -dt * .35));
+    const pull = resisting ? .35 : 1.55;
+    G.x += dx / dl * pull * dt; G.z += dz / dl * pull * dt;
+    F.grp.rotation.y = Math.atan2(S.pos.x - G.x, S.pos.z - G.z);
+    // إيدك متشدودة وراها: اللاعب بيتنسحب غصب عنه
+    const hx = G.x - dx / dl * 1.05, hz = G.z - dz / dl * 1.05;
+    S.pos.x += (hx - S.pos.x) * Math.min(1, dt * 2.6);
+    S.pos.z += (hz - S.pos.z) * Math.min(1, dt * 2.6);
+    S.shake = Math.max(S.shake || 0, .35); S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * 2.2);
+    lureLight.position.set(G.x, 1.85, G.z); lureLight.intensity = 2.4 + Math.sin(L.t * 5) * .8;
+    if (L.t > 2.4 && !L.saidDrag) { L.saidDrag = 1; say('عبايتها بتتزحلق عن كتفها وهي بتضحك: «خايف مني ولا خايف على نفسك؟»', 4600); playVoice('woman3', .9); }
+    if (L.resist > 1.6) {
+      L.st = 0; L.cd = 45; L.resisted = 1; lureLight.visible = false;
+      try { localStorage.setItem('hara-lure-resisted', '1'); } catch (e) { }
+      say('شدّيت إيدك وفلتّ منها! ضحكت واختفت في الضلمة... بس هي عرفت إنك بتقاوم، وهترجع أعنف', 6000);
+      playVoice('woman4', .9, .5); S.san = Math.min(100, (S.san == null ? 100 : S.san) + 10);
+      ghostFlee(30);
+    } else if (dl < 1.2 || L.t > 14) { L.st = 2; L.t = 0; L.dragged = 1; say('سحبتك لحد الباب...', 3000); }
   } else if (L.st === 2) {
     // تمشي لحد باب البيت وتستنى اللاعب يدخل
     L.t += dt;
@@ -1292,7 +1395,7 @@ function tickLure(dt) {
       if (L.noteI % 2 === 0) sfxNoise(.08, .1, 2400, 'bandpass', 2); // رق
       L.noteI++;
     }
-    if (L.t > 4.2 && !L.saidDance) { L.saidDance = 1; say('المزيكا علت... وانت نسيت إنت جيت ليه أصلًا', 4200); }
+    if (L.t > 4.2 && !L.saidDance) { L.saidDance = 1; say('ورا الستارة ظلها بيقلع حتة حتة مع الرقصة... والمزيكا علت، وانت نسيت إنت جيت ليه أصلًا', 4800); }
     if (L.t > 8) { L.st = 26; L.t = 0; }
   } else if (L.st === 26) {
     // fade to black — إيحاء بس، من غير أي مشهد صريح
@@ -1824,7 +1927,7 @@ function saveCheckpoint() {
       got: S.got || 0, keys: S.keys || 0, cans: S.cans == null ? 3 : S.cans,
       bat: Math.round(S.bat), hp: Math.round(S.hp), runT: Math.round(S.runT || 0),
       tal: talismans.map(t => t.got ? 1 : 0), keyGot: KEYS.map(k => k.got ? 1 : 0),
-      tasks: S.tasks || null,
+      tasks: S.tasks || null, dn: serializeDN(DN),
     }));
   } catch (e) { }
 }
@@ -1844,7 +1947,7 @@ function restoreCheckpoint() {
     barMesh.visible = !S.tasks.barOff;
     if (S.tasks.fuseIn) { fuseBoxMesh.userData.lamp.material.color.set(0x33ff66); if (fuseBoxLight) fuseBoxLight.color.set(0x33ff66); }
   }
-  updHud(); updBat();
+  restoreDN(DN, c.dn); updHud(); updBat();
   say('رجعت من آخر نقطة حفظ... الحارة فاكراك', 3600);
   return true;
 }
@@ -2355,12 +2458,13 @@ function exitHide() { if (!S.hidden) return; if (typeof sfxCloth === 'function')
 function startSleep(sp) {
   if (S.danger > .25) { say('مستحيل تنام وهي جنبك!', 2500); return; }
   S.sleeping = true; S.sleepT = 0; $('sleepov').style.opacity = 1;
-  say('نمت... صوت الحارة بيبعد', 3000); if (AC) { burst(1.5, .2, 300, 'lowpass'); }
+  S._sleepRes = sleepAdvance(DN);
+  say('نمت... هتصحى الصبح، اليوم ' + DN.day + ' من ٧', 3400); if (AC) { burst(1.5, .2, 300, 'lowpass'); }
 }
 function wakeUp(scare) {
   S.sleeping = false; $('sleepov').style.opacity = 0;
   if (scare) { S.scare = 1; say('صحيت مرعوب!', 2500); }
-  else { S.stam = 1; say('صحيت... رجعت لكامل قوتك', 3000); }
+  else { S.stam = 1; S.hp = Math.min(100, S.hp + 35); S.san = Math.min(100, (S.san == null ? 100 : S.san) + 40); updHp(); say('☀️ صحيت الصبح — اليوم ' + DN.day + ' من ٧، ' + fmtClock(DN.hour) + '. صحتك وعقلك رجعوا', 4200); ambBirds(); }
 }
 function actTrigger() {
   if (!S.run || S.over) return;
@@ -2443,15 +2547,21 @@ function musicTick(dt) {
   tone(base * 2, 1.8, 'triangle', v * .35, base * 1.99);
   if (rnd() < .3) tone(base * 3, 1.2, 'sine', v * .2, base * 2.9);
 }
+function ambBirds() { if (!AC) return;
+  for (let i = 0; i < 7; i++) { const f = 2400 + Math.random() * 1600;
+    sfxTone(f, .16, 'sine', .045, f * 1.35, i * .22 + Math.random() * .1);
+    sfxTone(f * 1.2, .12, 'sine', .035, f * .9, i * .22 + .1); }
+  sfxNoise(2.2, .03, 900, 'bandpass', .6); }
 function ambTick(dt) {
   if (!AC || !S.run || S.over) return;
   S.ambT = (S.ambT || 0) - dt;
   if (S.ambT > 0) return;
   S.ambT = rr(7, 15);
   const lv = S.level || 0;
-  const pool = lv === 0 ? ['dog', 'door', 'd', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : lv === 5 ? ['drip', 'adhan', 'cry'] : ['train', 'electric', 'e', 'door'];
+  const pool = !isNight(DN.hour) ? ['birds', 'kids', 'dog', 'door', 'adhan'] : lv === 0 ? ['dog', 'door', 'd', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : lv === 5 ? ['drip', 'adhan', 'cry'] : ['train', 'electric', 'e', 'door'];
   const kind = pool[(rnd() * pool.length) | 0];
-  if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
+  if (kind === 'birds') ambBirds();
+  else if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
   else if (kind === 'door') { sfxNoise(1.1, .05, 420, 'bandpass', 3); tone(90, 1, 'sawtooth', .03, 60); }
   else if (kind === 'crow') { tone(1100, .12, 'sawtooth', .04, 700); setTimeout(() => tone(980, .14, 'sawtooth', .03, 620), 180); }
   else if (kind === 'metal') { tone(520, .3, 'square', .03, 380); sfxNoise(.4, .04, 2400, 'bandpass', 4); }
@@ -2578,9 +2688,10 @@ function horrorTick(dt) {
   if (!AC || !S.run || S.over || S.sleeping) return;
   horrorT -= dt; if (horrorT > 0) return;
   const lv = S.level || 0, dn = S.danger || 0;
-  horrorT = Math.max(6, rr(13, 26) * (1 - dn * .55) - lv * .7);
+  horrorT = Math.max(6, rr(13, 26) * (1 - dn * .55) - lv * .7) * (isNight(DN.hour) ? 1 : 2.6) / (1 + (DN.day - 1) * .08);
   let pool;
-  if (dn > .65) pool = ['breath', 'whisper', 'w', 'knock'];
+  if (!isNight(DN.hour) && dn < .5) pool = ['creak', 'cats', 'knock'];
+  else if (dn > .65) pool = ['breath', 'whisper', 'w', 'knock'];
   else if (lv === 5) pool = ['scream', 'creak', 'c', 'knock']; // نفق
   else if (lv === 4) pool = ['laugh', 'adhan', 'a', 'cats']; // مقابر
   else if (lv === 3) pool = ['phoneRing', 'laugh', 'creak', 'whisper']; // بيت الست
@@ -2591,14 +2702,21 @@ function horrorTick(dt) {
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true }));
 function initAudio() {
   if (AC) { AC.resume(); return; }
-  AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .9 * SET.vol; master.connect(AC.destination);
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  // v75 تظبيط صوت: ضاغط يمنع الطرشقة + باصات منفصلة (أجواء/مؤثرات/صوت بشري)
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.knee.value = 22; comp.ratio.value = 7; comp.attack.value = .004; comp.release.value = .24;
+  comp.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = .9 * SET.vol; master.connect(comp);
+  window._busAmb = AC.createGain(); window._busAmb.gain.value = .8; window._busAmb.connect(master);
+  window._busVoice = AC.createGain(); window._busVoice.gain.value = 1.15; window._busVoice.connect(master);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const wind = AC.createBufferSource(); wind.buffer = nb; wind.loop = true; const wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 380; wf.Q.value = .7; windG = AC.createGain(); windG.gain.value = .09;
-  wind.connect(wf).connect(windG).connect(master); wind.start();
+  wind.connect(wf).connect(windG).connect(window._busAmb || master); wind.start();
   const lfo = AC.createOscillator(); lfo.frequency.value = .13; const lg = AC.createGain(); lg.gain.value = 220; lfo.connect(lg).connect(wf.frequency); lfo.start();
-  droneG = AC.createGain(); droneG.gain.value = .12; droneG.connect(master);
+  droneG = AC.createGain(); droneG.gain.value = .12; droneG.connect(window._busAmb || master);
   for (const f of [41, 55.2, 82.8]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const of = AC.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 160; o.connect(of).connect(droneG); o.start(); }
-  breathG = AC.createGain(); breathG.gain.value = 0; breathG.connect(master);
+  breathG = AC.createGain(); breathG.gain.value = 0; breathG.connect(window._busAmb || master);
   const bs = AC.createBufferSource(); bs.buffer = nb; bs.loop = true;
   const bf = AC.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 520; bf.Q.value = 1.2;
   bs.connect(bf).connect(breathG); bs.start();
@@ -2650,9 +2768,15 @@ function dustTick(dt) {
 const _voiceCache = {}; let _voiceBusyUntil = 0;
 function playVoice(name, vol = .9, pan = 0) {
   if (!AC || !VOICES[name]) return;
+  if (AC.currentTime < _voiceBusyUntil - .15 && !/^(monster|hero7)/.test(name)) return; // مفيش تداخل أصوات
   const play = buf => { const src = AC.createBufferSource(); src.buffer = buf; const g = AC.createGain(); g.gain.value = vol;
-    let node = g; if (pan && AC.createStereoPanner) { const pn = AC.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(pn); node = pn; }
-    src.connect(g); node.connect(master); src.start(); _voiceBusyUntil = AC.currentTime + buf.duration; };
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
+    const pres = AC.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 2800; pres.Q.value = .8; pres.gain.value = 4.5;
+    let node = pres; if (pan && AC.createStereoPanner) { const pn = AC.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan)); pres.connect(pn); node = pn; }
+    src.connect(hp).connect(g).connect(pres); node.connect(window._busVoice || master); src.start(); _voiceBusyUntil = AC.currentTime + buf.duration;
+    if (window._busAmb) { const t = AC.currentTime, b = window._busAmb.gain;
+      b.cancelScheduledValues(t); b.setTargetAtTime(.32, t, .08);
+      b.setTargetAtTime(.8, t + buf.duration + .1, .35); } };
   if (_voiceCache[name]) { play(_voiceCache[name]); return; }
   try { const bin = atob(VOICES[name]); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     AC.decodeAudioData(bytes.buffer, buf => { _voiceCache[name] = buf; play(buf); }, () => {}); } catch (e) { }
@@ -3197,7 +3321,7 @@ const phoneMesh = new THREE.Group();
   _glowDot(phoneMesh, .1, 0x88ccff);
   phoneMesh.position.set(-62.5, .85, -62.5); phoneMesh.rotation.set(-.4, .7, 0); scene.add(phoneMesh); }
 function phCtx() { const T = S.tasks || {}; return { level: S.level || 0, x: S.pos.x, z: S.pos.z, fuseIn: !!T.fuseIn, tasksDone: tasksDone(), hasPhone: PH.has, clock: phClockStr() }; }
-function phClockStr() { const base = 23 * 60 + 47 + Math.floor((S.runT || 0) / 6); const h = Math.floor(base / 60) % 24, m = base % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+function phClockStr() { return fmtClock(DN.hour); }
 function phSave() { try { localStorage.setItem('hara-phone', serializePhone(PH)); } catch (e) { } }
 function phEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 const PHUI = { page: 0, dial: '', notes: '', photos: [], videos: [], vidRec: null, vidChunks: [], calc: '', calcOut: '0', sw: 0, swOn: false, rec: 0, recOn: false, musicOn: false, hudFlash: false, live: { on: false, viewers: 0, likes: 0, comments: [], t: 0, heartT: 0 } };
@@ -3277,7 +3401,7 @@ function phRender() {
       <div id="phHearts" style="position:relative;height:0"></div>
       <div id="phLiveComments">${L.comments.slice(-14).reverse().map(c => `<div class="msg" style="padding:7px 11px"><b style="display:inline">${phEsc(c.who)}</b> ${phEsc(c.text)}</div>`).join('') || '<div class="note">التعليقات هتظهر هنا وانت عايش الليلة...</div>'}</div>` + back;
   } else if (app === 'clock') {
-    scr.innerHTML = `<h3>⏰ ساعة</h3><div class="clock" style="font-size:52px">${phClockStr()}</div><div class="date">وقت الحارة — الليل بيعدي أسرع هنا</div>
+    scr.innerHTML = `<h3>⏰ ساعة</h3><div class="clock" style="font-size:52px">${phClockStr()}</div><div class="date">اليوم ${DN.day} من ٧ جوه الحارة · ${phaseName(DN.hour)} — نام قبل ما التعب يوقعك</div>
       <div class="msg" style="text-align:center;font-size:30px" id="phSw">${fmtTime(PHUI.sw)}</div>
       <button class="bigbtn" data-ph="sw">${PHUI.swOn ? '⏸ وقّف العداد' : ' شغّل العداد'}</button>
       <button class="row" data-ph="swreset"><span> صفّر العداد</span></button>` + back;
@@ -3337,7 +3461,7 @@ function phRender() {
       <div class="msg"><b> ملحوظة_٩٣.txt</b>المدرسة ولعت والبواب قفل من بره. محدش صدق العيال.</div>
       <button class="row" data-phapp="notes"><span> ملاحظاتي<small>افتح وعدّل</small></span></button>` + back;
   } else if (app === 'calendar') {
-    scr.innerHTML = `<h3> تقويم</h3><div class="msg"><b>الليلة</b>ليلة الحارة — ${LEVELS[S.level || 0].n}<br>الساعة ${phClockStr()} والليل لسه طويل.</div>
+    scr.innerHTML = `<h3> تقويم</h3><div class="msg"><b>اليوم ${DN.day} من ٧</b>ليلة الحارة — ${LEVELS[S.level || 0].n}<br>الساعة ${phClockStr()} والليل لسه طويل.</div>
       <div class="msg"><b>من سنين</b>حريق المدرسة · اختفاء أم السيد · البوابة الشرقية اتقفلت</div>` + back;
   } else if (app === 'store') {
     scr.innerHTML = `<h3> متجر الحارة</h3><div class="note">الشبكة ميتة، بس عم حسنين سايب لك حاجة عند الكشك.</div>
@@ -3664,10 +3788,10 @@ $('run').addEventListener('touchstart', () => sprintBtn = true); $('run').addEve
 function fsGo() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) return el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } return Promise.resolve(); }
 window.__fsGo = fsGo;
 function begin() { window.__playStarted = true; try { window.__loadPeople && window.__loadPeople(); } catch (e) { } try { if (window.__updRot) window.__updRot(); } catch (e) { } try { if (isTouch) fsGo(); } catch (e) { } try { if (isTouch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
-  initAudio(); applySettings(); S.fullRun = !(S.retryLevel > 0); if (S.fullRun) S.runT = 0; S.cans = 3; startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
-  $('hud').style.display = 'flex'; $('stam').style.display = 'block'; const _o = $('obj'); if (_o) _o.style.display = 'block'; const _n = $('noise'); if (_n) _n.style.display = 'block'; updHud(); $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
+  initAudio(); applySettings(); S.fullRun = !(S.retryLevel > 0); if (S.fullRun) { DN.day = 1; DN.hour = 17; DN.fatigue = 18; } if (S.fullRun) S.runT = 0; S.cans = 3; startLevel(S.retryLevel || 0); $('title').style.display = 'none'; $('over').style.display = 'none';
+  $('hud').style.display = 'flex'; { const dc = $('dnClock'); if (dc) dc.style.display = 'block'; } $('stam').style.display = 'block'; const _o = $('obj'); if (_o) _o.style.display = 'block'; const _n = $('noise'); if (_n) _n.style.display = 'block'; updHud(); $('mini').style.display = 'block'; $('hpw').style.display = 'block'; S.run = true;
   if (isTouch) { $('joy').style.display = 'block'; $('run').style.display = 'flex'; for (const id of ['crouchBtn', 'throwBtn', 'phoneBtn']) { const b2 = $(id); if (b2) b2.style.display = 'flex'; } document.documentElement.requestFullscreen?.().catch(() => { }); } else canvas.requestPointerLock?.();
-  say('هات الحجب... وماتبصلش وراك.', 4500); setTimeout(() => speak('هي صاحية'), 6000);
+  say('هات الحجب... عندك ٧ أيام جوه الحارة، الصبح أمان والليل موت. وماتبصلش وراك.', 5600); setTimeout(() => speak('هي صاحية'), 6000);
 }
 $('start').addEventListener('click', begin); $('again').addEventListener('click', begin);
 { const dd = $('diff'); if (dd) dd.addEventListener('change', e => { if (DIFFS[e.target.value]) { SET.diff = e.target.value; applySettings(); } });
@@ -3728,14 +3852,14 @@ function pickup(idx, net) { const t = talismans[idx]; if (t.got) return; t.got =
   }
   else say(STORY[idx] + `  (فاضل ${Math.max(0, LV.need - S.got)})`, 8000); }
 function update(dt) {
-  S.t += dt; if (S.run && !S.over) S.runT = (S.runT || 0) + dt; canTick(dt);
+  S.t += dt; dnTick(dt); if (S.run && !S.over) S.runT = (S.runT || 0) + dt; canTick(dt);
   // movement
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + mv.x;
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + mv.y;
   if (S.hidden || S.sleeping) { ix = 0; iz = 0; mv.x = mv.y = 0; }
   S.inv = Math.max(0, S.inv - dt);
   if (S.hp < 100 && S.danger < .2 && !S.sleeping) { S.hp = Math.min(100, S.hp + dt * 1.1); updHp(); }
-  if (S.sleeping) { S.sleepT += dt; S.hp = Math.min(100, S.hp + dt * 17); updHp(); S.stam = Math.min(1, S.stam + dt * .3); if (S.sleepT > 6) { const sc2 = rnd() < .3; if (sc2) { const a2 = S.yaw + Math.PI; ghost.position.set(clampG(S.pos.x + Math.sin(a2) * 16, 'x'), 0, clampG(S.pos.z + Math.cos(a2) * 16, 'z')); S.danger = .5; speak('صحيت؟'); } wakeUp(sc2); } }
+  if (S.sleeping) { S.sleepT += dt; S.hp = Math.min(100, S.hp + dt * 17); updHp(); S.stam = Math.min(1, S.stam + dt * .3); if (S.sleepT > 6) { const sc2 = rnd() < ((S._sleepRes && S._sleepRes.nightmareChance) || .3); if (sc2) { DN.nightmares = (DN.nightmares || 0) + 1; say('👁️ كابوس: الست واقفة عند طرف السرير وبتقلع حجابها... ووشها مش وشها', 4600); playVoice('woman4', .7, -.4); } if (sc2) { const a2 = S.yaw + Math.PI; ghost.position.set(clampG(S.pos.x + Math.sin(a2) * 16, 'x'), 0, clampG(S.pos.z + Math.cos(a2) * 16, 'z')); S.danger = .5; speak('صحيت؟'); } wakeUp(sc2); } }
   actTick();
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   S.crouch = !!(S.crouchTgl || keys.ControlLeft || keys.ControlRight) && !S.hidden && !S.sleeping;
@@ -3782,7 +3906,7 @@ function update(dt) {
     const gFaceX = Math.sin(ghost.rotation.y), gFaceZ = Math.cos(ghost.rotation.y);
     const toPX = dist > .1 ? dx / dist : 0, toPZ = dist > .1 ? dz / dist : 0;
     const inFov = (gFaceX * toPX + gFaceZ * toPZ) > .3;
-    const seen = !S.hidden && !blocked && dist < 30 * DIFF().sight && (inFov || dist < 6);
+    const seen = !S.hidden && !blocked && dist < 30 * DIFF().sight * sightScale(DN.day, DN.hour) && (inFov || dist < 6);
     const alert = seen || lit;
     if (S.gState !== 'chase') {
       if (!alert && !heard && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3) { S.gState = 'stalk'; S.stalkT = 0; }
@@ -3823,7 +3947,7 @@ function update(dt) {
     if (S.invT <= 0) { S.gState = 'patrol'; S.roamT = 0; }
   }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1) * DIFF().speed; const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1) * DIFF().speed * ghostScale(DN.day, DN.hour); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
@@ -3930,7 +4054,7 @@ function update(dt) {
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
   { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
-  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)); hemiL.intensity = .55 * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .62 * dm * (S.blackK == null ? 1 : S.blackK); }
+  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)), df2 = dayFactor(DN.hour); hemiL.intensity = (.55 + df2 * .6) * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .62 * (1 - df2) * dm * (S.blackK == null ? 1 : S.blackK); }
 
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
@@ -4442,7 +4566,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
@@ -4454,7 +4578,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 73;
+const GAME_VERSION = 75;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
