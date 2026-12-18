@@ -4307,22 +4307,35 @@ function farFigTick(dt) {
   }
 }
 let WATCH = null, watchCool = 20, watchShow = 0, watchNoHide = false;
-function watchPose(dt, d, dx, dz) {
+let watchForceNoise = -1, watchQuiet = 0, watchCatch = 0, watchLastD = 0;
+function watchNoiseLevel() {
+  if (watchForceNoise >= 0) return watchForceNoise;
+  if (S.hidden || S.sleeping || !S.run) return 0;
+  const sp = Math.hypot(S.vel ? S.vel.x : 0, S.vel ? S.vel.z : 0);
+  if (sp < .45) return 0;
+  if (S.crouch) return .18;
+  const sprinting = !!(keys.ShiftLeft || keys.ShiftRight || sprintBtn);
+  return sprinting ? 1 : .5;
+}
+function watchPose(dt, d, dx, dz, hears) {
   const U = WATCH.userData; if (!U) return;
   U.t += dt;
   const br = Math.sin(U.t * 1.55), sw = Math.sin(U.t * .83);
   U.chest.rotation.x = .12 + br * .014;
   U.chest.scale.set(1 + br * .012, 1 + br * .022, 1 + br * .014);
   WATCH.rotation.z = sw * .014;
-  const rel = Math.atan2(-dx, -dz) - WATCH.rotation.y;
-  const relW = Math.atan2(Math.sin(rel), Math.cos(rel));
-  const want = Math.max(-.85, Math.min(.85, relW));
-  U.headYaw += (want - U.headYaw) * Math.min(1, dt * 2.4);
+  if (hears) {
+    const rel = Math.atan2(-dx, -dz) - WATCH.rotation.y;
+    const relW = Math.atan2(Math.sin(rel), Math.cos(rel));
+    const want = Math.max(-.85, Math.min(.85, relW));
+    U.headYaw += (want - U.headYaw) * Math.min(1, dt * 2.4);
+  } else {
+    U.headYaw += (Math.sin(U.t * .55) * .8 - U.headYaw) * Math.min(1, dt * .9);
+  }
   U.head.rotation.y = U.headYaw + Math.sin(U.t * .63) * .05;
   U.head.rotation.z = .18 + Math.sin(U.t * .77) * .06;
-  U.head.rotation.x = .2 + Math.sin(U.t * 1.1) * .03;
-  const walking = d < 15 && d > 3.1 && WATCH.visible;
-  if (walking) {
+  U.head.rotation.x = .2 + (hears ? 0 : -.12) + Math.sin(U.t * 1.1) * .03;
+  if (hears) {
     U.phase += dt * (2.05 + Math.sin(U.t * .37) * .55);
     const limp = .33 + Math.sin(U.t * .53) * .08;
     const s1 = Math.sin(U.phase), s2 = Math.sin(U.phase + Math.PI);
@@ -4335,11 +4348,6 @@ function watchPose(dt, d, dx, dz) {
     U.elL.rotation.x = -.24 - Math.max(0, s1) * .22;
     U.elR.rotation.x = -.24 - Math.max(0, s2) * .16;
     WATCH.position.y = Math.abs(Math.sin(U.phase)) * .03;
-    const spd = .52 + Math.sin(U.t * .29) * .14;
-    const ang = Math.atan2(-dx, -dz) + Math.sin(U.t * .47) * .03;
-    const nx = WATCH.position.x + Math.sin(ang) * spd * dt;
-    const nz = WATCH.position.z + Math.cos(ang) * spd * dt;
-    if (spotFree(nx, nz, .5)) { WATCH.position.x = nx; WATCH.position.z = nz; }
   } else {
     const rest = Math.sin(U.t * .9);
     U.hips[0].rotation.x = .05; U.hips[1].rotation.x = -.03;
@@ -4350,51 +4358,78 @@ function watchPose(dt, d, dx, dz) {
     WATCH.position.y = Math.sin(U.t * 1.55) * .008;
   }
 }
+function watchSpawn() {
+  let wx = 0, wz = 0, okp = false;
+  for (let k = 0; k < 8 && !okp; k++) {
+    const a = S.yaw + rr(-.45, .45), dd = rr(15, 19);
+    wx = S.pos.x + Math.sin(a) * dd; wz = S.pos.z + Math.cos(a) * dd;
+    if (spotFree(wx, wz, .7)) okp = true;
+  }
+  if (!okp) return false;
+  WATCH.position.set(wx, 0, wz);
+  const U = WATCH.userData; if (U) { U.t = 0; U.phase = 0; U.headYaw = 0; }
+  WATCH.visible = true; watchShow = 26; watchQuiet = 0;
+  if (AC) { tone(36, 2.6, 'sine', .035); sfxNoise(2.4, .026, 210, 'bandpass', .6); }
+  return true;
+}
 function watchTick(dt) {
-  if (!S.run) return;
-  if (!WATCH) return;
+  if (!S.run || !WATCH || S.over) return;
   const U = WATCH.userData;
   const dx = WATCH.position.x - S.pos.x, dz = WATCH.position.z - S.pos.z, d = Math.hypot(dx, dz);
+  watchLastD = d;
+  if (watchCatch > 0) { watchCatch -= dt; if (watchCatch <= 0) watchCool = rr(14, 24); return; }
+  const noise = watchNoiseLevel();
   if (watchShow > 0) {
     watchShow -= dt;
+    const hears = noise > .2 && d < 26;
     WATCH.rotation.y = Math.atan2(-dx, -dz);
-    watchPose(dt, d, dx, dz);
-    if (U && U.gone > 0) {
-      U.gone -= dt;
-      if (U.gone <= 0) {
-        const back = 5.2 + Math.random() * 1.7;
-        const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
-        let bx = S.pos.x - fx * back, bz = S.pos.z - fz * back;
-        if (!spotFree(bx, bz, .55)) { bx = S.pos.x + fx * back; bz = S.pos.z + fz * back; }
-        if (!spotFree(bx, bz, .55)) { bx = S.pos.x - fz * back; bz = S.pos.z + fx * back; }
-        WATCH.position.set(bx, 0, bz); WATCH.visible = true;
-        watchShow = Math.max(watchShow, 5);
-        if (AC) { tone(34, 2.2, 'sine', .045); sfxNoise(1.6, .03, 190, 'bandpass', .5); }
-      }
-    } else if (d < 3 && !watchNoHide && U) {
-      WATCH.visible = false; U.gone = .8; WATCH.position.y = 0;
-      if (AC) { tone(26, 1.9, 'sine', .05); sfxNoise(1.2, .028, 150, 'bandpass', .5); }
+    watchPose(dt, d, dx, dz, hears);
+    if (hears) {
+      watchQuiet = 0;
+      const spd = .45 + noise * 1.55;
+      const ang = Math.atan2(-dx, -dz) + Math.sin(U ? U.t * .47 : 0) * .03;
+      const nx = WATCH.position.x + Math.sin(ang) * spd * dt;
+      const nz = WATCH.position.z + Math.cos(ang) * spd * dt;
+      if (spotFree(nx, nz, .45)) { WATCH.position.x = nx; WATCH.position.z = nz; }
+      if (d < 18) S.danger = Math.max(S.danger || 0, Math.min(.95, (18 - d) / 20 + noise * .18));
+      if (d < 12) S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * 1.7 * noise);
+    } else {
+      watchQuiet += dt;
     }
-    if (watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(22, 40); }
+    if (d < 2.6 && !watchNoHide) {
+      WATCH.visible = false; watchShow = 0; watchCatch = 1.6;
+      S.scare = 1; S.shake = 1; S.danger = 1;
+      S.hp = Math.max(5, (S.hp == null ? 100 : S.hp) - 34);
+      try { updHp(); } catch (e) {}
+      if (typeof scream === 'function') scream();
+      say('إيدها على كتفك!', 2600);
+      const back = 20 + rr(0, 6);
+      const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+      let bx = S.pos.x - fx * back, bz = S.pos.z - fz * back;
+      if (!spotFree(bx, bz, .6)) { bx = S.pos.x + fx * back; bz = S.pos.z + fz * back; }
+      if (spotFree(bx, bz, .6)) WATCH.position.set(bx, 0, bz);
+      if (AC) { tone(26, 1.9, 'sine', .05); sfxNoise(1.2, .028, 150, 'bandpass', .5); }
+      return;
+    }
+    if (d < 5 && noise > .85 && Math.random() < .35 * dt * 4) {
+      WATCH.visible = false; watchShow = 0; watchCatch = 1.1;
+      const back = 5.5 + rr(0, 1.6);
+      const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+      let bx = S.pos.x - fx * back, bz = S.pos.z - fz * back;
+      if (!spotFree(bx, bz, .55)) { bx = S.pos.x + fx * back; bz = S.pos.z + fz * back; }
+      if (spotFree(bx, bz, .55)) WATCH.position.set(bx, 0, bz);
+      S.danger = Math.max(S.danger || 0, .85); S.shake = Math.max(S.shake || 0, .5);
+      say('ورااااك!', 2200);
+      if (AC) { tone(34, 2.2, 'sine', .045); sfxNoise(1.6, .03, 190, 'bandpass', .5); }
+      return;
+    }
+    if (watchQuiet > 7.5 && d > 6) { WATCH.visible = false; watchShow = 0; watchCool = rr(9, 16); return; }
+    if (watchShow <= 0) { WATCH.visible = false; watchShow = 0; watchCool = rr(12, 22); }
   } else {
     watchCool -= dt;
     if (watchCool <= 0) {
-      let best = null, bd = 1e9;
-      for (const L of lamps) {
-        if (!L.on) continue;
-        const lx = L.x - S.pos.x, lz = L.z - S.pos.z, ld = Math.hypot(lx, lz);
-        if (ld < 8 || ld > 16) continue;
-        const ang = Math.atan2(lx, lz) - S.yaw, ad = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang)));
-        if (ad > .55) continue;
-        if (ld < bd) { bd = ld; best = L; }
-      }
-      let wx, wz;
-      if (best) { wx = best.x + rr(-.9, .9); wz = best.z + rr(-.9, .9); }
-      else { const a = S.yaw + rr(-.3, .3), dd2 = rr(9, 12.5); wx = S.pos.x + Math.sin(a) * dd2; wz = S.pos.z + Math.cos(a) * dd2; }
-      if (!spotFree(wx, wz, .7)) { const a2 = S.yaw + rr(-.5, .5), d3 = rr(9, 12.5); wx = S.pos.x + Math.sin(a2) * d3; wz = S.pos.z + Math.cos(a2) * d3; }
-      WATCH.position.set(wx, 0, wz); WATCH.visible = true; watchShow = rr(8, 13);
-      if (U) { U.t = 0; U.phase = 0; U.gone = 0; U.headYaw = 0; }
-      if (AC) { tone(36, 2.6, 'sine', .04); sfxNoise(2.4, .028, 210, 'bandpass', .65); }
+      if (!S.hidden && !S.sleeping) { if (!watchSpawn()) watchCool = 4; }
+      else watchCool = 6;
     }
   }
 }
@@ -4676,7 +4711,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
