@@ -4307,7 +4307,14 @@ function farFigTick(dt) {
   }
 }
 let WATCH = null, watchCool = 20, watchShow = 0, watchNoHide = false;
-let watchForceNoise = -1, watchQuiet = 0, watchCatch = 0, watchLastD = 0;
+let watchForceNoise = -1, watchQuiet = 0, watchCatch = 0, watchLastD = 0, DBGH = null;
+function dbgHud() {
+  if (DBGH) return DBGH;
+  if (!/[?&]dbg=1/.test(location.search)) return null;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:64px;right:10px;z-index:99999;font:700 17px/1.7 monospace;color:#ffd9a8;background:rgba(0,0,0,.62);padding:10px 12px;border-radius:10px;text-align:right;direction:rtl;border:1px solid rgba(255,200,140,.35)';
+  document.body.appendChild(d); DBGH = d; return d;
+}
 function watchNoiseLevel() {
   if (watchForceNoise >= 0) return watchForceNoise;
   if (S.hidden || S.sleeping || !S.run) return 0;
@@ -4377,6 +4384,7 @@ function watchTick(dt) {
   const U = WATCH.userData;
   const dx = WATCH.position.x - S.pos.x, dz = WATCH.position.z - S.pos.z, d = Math.hypot(dx, dz);
   watchLastD = d;
+  { const H = dbgHud(); if (H) { const nz = watchNoiseLevel(); const nl = nz < .05 ? 'ساكت' : nz < .3 ? 'منحني' : nz < .7 ? 'ماشي' : 'جاري'; H.textContent = 'المسافة: ' + d.toFixed(1) + ' م\nالخوف: ' + Math.round((S.danger || 0) * 100) + '%\nصوتك: ' + nl + (WATCH.visible ? '' : '\n(مش ظاهر)'); H.style.whiteSpace = 'pre'; } }
   if (watchCatch > 0) { watchCatch -= dt; if (watchCatch <= 0) watchCool = rr(14, 24); return; }
   const noise = watchNoiseLevel();
   if (watchShow > 0) {
@@ -4441,7 +4449,7 @@ function followTick(dt) {
   else if (folSteps > 0) { folT -= dt; if (folT <= 0) { folT = rr(.6, .9); folSteps--; burst(.07, .045, 320, 'lowpass'); } }
 }
 function frame() {
-  const dt = Math.min(clock.getDelta(), .05);
+  const dt = Math.min(clock.getDelta(), .1);
   if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'm', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run && !TUN.waitResume) update(dt);
   if (S.run) cullTick(dt);
