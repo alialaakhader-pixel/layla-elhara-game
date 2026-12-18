@@ -1,0 +1,23 @@
+import assert from 'node:assert';
+import { NOTES, DRAWER_LOOT, SECRET_NOTES_NEEDED, freshSearch, serializeSearch, restoreSearch, searchDrawer, readNote, canOpenSecret, searchProgress } from '../www/js/search.js';
+
+assert.equal(NOTES.length, 6);
+assert.equal(Object.keys(DRAWER_LOOT).length, 6);
+const s = freshSearch();
+assert.equal(canOpenSecret(s), false);
+assert.equal(searchDrawer(s, 'd1').kind, 'battery');
+assert.equal(searchDrawer(s, 'd1'), null, 'drawer loots once');
+assert.equal(searchDrawer(s, 'nope'), null);
+for (let i = 0; i < SECRET_NOTES_NEEDED; i++) assert.ok(readNote(s, NOTES[i].id));
+assert.equal(canOpenSecret(s), true, '3 notes open secret');
+assert.equal(readNote(s, 'n1'), null, 'note reads once');
+s.secret = true;
+const r = restoreSearch(serializeSearch(s));
+assert.deepEqual(r.drawers, ['d1']);
+assert.equal(r.notes.length, 3);
+assert.equal(r.secret, true);
+assert.deepEqual(restoreSearch('garbage{'), freshSearch());
+assert.deepEqual(restoreSearch('{"drawers":["x"],"notes":["zz"]}').drawers, []);
+const pr = searchProgress(r);
+assert.equal(pr.notesTotal, 6); assert.equal(pr.drawersTotal, 6);
+console.log('search.test OK');

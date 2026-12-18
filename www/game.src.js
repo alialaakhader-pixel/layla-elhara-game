@@ -6,6 +6,7 @@ import { QUAL } from './js/quality.js';
 import { makeBody, stepBody, collidePair, pushBy, makeWind, stepWind, windGust, makeDoor, stepDoor, makePendulum, stepPendulum } from './js/physics.js';
 import { VOICES } from './js/voices.js';
 import { freshDayNight, dayFactor, isNight, phaseName, fmtClock, ghostScale, sightScale, tickDayNight, sleepAdvance, serializeDN, restoreDN } from './js/daynight.js';
+import { NOTES, DRAWER_LOOT, SECRET_NOTES_NEEDED, freshSearch, serializeSearch, restoreSearch, searchDrawer, readNote, canOpenSecret, searchProgress } from './js/search.js';
 import { freshPhone, computeSignal, canCallPolice, phoneBatteryTick, deliverMsgs, CONTACTS, CALL_SCRIPT, CALL_END, serializePhone, restorePhone } from './js/phone.js';
 
 const $ = id => document.getElementById(id);
@@ -2159,6 +2160,113 @@ function buildZones() {
   rladder.position.set(R.x - 7, R.gy, R.z + 7); scene.add(rladder);
 }
 buildZones();
+
+// ---------- v101: أدراج قابلة للبحث + أوراق قصصية + باب سري ورا مكتبة بيت الست ----------
+const SEARCH = restoreSearch(localStorage.getItem('hara-search-v101'));
+function saveSearch() { try { localStorage.setItem('hara-search-v101', serializeSearch(SEARCH)); } catch (e) { } }
+const drawerObjs = [], noteObjs = [];
+function makeDrawer(id, x, z, rot, gy = 0) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, .95, .55), wood); body.position.y = .48; g.add(body);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.18, .06, .62), wood); top.position.y = .98; g.add(top);
+  const front = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.BoxGeometry(.92, .34, .05), new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: .9 })); front.add(face);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: .8, roughness: .35 })); knob.position.z = .06; front.add(knob);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(.86, .05, .44), wood); tray.position.set(0, -.15, -.22); front.add(tray);
+  front.position.set(0, .68, .3); g.add(front);
+  g.position.set(x, gy, z); g.rotation.y = rot; scene.add(g);
+  const c = Math.abs(Math.sin(rot)) > .5;
+  if (gy === 0) colliders.push({ x0: x - (c ? .32 : .58), x1: x + (c ? .32 : .58), z0: z - (c ? .58 : .32), z1: z + (c ? .58 : .32) });
+  const done = SEARCH.drawers.includes(id);
+  if (done) front.position.z = .72;
+  drawerObjs.push({ id, x, z, gy, front, open: done ? 1 : 0, anim: 0 });
+}
+function makeNote(id, x, z, gy = 0) {
+  const g = new THREE.Group();
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(.42, .55), new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 1, emissive: 0x33270f, side: THREE.DoubleSide }));
+  paper.rotation.x = -.5; g.add(paper);
+  const l = new THREE.PointLight(0xffe2a0, .5, 3.5, 2); l.position.y = .25; g.add(l);
+  g.position.set(x, gy + .85, z); scene.add(g);
+  const done = SEARCH.notes.includes(id);
+  g.visible = !done;
+  noteObjs.push({ id, x, z, gy, g, done, ph: rr(0, 6.3) });
+}
+makeDrawer('d1', GRA.x - 5.6, GRA.z - 4.6, Math.PI / 2);
+makeDrawer('d2', GRA.x + 5.9, GRA.z + 4.6, -Math.PI / 2);
+makeDrawer('d3', SCH.x + 7.6, SCH.z - 6.8, 0);
+makeDrawer('d4', KHA.x - 5.8, KHA.z - 4.8, Math.PI / 2);
+makeDrawer('d5', CEM.x + 4.6, CEM.z + 5.2, Math.PI);
+makeDrawer('d6', ZONES.base.x - 6, ZONES.base.z + 6, 0, ZONES.base.gy);
+makeNote('n1', GRA.x - 3.2, GRA.z - 4.2);
+makeNote('n2', SCH.x - 6, SCH.z - 6.4);
+makeNote('n3', KHA.x + 3.4, KHA.z + 4.6);
+makeNote('n4', CEM.x + 3, CEM.z + 2.2);
+makeNote('n5', ZONES.base.x + 5, ZONES.base.z - 5, ZONES.base.gy);
+makeNote('n6', ZONES.roof.x - 4, ZONES.roof.z - 4, ZONES.roof.gy);
+// مكتبة بيت الست: باب سري بيودي للقبو بعد قراية ٣ ورقات
+const shelf = new THREE.Group();
+{
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.5, 2.2), wood); frame.position.y = 1.25; shelf.add(frame);
+  const cols = [0x7a2a22, 0x2a4a6a, 0x3a5a2a, 0x8a6a2a, 0x5a2a5a, 0x9a8a6a];
+  for (let r2 = 0; r2 < 4; r2++) for (let i = 0; i < 9; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.34, .42, .16), new THREE.MeshStandardMaterial({ color: cols[(r2 * 9 + i) % cols.length], roughness: .95 }));
+    b.position.set(-.12, .45 + r2 * .55, -.88 + i * .22); b.rotation.x = (i % 4 === 0) ? .12 : 0; shelf.add(b);
+  }
+  shelf.position.set(GRA.x + .55, 0, GRA.z - 3.6); scene.add(shelf);
+}
+const SECRET = { x: GRA.x - .2, z: GRA.z - 3.6, gy: 0, open: SEARCH.secret ? 1 : 0, anim: 0, homeZ: GRA.z - 3.6 };
+if (SEARCH.secret) shelf.position.z = SECRET.homeZ + 1.9;
+function nearSearch(o, r) { return Math.abs((S.gy || 0) - o.gy) < 2 && Math.hypot(o.x - S.pos.x, o.z - S.pos.z) < r; }
+function searchLabel() {
+  for (const n of noteObjs) if (!n.done && nearSearch(n, 2.1)) return 'اقرا الورقة';
+  for (const d of drawerObjs) if (d.open < 1 && nearSearch(d, 2.1)) return 'فتّش الدرج';
+  if (nearSearch(SECRET, 2.3)) return SECRET.open >= 1 ? 'انزل النفق السري' : 'المكتبة...';
+  return '';
+}
+function searchInteract() {
+  for (const n of noteObjs) if (!n.done && nearSearch(n, 2.1)) {
+    const note = readNote(SEARCH, n.id); if (!note) return false;
+    n.done = true; n.g.visible = false; saveSearch(); sfxPickup();
+    const pr = searchProgress(SEARCH);
+    say('📜 ' + note.title + ' (' + pr.notes + '/' + pr.notesTotal + '): ' + note.text + (canOpenSecret(SEARCH) && !SEARCH.secret ? ' — المكتبة في بيت الست هتتحرك لك دلوقتي' : ''), 9500);
+    return true;
+  }
+  for (const d of drawerObjs) if (d.open < 1 && nearSearch(d, 2.1)) {
+    const loot = searchDrawer(SEARCH, d.id); if (!loot) return false;
+    d.anim = 1; saveSearch();
+    if (AC) { burst(.35, .14, 900, 'bandpass'); tone(180, .4, 'sawtooth', .05, 90); }
+    if (loot.kind === 'battery') { S.bat = Math.min(100, S.bat + loot.amount); updBat(); sfxPickup(); }
+    else if (loot.kind === 'can') { S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + loot.amount); sfxPickup(); updHud(); }
+    else if (loot.kind === 'hp') { S.hp = Math.min(100, S.hp + loot.amount); updHp(); sfxPickup(); }
+    else if (loot.kind === 'sanity') { S.san = Math.min(100, (S.san == null ? 100 : S.san) + loot.amount); sfxPickup(); }
+    else if (loot.kind === 'scare') { S.scare = Math.max(S.scare, .85); playVoice('whisper1', .7); }
+    say('🗄️ ' + loot.msg, 4200);
+    return true;
+  }
+  if (nearSearch(SECRET, 2.3)) {
+    if (SECRET.open < 1) {
+      if (!canOpenSecret(SEARCH)) { say('مكتبة تقيلة ما بتتحركش... في ورق متبعتر في الحارة بيقول سرها (' + SEARCH.notes.length + '/' + SECRET_NOTES_NEEDED + ' ورقات)', 5200); if (AC) burst(.3, .12, 500, 'lowpass'); return true; }
+      SECRET.anim = 1; SEARCH.secret = true; saveSearch();
+      if (AC) { burst(1.2, .3, 300, 'lowpass'); tone(55, 1.4, 'sine', .3, 40); }
+      S.scare = Math.max(S.scare, .5);
+      say('المكتبة اتزحزحت... وراها نفق نازل تحت البيت! دوس تاني وانزل', 6000);
+      return true;
+    }
+    S.zoneBack = { x: GRA.x - 2, z: GRA.z - 3.6 };
+    S.pos.set(ZONES.base.x, 1.65, ZONES.base.z); S.gy = ZONES.base.gy;
+    S.san = Math.max(0, (S.san == null ? 100 : S.san) - 6);
+    burst(.6, .3, 700, 'lowpass');
+    say('نزلت النفق السري من بيت الست للقبو... هي كانت بتنزل من هنا كل ليلة', 5200);
+    return true;
+  }
+  return false;
+}
+function searchTick(dt) {
+  for (const d of drawerObjs) if (d.anim && d.open < 1) { d.open = Math.min(1, d.open + dt * 1.6); d.front.position.z = .3 + d.open * .42; if (d.open >= 1) d.anim = 0; }
+  if (SECRET.anim && SECRET.open < 1) { SECRET.open = Math.min(1, SECRET.open + dt * .45); shelf.position.z = SECRET.homeZ + SECRET.open * 1.9; if (SECRET.open >= 1) SECRET.anim = 0; }
+  for (const n of noteObjs) if (!n.done) { n.g.rotation.y += dt * .8; n.g.position.y = n.gy + .85 + Math.sin(S.t * 2 + n.ph) * .06; }
+}
+
 { const s1 = freeSpot(KHA.x + 13, KHA.z + 4, 2.6); if (s1) makeMasked({ x: s1[0], z: s1[1], kind: 'lure', cloth: 0x1b1420, maskCol: '#e2dac9' });
   const s2 = freeSpot(GRA.x - 13, GRA.z + 2, 2.6); if (s2) makeMasked({ x: s2[0], z: s2[1], kind: 'pull', cloth: 0x120f18, maskCol: '#0d0d10', to: { x: CEM.x - 13, z: CEM.z + 13 } });
   const s3 = freeSpot(CEM.x + 13, CEM.z - 3, 2.6); if (s3) makeMasked({ x: s3[0], z: s3[1], kind: 'chase', cloth: 0x1d1618, maskCol: '#cfc7b6' }); }
@@ -2477,6 +2585,7 @@ function actTrigger() {
   if (Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) { tryGate(); return; }
   for (const zp of zoneProps) if (Math.hypot(zp.x - S.pos.x, zp.z - S.pos.z) < 2.2) { useZone(zp); return; }
   for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { startChant(idx); return; }
+  if (searchInteract()) return;
   for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { enterHide(sp); return; }
   for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { startSleep(sp); return; }
 }
@@ -2489,6 +2598,7 @@ function actTick() {
     if (!lab) for (const [idx, t] of talismans.entries()) if (!t.got && t.m.visible && Math.hypot(t.m.position.x - S.pos.x, t.m.position.z - S.pos.z) < 2.3) { lab = 'خد'; break; }
     if (!lab) for (const k of KEYS) if (!k.got && Math.hypot(k.g.position.x - S.pos.x, k.g.position.z - S.pos.z) < 2.2) { lab = 'خد المفتاح'; break; }
     if (!lab && Math.hypot(S.pos.x - GATE.x, S.pos.z - GATE.z) < 4.2) lab = S.gOpen ? 'اطلع' : 'افتح الباب';
+    if (!lab) lab = searchLabel();
     if (!lab) for (const sp of hideSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'اختبى'; break; }
     if (!lab) for (const sp of bedSpots) if (Math.hypot(sp.x - S.pos.x, sp.z - S.pos.z) < 1.7) { lab = 'نام'; break; } }
   b.innerHTML = lab ? ' ' + lab : ''; b.style.display = S.run && !S.over ? 'flex' : 'none'; b.classList.toggle('on', !!lab);
@@ -4110,7 +4220,7 @@ function update(dt) {
   if (S.danger > .6 && Math.random() < dt * 2) S.scare = .25;
   if (dist < 1.5 && !S.hidden && S.inv <= 0) { hpHit(34); if (S.over) return; }
   if (S.hidden && S.seenHide && dist < 2.2 && S.inv <= 0) { exitHide(); hpHit(25, true); if (S.over) return; }
-  spiritTick(dt); jumperTick(dt); riseTick(dt); doorTick(dt); swayTick(dt); dustTick(dt); physTick(dt);
+  spiritTick(dt); searchTick(dt); jumperTick(dt); riseTick(dt); doorTick(dt); swayTick(dt); dustTick(dt); physTick(dt);
   if (S.nextT > 0) { S.nextT -= dt; if (S.nextT <= 0) { startLevel((S.level || 0) + 1); return; } }
   // whispers
   S.whisperT -= dt; if (S.whisperT <= 0) { S.whisperT = rr(35, 70) * (1 - S.danger * .75); playVoice('whisper' + (1 + ((rnd() * 4) | 0)), .85, rnd() < .5 ? -.7 : .7); }
@@ -4566,7 +4676,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
