@@ -4107,6 +4107,7 @@ function update(dt) {
   gtimer += dt;
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = clampG(ghost.position.x, 'x'); ghost.position.z = clampG(ghost.position.z, 'z'); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
+  { const wf = (WATCH && WATCH.visible) ? watchFear : (watchFear -= watchFear * Math.min(1, dt * .9)); S.danger = Math.max(S.danger, Math.max(0, Math.min(1, wf))); }
 
   for (const M2 of MASKED) { if (!M2.g.visible) continue; const md2 = Math.hypot(S.pos.x - M2.g.position.x, S.pos.z - M2.g.position.z); if (md2 < 24) S.danger = Math.max(S.danger, Math.min(1, (24 - md2) / 15)); }
   if (S.san != null && S.san < 45) S.danger = Math.max(S.danger, (45 - S.san) / 90);
@@ -4307,7 +4308,7 @@ function farFigTick(dt) {
   }
 }
 let WATCH = null, watchCool = 20, watchShow = 0, watchNoHide = false;
-let watchForceNoise = -1, watchQuiet = 0, watchCatch = 0, watchLastD = 0, DBGH = null;
+let watchForceNoise = -1, watchQuiet = 0, watchCatch = 0, watchLastD = 0, DBGH = null, watchFear = 0;
 function dbgHud() {
   if (DBGH) return DBGH;
   if (!/[?&]dbg=1/.test(location.search)) return null;
@@ -4399,7 +4400,7 @@ function watchTick(dt) {
       const nx = WATCH.position.x + Math.sin(ang) * spd * dt;
       const nz = WATCH.position.z + Math.cos(ang) * spd * dt;
       if (spotFree(nx, nz, .45)) { WATCH.position.x = nx; WATCH.position.z = nz; }
-      if (d < 18) S.danger = Math.max(S.danger || 0, Math.min(.95, (18 - d) / 20 + noise * .18));
+      if (d < 20) { const want = Math.min(.95, (20 - d) / 20 + noise * .2); watchFear += (want - watchFear) * Math.min(1, dt * 1.6); }
       if (d < 12) S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * 1.7 * noise);
     } else {
       watchQuiet += dt;
