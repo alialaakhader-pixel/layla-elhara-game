@@ -4372,7 +4372,7 @@ function watchLineOfSight(d) {
   if (segBlocked(WATCH.position.x, WATCH.position.z, S.pos.x, S.pos.z)) return false;
   const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
   const tx = (WATCH.position.x - S.pos.x) / (d || 1), tz = (WATCH.position.z - S.pos.z) / (d || 1);
-  return (fx * tx + fz * tz) > .35 || d < 5;
+  return (fx * tx + fz * tz) > .35 || d < 2.2;
 }
 function watchFoot(d) {
   const v = Math.max(.02, Math.min(.16, .16 * (1 - d / 20)));
