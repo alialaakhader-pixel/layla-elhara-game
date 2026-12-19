@@ -4392,20 +4392,24 @@ function watchSoundTick(dt, d, walking) {
   if (d < 7.5 && watchBreathT <= 0) { watchBreathT = rr(2.1, 3.4); if (AC) sfxNoise(.55, .05 + .06 * (1 - d / 7.5), 620, 'bandpass', .7); }
 }
 function watchRelocate() {
-  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
-  for (let k = 0; k < 10; k++) {
+  const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+  let best = null, bestScore = -2;
+  for (let k = 0; k < 14; k++) {
     const side = Math.random() < .5 ? -1 : 1;
-    const a = S.yaw + side * rr(2.1, 3.4) + rr(-.3, .3);
+    const a = S.yaw + side * rr(1.9, 3.5) + rr(-.3, .3);
     const dd = rr(8, 13);
     const wx = S.pos.x + Math.sin(a) * dd, wz = S.pos.z + Math.cos(a) * dd;
     if (!spotFree(wx, wz, .6)) continue;
-    if (segBlocked(wx, wz, S.pos.x, S.pos.z)) {
-      WATCH.position.set(wx, 0, wz); watchMoves++;
-      if (AC) { tone(30, 1.4, 'sine', .05); sfxNoise(.9, .03, 240, 'bandpass', .5); }
-      return true;
-    }
+    const tx = (wx - S.pos.x) / dd, tz = (wz - S.pos.z) / dd;
+    const dot = fx * tx + fz * tz;
+    const blocked = segBlocked(wx, wz, S.pos.x, S.pos.z);
+    const score = (blocked ? .5 : 0) - dot;
+    if (dot < .25 && score > bestScore) { bestScore = score; best = { wx, wz }; }
   }
-  return false;
+  if (!best) return false;
+  WATCH.position.set(best.wx, 0, best.wz); watchMoves++;
+  if (AC) { tone(30, 1.4, 'sine', .05); sfxNoise(.9, .03, 240, 'bandpass', .5); }
+  return true;
 }
 function watchSpawn(dist) {
   let wx = 0, wz = 0, okp = false;
