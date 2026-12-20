@@ -4411,6 +4411,10 @@ function watchRelocate() {
     const score = (segBlocked(wx, wz, S.pos.x, S.pos.z) ? -.6 : .8) - dot;
     if (score > bestScore) { bestScore = score; best = { wx, wz }; }
   };
+  for (const dd of [9, 11, 7.5, 12]) {
+    const wx = clampG(S.pos.x - Math.sin(S.yaw) * dd, 'x'), wz = clampG(S.pos.z - Math.cos(S.yaw) * dd, 'z');
+    if (spotFree(wx, wz, .45)) { WATCH.position.set(wx, 0, wz); watchMoves++; if (AC) { tone(30, 1.4, 'sine', .05); sfxNoise(.9, .03, 240, 'bandpass', .5); } return true; }
+  }
   for (let k = 0; k < 18; k++) tryAt(S.yaw + (Math.random() < .5 ? -1 : 1) * rr(1.5, 3.6), rr(7, 12));
   if (!best) { tryAt(S.yaw + Math.PI, 9); tryAt(S.yaw + Math.PI, 7.5); tryAt(S.yaw + Math.PI * .78, 8.5); tryAt(S.yaw - Math.PI * .78, 8.5); }
   if (!best) return false;
