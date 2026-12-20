@@ -698,6 +698,21 @@ function loadProps3() {
   placeGLB64(P('rollershutter_door'), 3.1, [[-57.2, -13, Math.PI / 2], [18.8, -39, -Math.PI / 2]], [.3, 1.55]);
 }
 setTimeout(loadProps3, 1200);
+// v112: more CC0 Poly Haven street props (barrel, plastic chair, table, old TV,
+// jerrycan, ladder, propane tank, toolbox) — 512 diffuse, lazy-loaded.
+function loadProps4() {
+  const P = n => 'props3/' + n + '.glb.b64';
+  placeGLB64(P('barrel_03'), .64, [[-11.6, -28.6, .4], [37.6, 9.4, 1.2], [-60.8, 21.6, 2.2], [60.4, -37.4, .8]], [.32, .32]);
+  placeGLB64(P('plastic_monobloc_chair_01'), .64, [[-60.2, -59.6, 2.6], [-59.2, -60.8, -.6], [44.2, 40.8, 3.4], [17.2, 42.9, 1.1], [-36.4, -11.2, 2.9]], [.3, .3]);
+  placeGLB64(P('small_wooden_table_01'), .92, [[-59.7, -60.2, .3], [44.8, 41.6, 1.8]], [.46, .24]);
+  placeGLB64(P('television_01'), .6, [[16.9, 9.1, 2.4], [-61.4, -57.8, .9], [62.2, 34.4, -1.2]], [.3, .24]);
+  placeGLB64(P('plastic_jerrycan'), .34, [[-11.2, -29.4, 1.1], [40.2, -11.4, 2.6], [-58.6, -58.2, .4], [13.8, 62.4, 1.9]], [.15, .15]);
+  placeGLB64(P('wooden_ladder'), .96, [[-55.9, -14.6, 1.57], [20.1, -37.6, -1.57], [-13.8, 36.4, .2]], [.48, .28]);
+  placeGLB64(P('propane_tank'), .34, [[-58.2, -60.6, 0], [19.8, 43.4, 1.2], [-60.6, -59.8, 2.1], [47.6, 41.2, .6]], [.18, .18]);
+  placeGLB64(P('metal_toolbox'), .4, [[40.6, -11.8, .7], [-56.6, -15.4, 1.9], [61.8, 37.2, 2.8]], [.2, .15]);
+}
+setTimeout(loadProps4, 2600);
+
 
 
 // ---------- user-sent Sketchfab props (CC-BY): room, dumpster, kiosk, Moroccan house ----------
@@ -3843,7 +3858,7 @@ function phRender() {
     else if (a === 'swreset') { PHUI.sw = 0; PHUI.swOn = false; phRender(); }
     else if (a === 'rec') { PHUI.recOn = !PHUI.recOn; if (!PHUI.recOn && PHUI.rec > 2 && Math.random() < .5) say('سمعت التسجيل... في صوت تنفس مش بتاعك', 3600); phRender(); }
     else if (a === 'music') { PHUI.musicOn = !PHUI.musicOn; if (PHUI.musicOn && AC) [220, 233, 277, 330, 349, 415, 466].forEach((f, i) => sfxTone(f, 1.1, 'triangle', .09, f * .995, i * .42)); phRender(); }
-    else if (a === 'qual') { const order = ['low', 'medium', 'm', 'ultra']; const nx = order[(order.indexOf(curQual) + 1) % 4]; $('qual').value = nx; applyQuality(nx); say('الجودة: ' + nx, 2000); phRender(); }
+    else if (a === 'qual') { const order = ['low', 'medium', 'high', 'ultra']; const nx = order[(order.indexOf(curQual) + 1) % 4]; $('qual').value = nx; applyQuality(nx); say('الجودة: ' + nx, 2000); phRender(); }
     else if (a === 'hudflash') { PHUI.hudFlash = !PHUI.hudFlash; try { localStorage.setItem('hara-hudflash', PHUI.hudFlash ? '1' : '0'); } catch (e) { } applyHudFlash(); phRender(); }
     else if (a === 'buycan') { if ((S.cans || 0) >= 3) say('معاك ٣ علب خلاص', 2200); else { S.cans = (S.cans || 0) + 1; updHud(); sfxPickup(); say(' خدت علبة تشتيت', 2400); } phRender(); }
     else if (a === 'buybat') { S.bat = Math.min(100, S.bat + 60); updBat(); sfxPickup(); say(' الكشاف اتشحن', 2400); phRender(); }
@@ -4237,7 +4252,7 @@ function update(dt) {
       if (S.loseT > 4 && dist > 12) { S.gState = 'investigate'; S.invT = 13 * DIFF().search; if (!S.lastSeen) S.lastSeen = { x: S.pos.x, z: S.pos.z }; say('الوحش بيدور عليك', 2600); }
     }
   }
-  if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); const aa = rnd() * 6.28; S.roamX = Math.max(-66, Math.min(66, ghost.position.x + Math.sin(aa) * 35)); S.roamZ = Math.max(-66, Math.min(66, ghost.position.z + Math.cos(aa) * 35)); }
+  if (S.gState === 'patrol' || (S.hidden && !S.seenHide)) { S.roamT -= dt; if (S.roamT <= 0) { S.roamT = rr(6, 11); S.roamHist = S.roamHist || []; let bx = 0, bz = 0, best = -1; for (let k = 0; k < 6; k++) { const aa = rnd() * 6.28; const cx2 = Math.max(-66, Math.min(66, ghost.position.x + Math.sin(aa) * 35)), cz2 = Math.max(-66, Math.min(66, ghost.position.z + Math.cos(aa) * 35)); let sc2 = Math.random(); for (const h of S.roamHist) sc2 += Math.min(1, Math.hypot(cx2 - h[0], cz2 - h[1]) / 45); sc2 -= Math.hypot(cx2 - S.pos.x, cz2 - S.pos.z) / 220 * Math.min(3, S.got || 0); if (sc2 > best) { best = sc2; bx = cx2; bz = cz2; } } S.roamX = bx; S.roamZ = bz; S.roamHist.push([bx, bz]); if (S.roamHist.length > 3) S.roamHist.shift(); }
     mdx = S.roamX - ghost.position.x; mdz = S.roamZ - ghost.position.z; mdist = Math.hypot(mdx, mdz); }
   if (S.gState === 'stalk') {
     const want = 13;
@@ -4261,7 +4276,7 @@ function update(dt) {
     if (S.invT <= 0) { S.gState = 'patrol'; S.roamT = 0; }
   }
   if (NET.on && NET.host && NET.rp) { const rx = NET.rp.x - ghost.position.x, rz = NET.rp.z - ghost.position.z, rd = Math.hypot(rx, rz); if (rd < dist) { mdx = rx; mdz = rz; mdist = rd; } if (rd < 1.5) { NET.send({ t: 'end', win: false }); endGame(false, true); return; } }
-  ghostSpeed = (S.gState === 'chase' ? 2.6 + S.got * .45 : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1) * DIFF().speed * ghostScale(DN.day, DN.hour); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
+  ghostSpeed = (S.gState === 'chase' ? (2.6 + S.got * .45) * (dist > 24 ? 1.16 : dist < 4 ? .92 : 1) : S.gState === 'patrol' ? 2.1 : S.gState === 'stalk' ? 1.95 : 2.45) * (LEVELS[S.level || 0].gs || 1) * DIFF().speed * ghostScale(DN.day, DN.hour); const gs = mdist < 55 ? ghostSpeed : ghostSpeed * .6;
   if (NET.on && !NET.host) { if (NET.gp) { ghost.position.x += (NET.gp.x - ghost.position.x) * Math.min(1, dt * 8); ghost.position.z += (NET.gp.z - ghost.position.z) * Math.min(1, dt * 8); } }
   else if (mdist > 1.1) { tmp.set(mdx / mdist, 0, mdz / mdist); const gp = ghost.position.clone(); gp.x += tmp.x * gs * dt; gp.z += tmp.z * gs * dt; const before = gp.clone(); collide(gp, .5);
     if (Math.hypot(gp.x - before.x, gp.z - before.z) > .01) { const alt = ghost.position.clone(); alt.x += -tmp.z * gs * dt * .9; alt.z += tmp.x * gs * dt * .9; collide(alt, .5); gp.copy(alt); }
@@ -4711,10 +4726,110 @@ function followTick(dt) {
   if (mv > .2) { folT -= dt; if (folT <= 0) { folT = rr(.52, .78); burst(.07, .055, 360, 'lowpass'); tone(58, .1, 'sine', .06); folSteps = 2; } }
   else if (folSteps > 0) { folT -= dt; if (folT <= 0) { folT = rr(.6, .9); folSteps--; burst(.07, .045, 320, 'lowpass'); } }
 }
+
+// ---------- v112 campaign: atmosphere, ambient life, event director ----------
+// ground mist sprites drifting through the alleys (cheap, additive-free)
+const campMist = [];
+{
+  const [mc, mx2] = cv(128, 128);
+  const grd = mx2.createRadialGradient(64, 64, 4, 64, 64, 62);
+  grd.addColorStop(0, 'rgba(200,205,220,.55)'); grd.addColorStop(.6, 'rgba(170,175,195,.22)'); grd.addColorStop(1, 'rgba(160,165,185,0)');
+  mx2.fillStyle = grd; mx2.fillRect(0, 0, 128, 128);
+  const mistTex = new THREE.CanvasTexture(mc);
+  const nMist = isTouch ? 16 : 26;
+  for (let i = 0; i < nMist; i++) {
+    const sm = new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: rr(.05, .13), depthWrite: false });
+    const sp = new THREE.Sprite(sm);
+    const sc = rr(7, 13); sp.scale.set(sc, sc * .32, 1);
+    sp.position.set(rr(-68, 68), rr(.5, 1.4), rr(-68, 68));
+    sp.userData = { vx: rr(.14, .4) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6.28, baseO: sm.opacity };
+    scene.add(sp); campMist.push(sp);
+  }
+}
+// cat eyes glinting in dark corners — blink, stare, vanish
+const campCats = [];
+{
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xb8ff9a });
+  const spots = [[-58, -18], [14, -58], [58, 18], [-18, 58], [38, -38], [-38, 38], [8, 62], [-62, -44]];
+  for (const [x, z] of spots) {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), eyeMat); e.position.x = s * .07; g.add(e); }
+    g.position.set(x, rr(.35, .8), z); g.visible = false;
+    g.userData = { t: rr(4, 30), on: 0 };
+    scene.add(g); campCats.push(g);
+  }
+}
+function sfxMeow(vol) { if (!AC) return; const t0 = AC.currentTime; const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t0); o.frequency.linearRampToValueAtTime(880, t0 + .16); o.frequency.linearRampToValueAtTime(430, t0 + .5); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2.5; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .05, t0 + .08); g.gain.exponentialRampToValueAtTime(.001, t0 + .55); o.connect(f).connect(g).connect(master); o.start(t0); o.stop(t0 + .6); }
+function sfxBark() { if (!AC) return; for (let i = 0; i < 2 + ((Math.random() * 2) | 0); i++) { sfxNoise(.09, .05, 700, 'bandpass', 1.4, i * .22); sfxTone(180, .1, 'square', .028, 110, i * .22); } }
+function sfxOwl() { if (!AC) return; sfxTone(392, .32, 'sine', .045, 370); sfxTone(392, .5, 'sine', .04, 349, .45); }
+function sfxClang() { if (!AC) return; sfxTone(1180, .8, 'triangle', .03, 1160); sfxTone(1760, .5, 'sine', .018, 1740, .02); sfxNoise(.12, .03, 2600, 'highpass', .8); }
+function sfxChime() { if (!AC) return; for (let i = 0; i < 4; i++) sfxTone([1568, 2093, 2637, 3136][i], .7, 'sine', .016, null, i * rr(.12, .3)); }
+const CAMP = { ambT: 9, evT: 42, lampWave: 0 };
+function campaignTick(dt) {
+  const night = isNight(DN.hour);
+  // mist drift + wrap around the town, denser at night and with danger
+  const mistK = (night ? 1 : .35) * (1 + (S.danger || 0) * .8);
+  for (const sp of campMist) {
+    sp.position.x += sp.userData.vx * dt * (1 + WIND.strength * .12);
+    sp.position.y += Math.sin(S.t * .4 + sp.userData.ph) * dt * .05;
+    if (sp.position.x > 74) sp.position.x = -74; if (sp.position.x < -74) sp.position.x = 74;
+    const d2 = (sp.position.x - S.pos.x) ** 2 + (sp.position.z - S.pos.z) ** 2;
+    sp.material.opacity = sp.userData.baseO * mistK * (d2 > 3600 ? .35 : 1);
+    sp.visible = d2 < 2500;
+  }
+  // cat eyes: appear at night, blink, flee when approached
+  for (const g of campCats) {
+    const d = Math.hypot(g.position.x - S.pos.x, g.position.z - S.pos.z);
+    g.userData.t -= dt;
+    if (!g.visible && night && g.userData.t <= 0 && d > 7 && d < 34) { g.visible = true; g.userData.on = rr(4, 9); g.lookAt(S.pos.x, g.position.y, S.pos.z); if (Math.random() < .5) sfxMeow(.035); }
+    if (g.visible) {
+      g.userData.on -= dt;
+      const blink = Math.sin(S.t * 2.2 + g.position.x) > .96 ? .12 : 1;
+      g.scale.y = blink;
+      if (d < 5.5) { g.visible = false; g.userData.t = rr(25, 60); sfxMeow(.07); burst(.18, .06, 2400, 'highpass'); }
+      else if (g.userData.on <= 0 || !night) { g.visible = false; g.userData.t = rr(18, 50); }
+    }
+  }
+  if (!S.run || S.over || !AC) return;
+  // ambient life sounds, spaced out
+  CAMP.ambT -= dt;
+  if (CAMP.ambT <= 0) {
+    CAMP.ambT = rr(14, 34);
+    const roll = Math.random();
+    if (night && roll < .3) sfxBark();
+    else if (night && roll < .5) sfxOwl();
+    else if (roll < .68) sfxClang();
+    else if (roll < .85) sfxChime();
+    else sfxMeow(.04);
+  }
+  // event director: a bigger scare every ~1 minute at night, never during chase
+  CAMP.evT -= dt;
+  if (CAMP.evT <= 0) {
+    CAMP.evT = rr(48, 95) * (1 - Math.min(.4, (S.got || 0) * .07));
+    if (night && S.gState !== 'chase' && !S.hidden && !S.sleeping) {
+      const roll = Math.random();
+      if (roll < .3) { // lamp flicker wave rolling down the street
+        CAMP.lampWave = 2.6; sfxNoise(.5, .05, 3400, 'highpass'); say('النور بيقطع في الحارة كلها...', 2600);
+      } else if (roll < .55) horrorEvent('whisper');
+      else if (roll < .75) horrorEvent('scream');
+      else { // sudden silence then a clang behind you
+        burst(.7, .1, 300, 'lowpass'); setTimeout(sfxClang, 650); S.scare = Math.max(S.scare, .35);
+      }
+    }
+  }
+  if (CAMP.lampWave > 0) {
+    CAMP.lampWave -= dt;
+    const waveX = S.pos.x + (2.6 - CAMP.lampWave) * 38 - 30;
+    for (const l of lamps) if (Math.abs(l.x - waveX) < 7 && Math.random() < .5) l._waveOff = .18;
+  }
+  for (const l of lamps) if (l._waveOff > 0) { l._waveOff -= dt; if (l._waveOff <= 0) l._waveOff = 0; }
+}
+
 function frame() {
   const dt = Math.min(clock.getDelta(), .1);
   if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'm', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run && !TUN.waitResume) update(dt);
+  campaignTick(dt);
   if (S.run) cullTick(dt);
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); if ((frame.n = (frame.n || 0) + 1) % 2 === 0) mirrorTick(dt * 2); }
@@ -4725,8 +4840,8 @@ function frame() {
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
-  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = true; haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 58 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
-  lamps.forEach(l => setLampBulb(l.i, l.on));
+  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = l.on && !(l._waveOff > 0); haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = (l.on && !(l._waveOff > 0)) ? 58 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
+  lamps.forEach(l => setLampBulb(l.i, l.on && !(l._waveOff > 0)));
   nightTick(px, pz);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
@@ -4995,7 +5110,7 @@ if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.
 
 
 // ---------- in-app update check ----------
-const GAME_VERSION = 75;
+const GAME_VERSION = 112;
 if ($('verLbl')) $('verLbl').textContent = '\u0625\u0635\u062f\u0627\u0631 ' + GAME_VERSION;
 fetch('https://layla-elhara-ellool.vercel.app/version.json?ts=' + Date.now()).then(r => r.json()).then(v => {
   if (v && v.v > GAME_VERSION && v.apk) {
