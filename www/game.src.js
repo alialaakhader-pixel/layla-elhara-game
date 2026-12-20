@@ -4408,7 +4408,7 @@ function watchRelocate() {
     const tx = (wx - S.pos.x) / dd, tz = (wz - S.pos.z) / dd;
     const dot = fx * tx + fz * tz;
     if (dot > .15) return;
-    const score = (segBlocked(wx, wz, S.pos.x, S.pos.z) ? 1.2 : 0) - dot;
+    const score = (segBlocked(wx, wz, S.pos.x, S.pos.z) ? -.6 : .8) - dot;
     if (score > bestScore) { bestScore = score; best = { wx, wz }; }
   };
   for (let k = 0; k < 18; k++) tryAt(S.yaw + (Math.random() < .5 ? -1 : 1) * rr(1.5, 3.6), rr(7, 12));
