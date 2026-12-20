@@ -1,5 +1,5 @@
 {
- "v": 111,
+ "v": 112,
  "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v110/layla-elhara.apk",
- "notes": "v111: بوسترات جرافيتي مرشوشة على جدران الحارة لألعابنا (صدى الرمال، دروب الفجر، ThNetro، THE FORGOTTEN) — الضغط عليها يفتح اللعبة"
+ "notes": "v112: خامات PBR حقيقية (diff + normal + roughness + AO من Poly Haven CC0) على الأرض والحوائط والخشب والمعدن، لمبات الصوديوم دافية بدل الأبيض البارد، والوحش بقى خامة جديدة بحافة فرينل بتخليه يبان كائن من 10 متر"
 }

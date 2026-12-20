@@ -60,3 +60,12 @@
 - `wooden_crate_01` — https://polyhaven.com/a/wooden_crate_01
 - `cardboard_box_01` — https://polyhaven.com/a/cardboard_box_01
 - `rollershutter_door` — https://polyhaven.com/a/rollershutter_door
+
+## خرائط PBR كاملة v112 — Poly Haven — CC0
+كل الخرائط في `www/tex2/` (diff 512 بـsRGB، normal 512، roughness 256، AO 256 — كلها خطية ما عدا الـdiff). المصدر https://polyhaven.com والترخيص CC0 لكل الموقع:
+- `painted_plaster_wall` https://polyhaven.com/a/painted_plaster_wall · `worn_plaster_wall` https://polyhaven.com/a/worn_plaster_wall · `yellow_plaster` https://polyhaven.com/a/yellow_plaster
+- `red_plaster_weathered` https://polyhaven.com/a/red_plaster_weathered · `plastered_wall_02` https://polyhaven.com/a/plastered_wall_02 · `concrete_wall_006` https://polyhaven.com/a/concrete_wall_006
+- `preconcrete_wall_001` https://polyhaven.com/a/preconcrete_wall_001 · `rough_plaster_brick` https://polyhaven.com/a/rough_plaster_brick · `red_bricks_02` https://polyhaven.com/a/red_bricks_02
+- `cobblestone_floor_08` https://polyhaven.com/a/cobblestone_floor_08 · `stone_floor` https://polyhaven.com/a/stone_floor · `rusty_metal` https://polyhaven.com/a/rusty_metal · `wood_planks` https://polyhaven.com/a/wood_planks · `dirt` https://polyhaven.com/a/dirt
+- `denim_fabric` https://polyhaven.com/a/denim_fabric · `marble_tiles` https://polyhaven.com/a/marble_tiles · `rusted_shutter` https://polyhaven.com/a/rusted_shutter · `marble_mosaic_tiles` https://polyhaven.com/a/marble_mosaic_tiles
+- `interlocking_concrete_pavers` https://polyhaven.com/a/interlocking_concrete_pavers · `red_brick_03` https://polyhaven.com/a/red_brick_03 · `damaged_plaster` https://polyhaven.com/a/damaged_plaster · `concrete_block_wall` https://polyhaven.com/a/concrete_block_wall · `rough_pine_door` https://polyhaven.com/a/rough_pine_door
