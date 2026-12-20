@@ -188,7 +188,9 @@ const litMat = new THREE.MeshBasicMaterial({ color: 0xffc987, transparent: true,
 const shopGeo = new THREE.BoxGeometry(2.6, 2.4, .16), shopMat = new THREE.MeshStandardMaterial({ color: 0x3c3c35, roughness: .78, metalness: .35 });
 const signGeo = new THREE.PlaneGeometry(2.4, .5);
 const signMats = [0x8a2a20, 0x1f4a6a, 0x2a5a2a].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .4, roughness: 1 }));
+const buildingFaces=[];
 function building(cx, cz, w, d) {
+  buildingFaces.push({cx,cz,w,d});
   const f = facadeMats[(rnd() * 7) | 0]; const h = f.floors * 3.6;
   const mats = [f.mat, f.mat, roofMat, roofMat, f.mat, f.mat];
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); m.position.set(cx, h / 2, cz); scene.add(m);
@@ -2031,6 +2033,76 @@ function wallSignMesh(x, z, rotY, text) {
   const spots = [[streetC[1] + 9, streetC[0] - 9], [streetC[3] - 10, streetC[4] + 8], [SCH.x - 8, SCH.z + 6], [KHA.x + 7, KHA.z - 6], [GRA.x + 6, GRA.z + 5], [CEM.x - 6, CEM.z + 6]];
   spots.forEach((sp, i) => { const f = freeSpot(sp[0], sp[1], 1.6); if (f) wallSignMesh(f[0], f[1], Math.atan2(streetC[2] - f[0], streetC[2] - f[1]), WALL_LINES[i]); });
 }
+
+// ---------- v111: دعاية متبادلة — بوسترات ألعابنا مرشوشة على جدران الحارة ----------
+const adPosters = [];
+function adTex(title, sub, link, c1, c2, icon) {
+  const [c, x] = cv(1024, 640);
+  x.clearRect(0, 0, 1024, 640);
+  // spray splatter halo
+  for (let i = 0; i < 2600; i++) {
+    const a = Math.random() * 6.28, r = Math.pow(Math.random(), .6);
+    const px = 512 + Math.cos(a) * r * 490, py = 320 + Math.sin(a) * r * 300;
+    x.fillStyle = `rgba(10,8,14,${.5 * (1 - r) + .08})`;
+    x.beginPath(); x.arc(px, py, 1 + Math.random() * 5, 0, 6.28); x.fill();
+  }
+  const g = x.createLinearGradient(0, 60, 0, 580); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  x.strokeStyle = g; x.lineWidth = 26; x.lineJoin = 'round';
+  x.strokeRect(48, 48, 928, 544);
+  x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 5; x.strokeRect(78, 78, 868, 484);
+  // icon
+  x.save(); x.translate(512, 218); x.strokeStyle = '#fff'; x.fillStyle = g; x.lineWidth = 13; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (icon === 'dune') { x.beginPath(); x.arc(90, -58, 42, 0, 6.28); x.fill(); x.beginPath(); x.moveTo(-230, 78); x.quadraticCurveTo(-90, -38, 40, 52); x.quadraticCurveTo(150, 118, 240, 30); x.stroke(); x.beginPath(); x.moveTo(-230, 112); x.quadraticCurveTo(-40, 18, 240, 96); x.stroke(); }
+  else if (icon === 'dome') { x.beginPath(); x.arc(0, 34, 105, Math.PI, 0); x.fill(); x.beginPath(); x.moveTo(0, -118); x.lineTo(0, -72); x.stroke(); x.beginPath(); x.arc(0, -128, 17, 0, 6.28); x.stroke(); x.strokeRect(-150, 34, 300, 92); x.beginPath(); x.moveTo(196, 126); x.lineTo(196, -118); x.lineTo(228, -118); x.lineTo(228, 126); x.stroke(); }
+  else if (icon === 'car') { x.beginPath(); x.moveTo(-230, 62); x.lineTo(-196, -6); x.lineTo(-92, -16); x.lineTo(-46, -84); x.lineTo(96, -84); x.lineTo(150, -14); x.lineTo(226, 4); x.lineTo(236, 62); x.closePath(); x.fill(); x.fillStyle = '#fff'; for (const wx of [-138, 142]) { x.beginPath(); x.arc(wx, 70, 40, 0, 6.28); x.fill(); } x.fillStyle = 'rgba(0,0,0,.55)'; for (const wx of [-138, 142]) { x.beginPath(); x.arc(wx, 70, 18, 0, 6.28); x.fill(); } }
+  else { x.strokeRect(-150, -8, 190, 132); x.beginPath(); x.moveTo(-176, -8); x.lineTo(-55, -112); x.lineTo(66, -8); x.stroke(); x.beginPath(); x.arc(150, -66, 44, 0, 6.28); x.stroke(); x.beginPath(); x.moveTo(128, -38); x.lineTo(150, 8); x.lineTo(176, -40); x.stroke(); }
+  x.restore();
+  x.textAlign = 'center'; x.direction = 'rtl';
+  x.font = '900 104px Tahoma, Arial'; x.lineWidth = 16; x.strokeStyle = 'rgba(0,0,0,.72)';
+  x.strokeText(title, 512, 452); x.fillStyle = '#ffffff'; x.fillText(title, 512, 452);
+  x.font = '700 46px Tahoma, Arial'; x.fillStyle = c1; x.strokeText(sub, 512, 518); x.fillText(sub, 512, 518);
+  x.direction = 'ltr'; x.font = '700 40px Arial'; x.fillStyle = '#ffe9a8';
+  x.strokeText(link, 512, 578); x.fillText(link, 512, 578);
+  // paint drips + erosion (sprayed, weathered look)
+  x.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 26; i++) { const dx = 70 + Math.random() * 884; x.fillStyle = `rgba(255,255,255,${.12 + Math.random() * .2})`; x.fillRect(dx, 90 + Math.random() * 380, 3, 30 + Math.random() * 110); }
+  x.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 5200; i++) { x.fillStyle = `rgba(0,0,0,${.25 + Math.random() * .6})`; x.fillRect(Math.random() * 1024, Math.random() * 640, 1 + Math.random() * 4, 1 + Math.random() * 3); }
+  x.globalCompositeOperation = 'source-over';
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+function placeAdPoster(def, tx, tz) {
+  let best = null, bd = 1e9;
+  for (const b of buildingFaces) {
+    const faces = [
+      { x: b.cx, z: b.cz + b.d / 2 + .07, ry: 0, len: b.w },
+      { x: b.cx, z: b.cz - b.d / 2 - .07, ry: Math.PI, len: b.w },
+      { x: b.cx + b.w / 2 + .07, z: b.cz, ry: Math.PI / 2, len: b.d },
+      { x: b.cx - b.w / 2 - .07, z: b.cz, ry: -Math.PI / 2, len: b.d }];
+    for (const f of faces) { if (f.len < 7) continue; const d = Math.hypot(f.x - tx, f.z - tz); if (d < bd) { bd = d; best = f; } }
+  }
+  if (!best) return;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3.38),
+    new THREE.MeshBasicMaterial({ map: adTex(def.t, def.s, def.l, def.c1, def.c2, def.i), transparent: true, opacity: .94, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const off=def.off||0; const tx2=(best.ry===0||best.ry===Math.PI)?off:0, tz2=(best.ry===0||best.ry===Math.PI)?0:off;
+  m.position.set(best.x+tx2, 2.42, best.z+tz2); m.rotation.y = best.ry; m.rotation.z = (Math.random() - .5) * .035;
+  m.userData.adUrl = def.u; m.renderOrder = 2; scene.add(m); adPosters.push(m);
+}
+placeAdPoster({ t: 'صدى الرمال', s: 'لص اللعنة — الفصل الثاني: القرية الصامتة', l: 'sada-al-rimal.vercel.app', u: 'https://sada-al-rimal.vercel.app', c1: '#ffb347', c2: '#c1440e', i: 'dune' }, streetC[0], streetC[0]);
+placeAdPoster({ t: 'دروب الفجر', s: 'مدينة عباسية عند الفجر', l: 'durub-al-fajr-ellool.vercel.app', u: 'https://durub-al-fajr-ellool.vercel.app', c1: '#ffd98a', c2: '#1f7a8c', i: 'dome', off: -4.2 }, streetC[2], streetC[2]);
+placeAdPoster({ t: 'ThNetro', s: 'سباق عربيات — ٤ حلبات و٨ عربيات', l: 'thnetro-ellool.vercel.app', u: 'https://thnetro-ellool.vercel.app', c1: '#37e0ff', c2: '#2743c7', i: 'car', off: -4.6 }, streetC[3], streetC[1]);
+placeAdPoster({ t: 'THE FORGOTTEN', s: 'العالم المنسي — رعب القرية', l: 'the-forgotten-ellool.vercel.app', u: 'https://the-forgotten-ellool.vercel.app', c1: '#b8c7ff', c2: '#3a2a6a', i: 'village', off: 1.8 }, streetC[4], streetC[3]);
+// الضغط على البوستر يفتح اللعبة (مركز الشاشة مع قفل المؤشر، أو مكان اللمس)
+addEventListener('pointerdown', e => {
+  if (!adPosters.length || (typeof S !== 'undefined' && S.over)) return;
+  const ndc = document.pointerLockElement ? new THREE.Vector2(0, 0)
+    : new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera); rc.far = 14;
+  const hit = rc.intersectObjects(adPosters, false)[0];
+  if (hit) { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser; if (P && P.open) P.open({ url: hit.object.userData.adUrl }); else window.open(hit.object.userData.adUrl, '_blank'); }
+});
+
 function corpseAt(x, z, rotY) {
   const g = new THREE.Group();
   const cloth = new THREE.MeshStandardMaterial({ color: 0x39352f, roughness: 1 });
@@ -4786,7 +4858,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
