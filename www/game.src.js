@@ -128,7 +128,7 @@ for (let i = 0; i < 7; i++) {
   const floors = 3 + (i % 3);
   const [m, e] = facadeTex(WALL_COLORS[i], floors, FACADE_PH[i], true);
   const fmat = new THREE.MeshStandardMaterial({ map: m, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .95 });
-  pbrApply(fmat, FACADE_SLUG[i], 6, 3, { map: false, ns: .55, rough: .92 });
+  pbrApply(fmat, FACADE_SLUG[i], 10, 6, { map: false, ns: .6, rough: .92 });
   facadeMats.push({ mat: fmat, floors });
 }
 const roofMat = new THREE.MeshStandardMaterial({ map: phTex('concrete_wall_006', 3, 3), color: 0x4a4a4a, roughness: 1 });
@@ -625,6 +625,13 @@ function dnApply() {
 // lamp light pool
 // v112: sodium vapour lamps — warm amber instead of the old cool blue-white
 const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(i % 2 ? 0xffa14a : 0xffb466, 0, 24, 2); scene.add(l); pool.push(l); }
+// v113: warm haze around each lamp so the sodium light has something to sit in
+const haze = [];
+{ const [hc, hx] = cv(128, 128); const g2 = hx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  g2.addColorStop(0, 'rgba(255,190,120,.55)'); g2.addColorStop(.45, 'rgba(255,150,70,.16)'); g2.addColorStop(1, 'rgba(255,140,60,0)');
+  hx.fillStyle = g2; hx.fillRect(0, 0, 128, 128);
+  const ht = new THREE.CanvasTexture(hc);
+  for (let i = 0; i < 5; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ht, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .5, fog: false })); sp.scale.setScalar(5.5); sp.visible = false; scene.add(sp); haze.push(sp); } }
 
 // flashlight
 const flash = new THREE.SpotLight(0xfff2d6, 190, 70, .64, .5, 1.2);
@@ -988,7 +995,20 @@ function autoRig(root) {
   G.userData.bones = { hips, legL, legL2, legR, legR2, spine, chest, head, armL, armL2, armR, armR2 };
   return G;
 }
-let ghostModel = null;
+let ghostModel = null, ghostGait = 0;
+// v113: the creature ships as one static mesh with no skin or animation clips,
+// so the gait is whole-body: a lurching step, a forward lean and a sway.
+function ghostGaitTick(dt) {
+  const mdl = ghost.userData && ghost.userData.model;
+  if (!mdl) return;
+  const chase = S.gState === 'chase' ? 1.7 : 1;
+  ghostGait += dt * 3.6 * chase;
+  const step = Math.sin(ghostGait);
+  mdl.rotation.z = step * .085;
+  mdl.rotation.x = .06 + Math.sin(ghostGait * 2) * .045;
+  mdl.position.y = Math.abs(step) * .06;
+  mdl.position.x = Math.sin(ghostGait * .5) * .04;
+}
 // v112: the creature keeps its own albedo, normal and roughness maps and gets a
 // fresnel rim added to its emissive term, so its silhouette separates from the
 // fog and the walls at 10 m instead of reading as a flat dark shape.
@@ -1007,6 +1027,38 @@ function ghostRim(mat, strength) {
   };
   mat.customProgramCacheKey = () => 'ghostRim' + strength;
 }
+// v113: dead skin — the source albedo is a pale human flesh tone, so tint it cold
+// and lay grime and wound streaks over it instead of repainting the texture.
+function ghostSkin(src) {
+  const [c, x] = cv(512, 512);
+  const t = tex(c); t.colorSpace = THREE.SRGBColorSpace;
+  const paint = () => {
+    const img = src && src.image;
+    x.clearRect(0, 0, 512, 512);
+    if (img && (img.width || img.naturalWidth)) { try { x.drawImage(img, 0, 0, 512, 512); } catch (e) { } }
+    else { x.fillStyle = '#8b9793'; x.fillRect(0, 0, 512, 512); }
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = '#77878a'; x.fillRect(0, 0, 512, 512);
+    x.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 110; i++) {
+      const px = Math.random() * 512, py = Math.random() * 512, r = 5 + Math.random() * 34;
+      const g = x.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, 'rgba(30,27,22,.5)'); g.addColorStop(1, 'rgba(30,27,22,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+    }
+    for (let i = 0; i < 16; i++) {
+      let cx2 = Math.random() * 512, cy2 = Math.random() * 512;
+      x.strokeStyle = 'rgba(78,16,12,.45)'; x.lineWidth = .8 + Math.random() * 2.6;
+      x.beginPath(); x.moveTo(cx2, cy2);
+      for (let k = 0; k < 4; k++) { cx2 += (Math.random() - .5) * 34; cy2 += 8 + Math.random() * 26; x.lineTo(cx2, cy2); }
+      x.stroke();
+    }
+    t.needsUpdate = true;
+  };
+  const img = src && src.image;
+  if (img && img.complete) paint(); else if (img) img.onload = paint; else paint();
+  setTimeout(paint, 900);
+  return t;
+}
 function prepGhostModel(o) {
   o.traverse(m => {
     if (!m.isMesh || !m.material) return;
@@ -1014,8 +1066,7 @@ function prepGhostModel(o) {
     // rebuild the material: albedo map only, so no UV-channel mismatch from the
     // source file's second and third UV sets
     const src = Array.isArray(m.material) ? m.material[0] : m.material;
-    const map = src && src.map ? src.map : null;
-    if (map) map.colorSpace = THREE.SRGBColorSpace;
+    const map = ghostSkin(src && src.map ? src.map : null);
     const mm = new THREE.MeshStandardMaterial({
       map, color: map ? 0xa8b2b0 : 0xb4bdb9,
       roughness: .62, metalness: .04,
@@ -1052,10 +1103,11 @@ new GLTFLoader().load('creature.glb', g => {
   ghost.traverse(o => { if (o.isLight) o.position.set(0, 2.35, .7); });
   let rigged = null;
   try { rigged = autoRig(ghostModel); } catch (e) { console.log('autorig failed', e); }
-  ghost.add(prepGhostModel(rigged || ghostModel)); addGhostEyes(ghost);
+  const gm = prepGhostModel(rigged || ghostModel);
+  ghost.add(gm); ghost.userData.model = gm; addGhostEyes(ghost);
   if (rigged) ghost.userData.bones = rigged.userData.bones;
   [...mGhost.children].forEach(c => { if (!c.isLight) mGhost.remove(c); });
-  mGhost.add(prepGhostModel(ghostModel.clone())); addGhostEyes(mGhost);
+  const gm2 = prepGhostModel(ghostModel.clone()); mGhost.add(gm2); mGhost.userData.model = gm2; addGhostEyes(mGhost);
 }, undefined, e => { console.log('creature.glb failed, existing-model fallback', e); loadFigureInto(ghost, 'people/nexmora.glb', 2.65, .5); loadFigureInto(mGhost, 'people/nexmora.glb', 2.65, .5); });
 // ---------- figures walking in the street (user-provided models, procedurally rigged) ----------
 function unitize(o) {
@@ -4673,11 +4725,12 @@ function frame() {
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
-  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 58 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
+  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = true; haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = l.on ? 58 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
   lamps.forEach(l => setLampBulb(l.i, l.on));
   nightTick(px, pz);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
   gateLight.intensity = 22 + Math.sin(S.t * 5) * 8;
+  ghostGaitTick(dt);
   renderer.render(scene, camera);
   if (armsReady && S.run && !S.over) { armsTick(dt); renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; }
   if (Q.grain && ((frame.n = (frame.n || 0) + 1) % 3) === 0) grain();

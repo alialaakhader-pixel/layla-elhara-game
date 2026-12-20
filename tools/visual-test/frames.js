@@ -90,9 +90,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ---- frames ----
   const shots = spec.shots || [];
   for (const s of shots) {
+    await page.evaluate(s => { const g = window.__game; try { localStorage.removeItem('hara-ckpt'); } catch (e) { } g.startLevel(s.level || 0); }, s);
+    await sleep(1200);
     await page.evaluate(s => {
       const g = window.__game;
-      g.startLevel(s.level || 0);
       g.S.hp = 100; g.S.san = 100; g.S.danger = s.danger || 0;
       g.S.pos.set(s.pos[0], 1.65, s.pos[1]);
       g.S.yaw = s.yaw == null ? 0 : s.yaw; g.S.pitch = s.pitch || 0;
@@ -105,14 +106,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         window.__pin = setInterval(() => {
           g.ghost.position.set(s.ghost[0], 0, s.ghost[1]);
           g.S.roamT = 999; g.S.pos.set(s.pos[0], 1.65, s.pos[1]); g.S.yaw = s.yaw == null ? 0 : s.yaw; g.S.pitch = s.pitch || 0;
+          if (s.hour != null && Math.abs(g.DN.hour - s.hour) > 0.1) { g.DN.hour = s.hour; g.dnApply(); }
         }, 16);
       }
     }, s);
     await sleep(s.settle || 1800);
     const out = path.join(SHOTS, s.out + '.png');
     await page.screenshot({ path: out });
-    report[s.out] = await page.evaluate(() => { const g = window.__game; return { calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, pos: [+g.S.pos.x.toFixed(1), +g.S.pos.z.toFixed(1)] }; });
-    console.log('shot', out); flush();
+    report[s.out] = await page.evaluate(() => { const g = window.__game; return { calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, pos: [+g.S.pos.x.toFixed(1), +g.S.pos.z.toFixed(1)], hour: +g.DN.hour.toFixed(1), ghost: [+g.ghost.position.x.toFixed(1), +g.ghost.position.z.toFixed(1)], gkids: g.ghost.children.length }; });
+    console.log('shot', out, JSON.stringify(report[s.out])); flush();
   }
   console.log(JSON.stringify(report, null, 1).slice(0, 2600));
   await browser.close(); srv.close();
