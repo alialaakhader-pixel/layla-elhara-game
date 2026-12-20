@@ -666,6 +666,20 @@ new GLTFLoader().load('car/car.gltf', g => {
 }, undefined, e => { console.log('car gltf failed, showing fallback cars', e); for (const g2 of procCars) g2.visible = true; });
 kkProps();
 loadProps2();
+// v109: ready-made CC0 alley props from Poly Haven (hidden_alley collection),
+// textures downscaled to 512 for tablet load; lazy-loaded after start.
+function loadProps3() {
+  const P = n => 'props2/' + n + '.glb.b64';
+  placeGLB64(P('covered_car'), 4.6, [[-61.5, -50, Math.PI / 2], [41.5, -13, 0]], [1.1, 2.3]);
+  placeGLB64(P('metal_trash_can'), .95, [[-62.5, -60, .4], [-10.5, -36, 1.2], [15.5, 10.5, 2.1], [62.5, 36, .8]], [.35, .35]);
+  placeGLB64(P('trashbag'), .85, [[-61.8, -59.2, 1.1], [-61.2, -60.4, 2.6], [16.3, 11.4, .5], [-36.5, 15.5, 1.9], [36.5, -62.5, .2]], [.4, .4]);
+  placeGLB64(P('old_tyre'), .72, [[-62.8, -44, .3], [-62.8, -43.2, 1.4], [11, 41.5, 2.2], [63, -10.5, .9]], [.36, .36]);
+  placeGLB64(P('wooden_crate_01'), 1.05, [[-62.6, -36.5, .5], [-62.6, -35.4, 1.2], [10.5, -62.6, .2], [41, 15.5, 2.8]], [.52, .52]);
+  placeGLB64(P('cardboard_box_01'), .85, [[-61.9, -35.8, .9], [11.4, -61.8, 2.4], [-15.5, 62.6, 1.6]], [.42, .42]);
+  placeGLB64(P('rollershutter_door'), 3.1, [[-57.2, -13, Math.PI / 2], [18.8, -39, -Math.PI / 2]], [.3, 1.55]);
+}
+setTimeout(loadProps3, 1200);
+
 
 // ---------- user-sent Sketchfab props (CC-BY): room, dumpster, kiosk, Moroccan house ----------
 function placeGLB(url, target, spots, collideHW) {

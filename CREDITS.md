@@ -50,3 +50,13 @@
 
 ## مجسم إيد بعته المستخدم (v74 — لم يُدمج)
 - `free_realistic_hand.glb` — مجسم بعته صاحب اللعبة بنفسه. فحص v74: ~19MB، 6 meshes، من غير عظام/skins ولا أنيميشن ولا خامات صور. لم يُدمج في اللعبة: حجمه هيبوّظ تحميل الموبايل، وغياب العظام هيقتل حركة الإبهام/النقر الحالية؛ الإيد الإجرائية المفصلية فضلت شغالة. يتركب لاحقًا لو اتوفرت نسخة مخففة (<1MB) بعظام أصابع.
+
+## مجسمات حارة جاهزة v109 — Poly Haven — CC0
+من مجموعة Hidden Alley على https://polyhaven.com (كل الموقع CC0)، خامات مصغّرة 512px ومدمجة GLB خفيف في `www/props2/*.glb.b64`:
+- `covered_car` — https://polyhaven.com/a/covered_car
+- `metal_trash_can` — https://polyhaven.com/a/metal_trash_can
+- `trashbag` — https://polyhaven.com/a/trashbag
+- `old_tyre` — https://polyhaven.com/a/old_tyre
+- `wooden_crate_01` — https://polyhaven.com/a/wooden_crate_01
+- `cardboard_box_01` — https://polyhaven.com/a/cardboard_box_01
+- `rollershutter_door` — https://polyhaven.com/a/rollershutter_door
