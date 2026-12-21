@@ -489,7 +489,7 @@ function foodCart(x, z, rot) {
   colliders.push({ x0: x - 1.15, x1: x + 1.15, z0: z - .85, z1: z + .85 });
   return g;
 }
-function falus(x, y, z, rot) {
+function falus(x, y, z, rot, hangY) {
   const g = new THREE.Group();
   const frame = new THREE.MeshStandardMaterial({ color: 0x6a5424, metalness: .6, roughness: .5 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, .5, 8), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xff9a3c, emissiveIntensity: .9, roughness: .4, transparent: true, opacity: .92 })); g.add(body);
@@ -499,27 +499,14 @@ function falus(x, y, z, rot) {
   LANT.push({ l, g, body, ph: rr(0, 6.3) });
   const link = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); link.position.y = .28; g.add(link);
   // v119: الفانوس بقى معلق في سلك مقاس على عرض الحارة وواصل للحيطين، مش طرفه في الهوا
-  const march = (dx, dz) => {
-    for (let k = 1; k <= 46; k++) { const t = k * .22, px = x + dx * t, pz = z + dz * t;
-      for (const c of colliders) if (px > c.x0 - .06 && px < c.x1 + .06 && pz > c.z0 - .06 && pz < c.z1 + .06) return t; }
-    return 10.1;
-  };
-  const gx1 = march(1, 0), gx0 = march(-1, 0), gz1 = march(0, 1), gz0 = march(0, -1);
-  const alongX = (gx0 + gx1) <= (gz0 + gz1);
-  const wireLen = Math.max(3.4, Math.min(17, alongX ? gx0 + gx1 : gz0 + gz1));
-  const wireY = y + .58;
-  const wireMat = new THREE.MeshStandardMaterial({ color: 0x24211c, roughness: .9, metalness: .1 });
-  const wire = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, wireLen, 6), wireMat);
-  if (alongX) wire.rotation.z = Math.PI / 2; else wire.rotation.x = Math.PI / 2;
-  wire.position.set(alongX ? x + (gx1 - gx0) / 2 : x, wireY, alongX ? z : z + (gz1 - gz0) / 2);
-  scene.add(wire);
-  for (const sd of [1, -1]) {
-    const ex = alongX ? x + sd * (sd > 0 ? gx1 : gx0) : x, ez = alongX ? z : z + sd * (sd > 0 ? gz1 : gz0);
-    const br = new THREE.Mesh(new THREE.BoxGeometry(.1, .17, .1), new THREE.MeshStandardMaterial({ color: 0x35302a, roughness: .95 }));
-    br.position.set(ex, wireY - .03, ez); scene.add(br);
+  // v120: الفانوس بيتعلق في ذراع عمود النور اللي جنبه بسلسلة قصيرة — مفيش سلك طرفه في الهوا
+  if (hangY) {
+    const chainM = new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: .9, metalness: .5 });
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Math.max(.25, hangY - (y + .3)), 5), chainM);
+    chain.position.set(x, (hangY + y + .3) / 2, z); scene.add(chain);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(.05, .012, 6, 10), chainM);
+    hook.position.set(x, hangY - .04, z); hook.rotation.x = Math.PI / 2; scene.add(hook);
   }
-  const drop = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Math.max(.1, wireY - (y + .3)), 5), new THREE.MeshBasicMaterial({ color: 0x8a8578 }));
-  drop.position.set(x, (wireY + y + .3) / 2, z); scene.add(drop);
   g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); return g;
 }
 function woodChair(x, z, rot) {
@@ -560,7 +547,7 @@ function woodChair(x, z, rot) {
 }
 // street life: carts, lanterns, chairs
 { for (const [ax, az] of [[-7, 7], [45, 19], [-33, -7], [19, -33]]) { let done = false; for (let k = 0; k < 50 && !done; k++) { const a = k * 2.399, rad = 1.6 + k * .4; const x = ax + Math.cos(a) * rad, z = az + Math.sin(a) * rad; if (safeFree(x, z)) { foodCart(x, z, rr(0, 3.1)); done = true; } } } }
-for (const [lx, lz, ly] of [[-13, 13, 3.1], [13, 13, 3.1], [39, 13, 3.1], [-13, -13, 3.1]]) falus(lx, ly, lz, rr(0, 3));
+for (const [i2, j2] of [[2, 2], [3, 3], [4, 2], [2, 4]]) falus(streetC[i2] - 3.6, 3.35, streetC[j2] - 4.4, rr(0, 3), 4.86);
 woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
@@ -685,6 +672,59 @@ const ghost = new THREE.Group();
 scene.add(ghost);
 
 // ---------- Dedra car model (CC-BY-4.0) ----------
+// v120: أرضية الاستوديو محروقة جوه نفس مجسم العربية، فبنشيل مثلثاتها من الجيومتري نفسها
+function stripStudioFloor(geo) {
+  try {
+    const pos = geo.attributes && geo.attributes.position; if (!pos) return false;
+    geo.computeBoundingBox(); const bb = geo.boundingBox;
+    const sz3 = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z];
+    const up = sz3.indexOf(Math.min(sz3));            // المحور الأقصر هو الارتفاع (الموديل ممكن يكون Z-up)
+    const lo = [bb.min.x, bb.min.y, bb.min.z][up];
+    const eps = lo + Math.max(.003, sz3[up] * .012);
+    const idx = geo.index ? geo.index.array : null;
+    const cnt = idx ? idx.length : pos.count;
+    const gi = i => (idx ? idx[i] : i);
+    const P = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const keep = []; let removed = 0;
+    for (let t = 0; t < cnt; t += 3) {
+      let flat = true; const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (let k = 0; k < 3; k++) {
+        const i = gi(t + k);
+        P[k][0] = pos.getX(i); P[k][1] = pos.getY(i); P[k][2] = pos.getZ(i);
+        if (P[k][up] > eps) flat = false;
+        for (let a = 0; a < 3; a++) { if (P[k][a] < mn[a]) mn[a] = P[k][a]; if (P[k][a] > mx[a]) mx[a] = P[k][a]; }
+      }
+      if (flat) {
+        const ux = P[1][0] - P[0][0], uy = P[1][1] - P[0][1], uz = P[1][2] - P[0][2];
+        const vx = P[2][0] - P[0][0], vy = P[2][1] - P[0][1], vz = P[2][2] - P[0][2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        const nrm = [nx / nl, ny / nl, nz / nl];
+        const other = [0, 1, 2].filter(a => a !== up);
+        const big = (mx[other[0]] - mn[other[0]]) > .8 || (mx[other[1]] - mn[other[1]]) > .8;
+        if (Math.abs(nrm[up]) > .7 && big) { removed++; continue; }
+      }
+      keep.push(t);
+    }
+    if (!removed) return false;
+    if (idx) {
+      const ni = new (pos.count > 65535 ? Uint32Array : Uint16Array)(keep.length * 3);
+      let k = 0; for (const t of keep) { ni[k++] = idx[t]; ni[k++] = idx[t + 1]; ni[k++] = idx[t + 2]; }
+      geo.setIndex(new THREE.BufferAttribute(ni, 1));
+    } else {
+      const ng = new THREE.BufferGeometry();
+      for (const nm in geo.attributes) {
+        const at = geo.attributes[nm]; const arr = new at.array.constructor(keep.length * 3 * at.itemSize);
+        let k = 0;
+        for (const t of keep) for (let j = 0; j < 3; j++) for (let c = 0; c < at.itemSize; c++) arr[k++] = at.array[(t + j) * at.itemSize + c];
+        ng.setAttribute(nm, new THREE.BufferAttribute(arr, at.itemSize));
+      }
+      geo.copy(ng);
+    }
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    return true;
+  } catch (e) { return false; }
+}
 new GLTFLoader().load('car/car.gltf', g => {
   const proto = g.scene;
   proto.traverse(m => { if (m.isMesh && m.material) { const om = m.material, map = om.map || null;
@@ -5180,7 +5220,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, probeAt: (x, z) => { const rc = new THREE.Raycaster(), ro = new THREE.Vector3(x, 4.2, z); const out = []; const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { rc.set(ro, new THREE.Vector3(dx,0,dz)); rc.far = 26; let d = 0; for (const h of rc.intersectObjects(ms, false)) { if (!h.object.isMesh || !h.object.visible) continue; d = h.distance; break; } out.push(+d.toFixed(1)); } return out; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
