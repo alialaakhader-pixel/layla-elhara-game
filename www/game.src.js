@@ -610,7 +610,7 @@ function dnApply() {
   const mang = ((h + 12) % 24 - 6) / 12 * Math.PI;
   moon.position.set(Math.cos(mang) * 260, Math.max(-30, Math.sin(mang) * 210), -200);
   moon.visible = df < .85;
-  hemiL.intensity = .55 + df * .6;
+  hemiL.intensity = .68 + df * .5;
   hemiL.color.setHSL(.6, .35, .16 + df * .42);
   _skyTmp.copy(_skyNight).lerp(_skyDusk, duskK * .8).lerp(_skyDay, df);
   scene.background.copy(_skyTmp);
@@ -624,14 +624,14 @@ function dnApply() {
 
 // lamp light pool
 // v112: sodium vapour lamps — warm amber instead of the old cool blue-white
-const pool = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(i % 2 ? 0xffa14a : 0xffb466, 0, 24, 2); scene.add(l); pool.push(l); }
+const pool = []; for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(i % 2 ? 0xffa14a : 0xffb466, 0, 30, 2); scene.add(l); pool.push(l); }
 // v113: warm haze around each lamp so the sodium light has something to sit in
 const haze = [];
 { const [hc, hx] = cv(128, 128); const g2 = hx.createRadialGradient(64, 64, 2, 64, 64, 64);
   g2.addColorStop(0, 'rgba(255,190,120,.55)'); g2.addColorStop(.45, 'rgba(255,150,70,.16)'); g2.addColorStop(1, 'rgba(255,140,60,0)');
   hx.fillStyle = g2; hx.fillRect(0, 0, 128, 128);
   const ht = new THREE.CanvasTexture(hc);
-  for (let i = 0; i < 5; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ht, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .5, fog: false })); sp.scale.setScalar(5.5); sp.visible = false; scene.add(sp); haze.push(sp); } }
+  for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ht, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .22, fog: true })); sp.scale.setScalar(3.0); sp.visible = false; scene.add(sp); haze.push(sp); } }
 
 // flashlight
 const flash = new THREE.SpotLight(0xfff2d6, 190, 70, .64, .5, 1.2);
@@ -1085,24 +1085,29 @@ function prepGhostModel(o) {
     const mm = new THREE.MeshStandardMaterial({
       map, color: map ? 0xa8b2b0 : 0xb4bdb9,
       roughness: .62, metalness: .04,
-      emissive: new THREE.Color(0x06080b), emissiveIntensity: 1,
+      emissive: new THREE.Color(0x0b0f14), emissiveIntensity: 1,
       side: THREE.FrontSide
     });
-    ghostRim(mm, .58);
+    ghostRim(mm, .85);
     m.material = mm;
   });
-  const b = new THREE.Box3().setFromObject(o); const h = b.max.y - b.min.y; const s = 2.65 / h;
+  const b = new THREE.Box3().setFromObject(o); const h = b.max.y - b.min.y; const s = 3.05 / h;
   o.scale.setScalar(s); o.position.y = -b.min.y * s;
   return o;
 }
 let eyeGlowTex = null;
 function eyeGlowTexture() { if (eyeGlowTex) return eyeGlowTex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gd = x.createRadialGradient(32, 32, 0, 32, 32, 32); gd.addColorStop(0, 'rgba(255,70,35,1)'); gd.addColorStop(.32, 'rgba(255,40,18,.6)'); gd.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = gd; x.fillRect(0, 0, 64, 64); eyeGlowTex = new THREE.CanvasTexture(c); return eyeGlowTex; }
-function addGhostEyes(g) {
+function addGhostEyes(g, mdl) {
+  let hy = 2.15, hz = .22, hw = .13;
+  if (mdl) {
+    const b = new THREE.Box3().setFromObject(mdl), sz = b.getSize(new THREE.Vector3());
+    hy = b.max.y * .52; hz = Math.max(.10, sz.z * .22); hw = Math.max(.055, sz.x * .10);
+  }
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a12 }));
-    eye.position.set(sx * .15, 2.3, .3); g.add(eye);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeGlowTexture(), color: 0xff5a24, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .85, fog: false }));
-    sp.position.set(sx * .15, 2.3, .34); sp.scale.setScalar(.17); g.add(sp);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.034, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a12 }));
+    eye.position.set(sx * hw, hy, hz); g.add(eye);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeGlowTexture(), color: 0xff5a24, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8, fog: true }));
+    sp.position.set(sx * hw, hy, hz + .03); sp.scale.setScalar(.13); g.add(sp);
   }
 }
 function normGhostRoot(o) {
@@ -1119,10 +1124,10 @@ new GLTFLoader().load('creature.glb', g => {
   let rigged = null;
   try { rigged = autoRig(ghostModel); } catch (e) { console.log('autorig failed', e); }
   const gm = prepGhostModel(rigged || ghostModel);
-  ghost.add(gm); ghost.userData.model = gm; addGhostEyes(ghost);
+  ghost.add(gm); ghost.userData.model = gm; addGhostEyes(ghost, gm);
   if (rigged) ghost.userData.bones = rigged.userData.bones;
   [...mGhost.children].forEach(c => { if (!c.isLight) mGhost.remove(c); });
-  const gm2 = prepGhostModel(ghostModel.clone()); mGhost.add(gm2); mGhost.userData.model = gm2; addGhostEyes(mGhost);
+  const gm2 = prepGhostModel(ghostModel.clone()); mGhost.add(gm2); mGhost.userData.model = gm2; addGhostEyes(mGhost, gm2);
 }, undefined, e => { console.log('creature.glb failed, existing-model fallback', e); loadFigureInto(ghost, 'people/nexmora.glb', 2.65, .5); loadFigureInto(mGhost, 'people/nexmora.glb', 2.65, .5); });
 // ---------- figures walking in the street (user-provided models, procedurally rigged) ----------
 function unitize(o) {
@@ -4384,7 +4389,7 @@ function update(dt) {
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
   { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
-  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)), df2 = dayFactor(DN.hour); hemiL.intensity = (.55 + df2 * .6) * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .62 * (1 - df2) * dm * (S.blackK == null ? 1 : S.blackK); }
+  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)), df2 = dayFactor(DN.hour); hemiL.intensity = (.68 + df2 * .5) * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .62 * (1 - df2) * dm * (S.blackK == null ? 1 : S.blackK); }
 
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
@@ -4840,7 +4845,7 @@ function frame() {
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
-  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = l.on && !(l._waveOff > 0); haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = (l.on && !(l._waveOff > 0)) ? 58 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
+  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = l.on && !(l._waveOff > 0); haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = (l.on && !(l._waveOff > 0)) ? 64 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
   lamps.forEach(l => setLampBulb(l.i, l.on && !(l._waveOff > 0)));
   nightTick(px, pz);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
