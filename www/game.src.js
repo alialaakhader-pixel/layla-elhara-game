@@ -659,7 +659,7 @@ function loadFigureInto(group, file, h, tint) {
 }
 // ---------- enemy (existing creature.glb; no procedural body) ----------
 const ghost = new THREE.Group();
-{ const el = new THREE.PointLight(0xff2412, 4.2, 12, 2); el.position.set(0, 2.1, .3); ghost.add(el); }
+{ const el = new THREE.PointLight(0xff2412, 3.4, 11, 2); el.position.set(0, 2.1, .3); ghost.add(el); }
 scene.add(ghost);
 
 // ---------- Dedra car model (CC-BY-4.0) ----------
@@ -1052,7 +1052,7 @@ function ghostSkin(src) {
     x.clearRect(0, 0, 512, 512);
     if (img && (img.width || img.naturalWidth)) { try { x.drawImage(img, 0, 0, 512, 512); } catch (e) { } }
     else { x.fillStyle = '#8b9793'; x.fillRect(0, 0, 512, 512); }
-    x.globalCompositeOperation = 'multiply'; x.fillStyle = '#77878a'; x.fillRect(0, 0, 512, 512);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = '#98a5a2'; x.fillRect(0, 0, 512, 512);
     x.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 110; i++) {
       const px = Math.random() * 512, py = Math.random() * 512, r = 5 + Math.random() * 34;
@@ -1085,10 +1085,10 @@ function prepGhostModel(o) {
     const mm = new THREE.MeshStandardMaterial({
       map, color: map ? 0xa8b2b0 : 0xb4bdb9,
       roughness: .62, metalness: .04,
-      emissive: new THREE.Color(0x0b0f14), emissiveIntensity: 1,
+      emissive: new THREE.Color(0x05070a), emissiveIntensity: 1,
       side: THREE.FrontSide
     });
-    ghostRim(mm, .85);
+    ghostRim(mm, .3);
     m.material = mm;
   });
   const b = new THREE.Box3().setFromObject(o); const h = b.max.y - b.min.y; const s = 3.05 / h;
@@ -1101,13 +1101,13 @@ function addGhostEyes(g, mdl) {
   let hy = 2.15, hz = .22, hw = .13;
   if (mdl) {
     const b = new THREE.Box3().setFromObject(mdl), sz = b.getSize(new THREE.Vector3());
-    hy = b.max.y * .52; hz = Math.max(.10, sz.z * .22); hw = Math.max(.055, sz.x * .10);
+    hy = b.max.y * .47; hz = Math.max(.10, sz.z * .22); hw = Math.max(.055, sz.x * .10);
   }
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.034, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a12 }));
     eye.position.set(sx * hw, hy, hz); g.add(eye);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeGlowTexture(), color: 0xff5a24, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8, fog: true }));
-    sp.position.set(sx * hw, hy, hz + .03); sp.scale.setScalar(.13); g.add(sp);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeGlowTexture(), color: 0xff5a24, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .45, fog: true }));
+    sp.position.set(sx * hw, hy, hz + .03); sp.scale.setScalar(.10); g.add(sp);
   }
 }
 function normGhostRoot(o) {
