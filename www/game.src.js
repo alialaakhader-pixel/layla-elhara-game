@@ -3,6 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { rnd, rr } from './js/rng.js';
 import { DIFFS, SET, DIFF, fmtTime, bestTime, saveSettings } from './js/settings.js';
 import { QUAL } from './js/quality.js';
+const _pbrCache = {}; // v117 PBR texture cache (declared early: pbrApply runs before pbrMap def)
 import { makeBody, stepBody, collidePair, pushBy, makeWind, stepWind, windGust, makeDoor, stepDoor, makePendulum, stepPendulum } from './js/physics.js';
 import { VOICES } from './js/voices.js';
 import { freshDayNight, dayFactor, isNight, phaseName, fmtClock, ghostScale, sightScale, tickDayNight, sleepAdvance, serializeDN, restoreDN } from './js/daynight.js';
@@ -712,6 +713,17 @@ function loadProps4() {
   placeGLB64(P('metal_toolbox'), .4, [[40.6, -11.8, .7], [-56.6, -15.4, 1.9], [61.8, 37.2, 2.8]], [.2, .15]);
 }
 setTimeout(loadProps4, 2600);
+// v117: 5 new CC0 Poly Haven props (sofa, bench, ornate mirror, wall lamp,
+// manhole cover) — 512 textures inside GLB, lazy-loaded like props2/props3.
+function loadProps5() {
+  const P = n => 'props4/' + n + '.glb.b64';
+  placeGLB64(P('sofa_02'), 1.9, [[-56.5, -63.5, .4], [42.5, 37.5, -2.4], [-14.5, 63.5, 3.0]], [.95, .45]);
+  placeGLB64(P('painted_wooden_bench'), 1.7, [[-63.5, -54, 1.57], [18.5, 39.5, .2], [-34.5, -13.5, 1.57], [63.5, 12, -1.57]], [.3, .85]);
+  placeGLB64(P('ornate_mirror_01'), .85, [[-61.5, -33, .5], [13.5, -61.5, 2.8], [45.5, 43.5, -1.1]], [.3, .15]);
+  placeGLB64(P('water_manhole_cover'), .8, [[-58, -56.5, 0], [13, 13, .5], [39, -13, 1.1], [-13, 39, 2.2]], null);
+  placeGLB64(P('industrial_wall_lamp'), .5, [[-63.8, -46, 1.57, 2.3], [16.2, -37.8, 0, 2.3], [63.8, 22, -1.57, 2.3]], null);
+}
+setTimeout(loadProps5, 4000);
 
 
 
@@ -728,7 +740,7 @@ function placeGLB(url, target, spots, collideHW) {
       inst.scale.setScalar(sc);
       const b3 = new THREE.Box3().setFromObject(inner); const c0 = b3.getCenter(new THREE.Vector3());
       inst.position.x -= c0.x; inst.position.z -= c0.z; inst.position.y -= b3.min.y + .04;
-      w.add(inner); w.position.set(sp[0], 0, sp[1]); w.rotation.y = sp[2] || 0;
+      w.add(inner); w.position.set(sp[0], sp[3] || 0, sp[1]); w.rotation.y = sp[2] || 0;
       scene.add(w);
       if (collideHW) { const hw = collideHW[0], hd = collideHW[1]; colliders.push({ x0: sp[0] - hw, x1: sp[0] + hw, z0: sp[1] - hd, z1: sp[1] + hd }); }
     }
@@ -834,7 +846,10 @@ function phNormal(name, rx = 1, ry = 1) { // .b64 because the GitHub connector p
 // diff = sRGB, normal / roughness / AO = linear. AO is sampled on UV0 so the
 // existing box and plane UVs work without a second UV set.
 function pbrMap(slug, kind, rx = 1, ry = 1) {
+  const key = slug + '|' + kind + '|' + rx + '|' + ry;
+  if (_pbrCache[key]) return _pbrCache[key];
   const t = new THREE.TextureLoader().load('tex2/' + slug + '_' + kind + '.jpg');
+  _pbrCache[key] = t;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
   t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   t.colorSpace = kind === 'diff' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -855,7 +870,7 @@ function dirtTex() { return phTex('dirt', 6, 6); }
 function dirtTexOld() { const [c, x] = cv(256, 256); x.fillStyle = '#2b2a1c'; x.fillRect(0, 0, 256, 256); noise(x, 256, 256, 9000, .3); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${30 + Math.random() * 30},${50 + Math.random() * 40},20,.5)`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 5); } return tex(c, 8, 8); }
 const plasters = {
   school: pbrApply(new THREE.MeshStandardMaterial({ map: phTex('concrete_wall_006', 3, 1), color: 0x9a9a86, roughness: 1 }), 'concrete_wall_006', 3, 1, { map: false, ns: .6 }),
-  ruin: pbrApply(new THREE.MeshStandardMaterial({ map: phTex('rough_plaster_brick', 3, 1), color: 0x8e897c, roughness: .97 }), 'rough_plaster_brick', 3, 1, { map: false, ns: .7 }),
+  ruin: pbrApply(new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: .97 }), 'damaged_plaster', 3, 1, { ns: .85 }), // v117: damaged plaster PBR (was downloaded, unused)
   house: pbrApply(new THREE.MeshStandardMaterial({ map: phTex('painted_plaster_wall', 3, 1), color: 0xa89572, roughness: 1 }), 'painted_plaster_wall', 3, 1, { map: false, ns: .6 }),
   stone: pbrApply(new THREE.MeshStandardMaterial({ map: phTex('preconcrete_wall_001', 3, 1), color: 0x8e8c84, roughness: 1 }), 'preconcrete_wall_001', 3, 1, { map: false, ns: .6 })
 };
@@ -4832,7 +4847,7 @@ function campaignTick(dt) {
 
 function frame() {
   const dt = Math.min(clock.getDelta(), .1);
-  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'm', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
+  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run && !TUN.waitResume) update(dt);
   campaignTick(dt);
   if (S.run) cullTick(dt);
@@ -4844,7 +4859,7 @@ function frame() {
   flash.position.x = .38 + Math.sin(S.bob * 2) * .015; flash.position.y = -.28 + Math.abs(Math.cos(S.bob * 2)) * .02;
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
-  lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 5); }
+  lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, Q.lamps); }
   lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = l.on && !(l._waveOff > 0); haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = (l.on && !(l._waveOff > 0)) ? 64 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
   lamps.forEach(l => setLampBulb(l.i, l.on && !(l._waveOff > 0)));
   nightTick(px, pz);

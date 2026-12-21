@@ -70,3 +70,7 @@
 - `denim_fabric` https://polyhaven.com/a/denim_fabric · `marble_tiles` https://polyhaven.com/a/marble_tiles · `rusted_shutter` https://polyhaven.com/a/rusted_shutter · `marble_mosaic_tiles` https://polyhaven.com/a/marble_mosaic_tiles
 - `interlocking_concrete_pavers` https://polyhaven.com/a/interlocking_concrete_pavers · `red_brick_03` https://polyhaven.com/a/red_brick_03 · `damaged_plaster` https://polyhaven.com/a/damaged_plaster · `concrete_block_wall` https://polyhaven.com/a/concrete_block_wall · `rough_pine_door` https://polyhaven.com/a/rough_pine_door
 - v114 street props (`www/props3/`): barrel_03, plastic_monobloc_chair_01, small_wooden_table_01, television_01, plastic_jerrycan, wooden_ladder, propane_tank, metal_toolbox — Poly Haven, CC0 (https://polyhaven.com/license), diffuse textures downscaled to 512.
+
+## مجسمات حارة v117 — Poly Haven — CC0
+في `www/props4/*.glb.b64` (خامات 512 مدمجة، GLB مكتمل ذاتيًا):
+- sofa_02 (Kirill Sannikov), painted_wooden_bench (Kirill Sannikov), ornate_mirror_01 (James Ray Cock), industrial_wall_lamp (Kuutti Siitonen), water_manhole_cover (Raunox) — https://polyhaven.com — CC0.
