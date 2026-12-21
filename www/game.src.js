@@ -497,8 +497,29 @@ function falus(x, y, z, rot) {
   const capB = new THREE.Mesh(new THREE.ConeGeometry(.24, .14, 8), frame); capB.rotation.x = Math.PI; capB.position.y = -.31; g.add(capB);
   const l = new THREE.PointLight(0xffb060, 24, 26, 1.5); l.position.y = .05; g.add(l); l.userData.base = 15;
   LANT.push({ l, g, body, ph: rr(0, 6.3) });
-  const wire = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 9, 6), new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: .9, metalness: .1 })); wire.rotation.z = Math.PI / 2; wire.position.y = .42; g.add(wire);
   const link = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), new THREE.MeshBasicMaterial({ color: 0x8a8578 })); link.position.y = .28; g.add(link);
+  // v119: الفانوس بقى معلق في سلك مقاس على عرض الحارة وواصل للحيطين، مش طرفه في الهوا
+  const march = (dx, dz) => {
+    for (let k = 1; k <= 46; k++) { const t = k * .22, px = x + dx * t, pz = z + dz * t;
+      for (const c of colliders) if (px > c.x0 - .06 && px < c.x1 + .06 && pz > c.z0 - .06 && pz < c.z1 + .06) return t; }
+    return 10.1;
+  };
+  const gx1 = march(1, 0), gx0 = march(-1, 0), gz1 = march(0, 1), gz0 = march(0, -1);
+  const alongX = (gx0 + gx1) <= (gz0 + gz1);
+  const wireLen = Math.max(3.4, Math.min(17, alongX ? gx0 + gx1 : gz0 + gz1));
+  const wireY = y + .58;
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x24211c, roughness: .9, metalness: .1 });
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, wireLen, 6), wireMat);
+  if (alongX) wire.rotation.z = Math.PI / 2; else wire.rotation.x = Math.PI / 2;
+  wire.position.set(alongX ? x + (gx1 - gx0) / 2 : x, wireY, alongX ? z : z + (gz1 - gz0) / 2);
+  scene.add(wire);
+  for (const sd of [1, -1]) {
+    const ex = alongX ? x + sd * (sd > 0 ? gx1 : gx0) : x, ez = alongX ? z : z + sd * (sd > 0 ? gz1 : gz0);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(.1, .17, .1), new THREE.MeshStandardMaterial({ color: 0x35302a, roughness: .95 }));
+    br.position.set(ex, wireY - .03, ez); scene.add(br);
+  }
+  const drop = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Math.max(.1, wireY - (y + .3)), 5), new THREE.MeshBasicMaterial({ color: 0x8a8578 }));
+  drop.position.set(x, (wireY + y + .3) / 2, z); scene.add(drop);
   g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); return g;
 }
 function woodChair(x, z, rot) {
@@ -666,7 +687,10 @@ scene.add(ghost);
 // ---------- Dedra car model (CC-BY-4.0) ----------
 new GLTFLoader().load('car/car.gltf', g => {
   const proto = g.scene;
-  proto.traverse(m => { if (m.isMesh && m.material) { const om = m.material, map = om.map || null; m.material = new THREE.MeshStandardMaterial({ map, color: map ? 0x585d62 : 0x60656a, roughness: .66, metalness: .2 }); m.castShadow = true; m.receiveShadow = true; } });
+  proto.traverse(m => { if (m.isMesh && m.material) { const om = m.material, map = om.map || null;
+    if (map) { try { map.colorSpace = THREE.SRGBColorSpace; } catch (e) {} }
+    m.material = new THREE.MeshStandardMaterial({ map, color: map ? 0xd2d2d2 : 0x8b9095, roughness: .48, metalness: .35 });
+    m.material.envMapIntensity = 1.1; m.castShadow = true; m.receiveShadow = true; } });
   const box = new THREE.Box3().setFromObject(proto); const size = box.getSize(new THREE.Vector3());
   const sc = 4.3 / Math.max(size.x, size.z);
   for (const sp of carSpots) {
@@ -1261,9 +1285,9 @@ function watcherLimbTex() {
 function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
-  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .14 });
-  const limbM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x847d6c, roughness: 1, metalness: 0, emissive: 0x232019, emissiveIntensity: .13 });
-  const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x8a8375, roughness: 1, metalness: 0, emissive: 0x262319, emissiveIntensity: .14 });
+  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x6d6559, roughness: 1, metalness: 0, emissive: 0x1a1811, emissiveIntensity: .05 });
+  const limbM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x6a6354, roughness: 1, metalness: 0, emissive: 0x181610, emissiveIntensity: .05 });
+  const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x6d6559, roughness: 1, metalness: 0, emissive: 0x1a1811, emissiveIntensity: .05 });
   const cloth = new THREE.MeshStandardMaterial({ color: 0x7e7663, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x201e18, emissiveIntensity: .1 });
   const cloth2 = new THREE.MeshStandardMaterial({ color: 0x6d6654, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1914, emissiveIntensity: .09 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
@@ -1284,9 +1308,9 @@ function buildWatcher() {
   const hips = [], knees = [];
   for (const s of [-1, 1]) {
     const hip = grp(s * .082, 1.16, 0);
-    mesh(new THREE.CylinderGeometry(.028, .036, .5, 10), limbM, 0, -.25, 0, hip);
+    mesh(new THREE.CylinderGeometry(.046, .056, .5, 10), limbM, 0, -.25, 0, hip);
     const knee = grp(0, -.5, 0, hip);
-    mesh(new THREE.CylinderGeometry(.019, .026, .54, 10), limbM, 0, -.27, 0, knee);
+    mesh(new THREE.CylinderGeometry(.034, .044, .54, 10), limbM, 0, -.27, 0, knee);
     mesh(new THREE.SphereGeometry(.03, 10, 8), limbM, 0, 0, .006, knee);
     mesh(new THREE.BoxGeometry(.068, .032, .15), limbM, 0, -.555, .045, knee);
     mesh(new THREE.BoxGeometry(.046, .018, .05), limbM, 0, -.565, .125, knee);
@@ -1309,12 +1333,12 @@ function buildWatcher() {
     limbIn(chest, [0, .55, .02], [s * .128, sy, .03], .04, .026, torso, 10);
     const sh = grp(s * .134, sy, .03, chest);
     sh.rotation.z = s * .16; sh.rotation.x = s < 0 ? .06 : .1;
-    mesh(new THREE.SphereGeometry(.038, 10, 8), limbM, 0, 0, 0, sh);
-    mesh(new THREE.CylinderGeometry(.021, .028, .44, 9), limbM, 0, -.22, 0, sh);
+    mesh(new THREE.SphereGeometry(.052, 10, 8), limbM, 0, 0, 0, sh);
+    mesh(new THREE.CylinderGeometry(.036, .045, .44, 9), limbM, 0, -.22, 0, sh);
     const el = grp(0, -.44, 0, sh);
     el.rotation.x = -.24;
-    mesh(new THREE.SphereGeometry(.026, 9, 7), limbM, 0, 0, 0, el);
-    mesh(new THREE.CylinderGeometry(.016, .021, .46, 9), limbM, 0, -.23, 0, el);
+    mesh(new THREE.SphereGeometry(.036, 9, 7), limbM, 0, 0, 0, el);
+    mesh(new THREE.CylinderGeometry(.028, .034, .46, 9), limbM, 0, -.23, 0, el);
     const hand = grp(0, -.46, 0, el);
     mesh(new THREE.BoxGeometry(.042, .075, .026), limbM, 0, -.036, .004, hand);
     for (let f = 0; f < 3; f++) {
@@ -1331,7 +1355,7 @@ function buildWatcher() {
   // ===== رقبة وراس =====
   limbIn(chest, [0, .48, -.03], [0, .63, .07], .038, .03, limbM);
   const head = grp(0, .7, .09, chest);
-  head.rotation.set(.2, 0, .18); head.scale.set(.8, .78, .8);
+  head.rotation.set(.2, 0, .18); head.scale.set(.94, .92, .94);
   const skull = mesh(new THREE.SphereGeometry(.098, 16, 12), skin, 0, 0, 0, head);
   skull.scale.set(.86, 1.18, .92);
   mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin, 0, -.085, .012, head);
@@ -1369,6 +1393,22 @@ function buildWatcher() {
     const a2 = i / 9 * 6.28 + .2;
     const m = mesh(new THREE.ConeGeometry(.028, .09 + (i % 4) * .04, 4), i % 2 ? cloth : cloth2, Math.cos(a2) * .115, .99 - (i % 3) * .02, Math.sin(a2) * .115 * .85);
     m.rotation.set(Math.PI, a2, .05);
+  }
+  // ===== v119: جلابية بلدية — الشبح بقى له جسم إنسان لابس مش مانيكان =====
+  {
+    const robeM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x8d8474, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1e1c15, emissiveIntensity: .12 });
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(.198, .268, 1.02, 18, 4, true), robeM);
+    robe.position.set(0, .72, 0); robe.castShadow = true; g.add(robe);
+    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(.205, .195, .24, 18, 1, true), robeM);
+    yoke.position.set(0, 1.32, 0); yoke.castShadow = true; g.add(yoke);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(.198, .198, .06, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x3b362c, roughness: 1 }));
+    belt.position.set(0, 1.06, 0); g.add(belt);
+    for (const sg of shG) {
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(.055, .085, .38, 12, 1, true), robeM);
+      sl.position.set(0, -.17, 0); sl.castShadow = true; sg.add(sl);
+    }
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(.052, .072, .12, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a453a, roughness: 1, side: THREE.DoubleSide }));
+    collar.position.set(0, .69, .06); collar.rotation.x = .2; chest.add(collar);
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   g.userData = { chest, head, headYaw: 0, hips, knees, shL: shG[0], shR: shG[1], elL: elG[0], elR: elG[1], phase: 0, t: 0, blink: 0, gone: 0 };
