@@ -4606,6 +4606,8 @@ function watchPose(dt, d, dx, dz, hears) {
   }
 }
 let watchPhase = 'quiet', watchPhaseT = 26, watchSeenT = 0, watchStepPh = 0, watchBreathT = 0, watchHeartT = 0, watchMoves = 0;
+// v118: gaze lock. It stands dead still while you look at it and closes the moment your eyes leave.
+let watchGazeT = 0, watchGazeOn = false, watchGazeToneT = 0, watchLurchT = 0;
 function watchLineOfSight(d) {
   if (!WATCH || !WATCH.visible) return false;
   if (segBlocked(WATCH.position.x, WATCH.position.z, S.pos.x, S.pos.z)) return false;
@@ -4690,25 +4692,45 @@ function watchTick(dt) {
     if (watchPhaseT <= 0) { watchPhase = 'hunt'; watchPhaseT = 999; }
     return;
   }
-  // hunt
+  // hunt — it freezes under your gaze and closes the moment your eyes leave it
   WATCH.rotation.y = Math.atan2(-dx, -dz);
-  watchPose(dt, d, dx, dz, hears);
-  watchSoundTick(dt, d, hears);
-  if (!seen) watchSeenT += dt; else watchSeenT = 0;
-  if (watchSeenT > 1.8 && d < 15 && watchMoves < 4) {
-    if (watchRelocate()) { watchSeenT = 0; watchMoves++; say('اختفت... بقت فين؟', 2200); return; }
+  const gaze = seen && d < 24;
+  if (gaze) {
+    if (!watchGazeOn) { watchGazeOn = true; watchGazeToneT = 0; if (AC) { sfxNoise(.45, .022, 3200, 'bandpass', .9); tone(1180, .8, 'sine', .02, 90); } }
+    watchGazeT += dt; watchSeenT += dt; watchLurchT = 0;
+    watchPose(dt, d, dx, dz, true);
+    watchSoundTick(dt, d, false);
+    if (AC) {
+      watchGazeToneT -= dt;
+      if (watchGazeToneT <= 0) { watchGazeToneT = .95; const f = 880 + Math.min(900, watchGazeT * 430); tone(f, .55, 'sine', .012 + Math.min(.028, watchGazeT * .009), 18); }
+    }
+    if (d < 20) { const want = Math.min(.95, (20 - d) / 20 + .35); watchFear += (want - watchFear) * Math.min(1, dt * 1.5); }
+    if (d < 12) S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * .85);
+    const hold = d < 6 ? 1.15 : 3.2;
+    if (watchGazeT > hold && watchMoves < 3 && !watchNoHide) {
+      if (watchRelocate()) { watchGazeT = 0; watchSeenT = 0; watchMoves++; say('مش شايفه... فين راح؟', 2000); return; }
+    }
+    return;
   }
-  if (hears) {
-    watchQuiet = 0;
-    const spd = .45 + noise * 1.55;
-    const ang = Math.atan2(-dx, -dz) + Math.sin(U ? U.t * .47 : 0) * .03;
-    const nx = WATCH.position.x + Math.sin(ang) * spd * dt;
-    const nz = WATCH.position.z + Math.cos(ang) * spd * dt;
-    if (spotFree(nx, nz, .45)) { WATCH.position.x = nx; WATCH.position.z = nz; }
+  if (watchGazeOn) {
+    watchGazeOn = false; watchGazeT = 0;
+    if (AC) { burst(.13, .11, 240, 'lowpass'); tone(50, .55, 'sine', .055, 42); }
+  }
+  watchSeenT = 0;
+  if (noise > .2) watchQuiet = 0; else watchQuiet += dt;
+  {
+    const spd = noise < .05 ? 1.1 : noise < .3 ? 1.6 : noise < .7 ? 2.3 : 3.25;
+    const ang = Math.atan2(-dx, -dz) + Math.sin(U ? U.t * .47 : 0) * .04;
+    let moved = false;
+    for (const off of [0, .5, -.5, 1.0, -1.0]) {
+      const a = ang + off;
+      const nx = WATCH.position.x + Math.sin(a) * spd * dt, nz = WATCH.position.z + Math.cos(a) * spd * dt;
+      if (spotFree(nx, nz, .45)) { WATCH.position.x = nx; WATCH.position.z = nz; moved = true; break; }
+    }
+    watchPose(dt, d, dx, dz, moved);
+    watchSoundTick(dt, d, moved);
     if (d < 20) { const want = Math.min(.95, (20 - d) / 20 + noise * .2); watchFear += (want - watchFear) * Math.min(1, dt * 1.6); }
     if (d < 12) S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * 1.7 * noise);
-  } else {
-    watchQuiet += dt;
   }
   if (d < 2.6 && !watchNoHide) {
     WATCH.visible = false; watchCatch = 1.6; watchMoves = 0;
@@ -5118,7 +5140,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
