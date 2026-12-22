@@ -1,5 +1,5 @@
 {
- "v": 120,
- "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v120/layla-elhara.apk",
- "notes": "v120: الفانوس مبقاش معلق في سلك طرفه في الهوا — بقى معلق بسلسلة قصيرة في ذراع عمود النور نفسه."
+ "v": 121,
+ "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v121/layla-elhara.apk",
+ "notes": "v121: الرقعة الفاتحة تحت العربية اتشالت من جيومتري الموديل نفسه، والموقع بقى أخف بـ9 ميجا (الخامات اتقللت والمجسمات بقت glb مباشر بدل base64)، وmhouse والهيكل بيتحملوا بعد ما اللعب يبدأ."
 }
