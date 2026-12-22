@@ -1,5 +1,5 @@
 {
- "v": 121,
- "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v121/layla-elhara.apk",
- "notes": "v121: الرقعة الفاتحة تحت العربية اتشالت من جيومتري الموديل نفسه، والموقع بقى أخف بـ9 ميجا (الخامات اتقللت والمجسمات بقت glb مباشر بدل base64)، وmhouse والهيكل بيتحملوا بعد ما اللعب يبدأ."
+ "v": 122,
+ "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v122/layla-elhara.apk",
+ "notes": "v122: المجسمات التقيلة اتضغطت (البيت والنفق والهيكل) من 11.1 لـ2.4 ميجا من غير أي تغيير في الشكل، ومكتبة الهيكل بقى فيها بس الحركات اللي اللعبة بتستخدمها."
 }

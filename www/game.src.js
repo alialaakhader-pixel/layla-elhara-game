@@ -1,5 +1,7 @@
 import * as THREE from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
+import { MeshoptDecoder } from './meshopt_decoder.module.js';   // v122: meshes ship meshopt-compressed (EXT_meshopt_compression)
+{ const _glLoad = GLTFLoader.prototype.load; GLTFLoader.prototype.load = function (u, a, b, c) { if (!this.meshoptDecoder) this.setMeshoptDecoder(MeshoptDecoder); return _glLoad.call(this, u, a, b, c); }; }
 import { rnd, rr } from './js/rng.js';
 import { DIFFS, SET, DIFF, fmtTime, bestTime, saveSettings } from './js/settings.js';
 import { QUAL } from './js/quality.js';
@@ -801,7 +803,7 @@ function loadProps2() {
   placeGLB64('props/street-lamp.glb.b64', .9, [[8.5, 8.5, 0], [-8.5, -8.5, 0], [34.5, 34.5, 0], [60.5, 8.5, 0]], [.35, .35]);
   const mhAll = mhSpots.slice(0, 6);
   if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
-  setTimeout(() => placeGLB('mhouse/scene.gltf', 14, mhAll, [6, 5.5]), 4000);   // v121: بيتحمل بعد ما اللعب يبدأ
+  setTimeout(() => placeGLB('mhouse/scene.glb', 14, mhAll, [6, 5.5]), 4000);   // v121: بيتحمل بعد ما اللعب يبدأ
 }
 
 // ---------- KayKit CC0 props: graveyard dressing + house/school furniture ----------
