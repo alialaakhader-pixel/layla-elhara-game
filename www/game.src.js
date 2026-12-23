@@ -352,7 +352,29 @@ function crateAt(x, z, s, ry) {
   colliders.push({ x0: x - s / 2, x1: x + s / 2, z0: z - s / 2, z1: z + s / 2 });
 }
 function crate(x, z) { const s = rr(.8, 1.4); crateAt(x, z, s, rr(0, 3.14)); }
-function barrel(x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1, 10), new THREE.MeshStandardMaterial({ color: 0x5a2a1a, roughness: .7, metalness: .5 })); m.position.set(x, .5, z); scene.add(m); PROPS.push({ m }); colliders.push({ x0: x - .45, x1: x + .45, z0: z - .45, z1: z + .45 }); }
+// v123: برميل خشب حقيقي بأطواق معدنية صديّة بدل الاسطوانة البلاستيك البنية
+let _bWood = null, _bHoop = null;
+function barrelMats() {
+  if (!_bWood) {
+    _bWood = new THREE.MeshStandardMaterial({ map: photoTex('tex/wood_planks.jpg', 2.6, 1.2), roughness: .92, metalness: .03, color: 0x8d6b45 });
+    _bHoop = new THREE.MeshStandardMaterial({ map: photoTex('tex/rusty_metal.jpg', 2, 1), roughness: .6, metalness: .8, color: 0x5b4634 });
+  }
+  return [_bWood, _bHoop];
+}
+const BARREL_GEO = new THREE.CylinderGeometry(.42, .37, .95, 14, 1);
+const HOOP_GEO = new THREE.CylinderGeometry(.437, .437, .075, 14, 1, true);
+const LID_GEO = new THREE.CylinderGeometry(.37, .37, .05, 14);
+function barrel(x, z) {
+  const [wood, hoop] = barrelMats();
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(BARREL_GEO, wood); body.position.y = .475; body.castShadow = false; g.add(body);
+  for (const y of [.13, .475, .82]) { const h = new THREE.Mesh(HOOP_GEO, hoop); h.position.y = y; g.add(h); }
+  const lid = new THREE.Mesh(LID_GEO, wood); lid.position.y = .955; g.add(lid);
+  const stave = new THREE.Mesh(new THREE.BoxGeometry(.05, .9, .03), hoop); stave.position.set(.41, .48, 0); stave.rotation.z = .02; g.add(stave);
+  g.position.set(x, 0, z); g.rotation.y = Math.random() * 3.14; g.rotation.z = (Math.random() - .5) * .05;
+  scene.add(g); PROPS.push({ m: g });
+  colliders.push({ x0: x - .45, x1: x + .45, z0: z - .45, z1: z + .45 });
+}
 function mosque(cx, cz) {
   const stone = new THREE.MeshStandardMaterial({ color: 0xa89d84, roughness: .95 });
   addBox(cx, cz, 14, 14, stone, 7);
@@ -806,6 +828,28 @@ function loadProps2() {
   setTimeout(() => placeGLB('mhouse/scene.glb', 14, mhAll, [6, 5.5]), 4000);   // v121: بيتحمل بعد ما اللعب يبدأ
 }
 
+// v123: كسوة حجر متهدل لسور المقابر (كان بلوك أبيض سادة)
+let _stoneMat = null, _stoneNor = null;
+function stoneMat() {
+  if (!_stoneMat) {
+    _stoneMat = new THREE.MeshStandardMaterial({ map: photoTex('tex2/concrete_wall_006_diff.jpg', 2.4, 2.4), roughness: .97, metalness: .02, color: 0x8e8a7c });
+    _stoneNor = photoTex('tex2/concrete_wall_006_nor.jpg', 2.4, 2.4);
+    _stoneMat.normalMap = _stoneNor; _stoneMat.normalScale = new THREE.Vector2(.55, .55);
+  }
+  return _stoneMat;
+}
+function weatherStone(obj, i) {
+  const base = stoneMat();
+  const shade = .78 + ((i * 37) % 100) / 100 * .34;
+  const m = base.clone(); m.color = new THREE.Color(0x8e8a7c).multiplyScalar(shade); m.map = base.map; m.normalMap = base.normalMap; m.normalScale = base.normalScale;
+  obj.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; o.receiveShadow = true; } });
+  const t = (i * 53) % 100 / 100;
+  obj.rotation.z = (t - .5) * .06;
+  obj.rotation.x = (t - .5) * .05;
+  if (i % 6 === 3) { obj.position.y -= .42; obj.rotation.x = .34; }     // جزء واقع
+  else if (i % 5 === 2) { obj.scale.y *= .72; obj.position.y -= .16; }   // جزء متهدل أقصر
+  obj.position.y -= .02;
+}
 // ---------- KayKit CC0 props: graveyard dressing + house/school furniture ----------
 function kkProps() {
   const L = new GLTFLoader();
@@ -830,12 +874,12 @@ function kkProps() {
   defs.push({ u: K('tree_dead_large'), s: 1.2, spots: [[42, 16, .3]] });
   defs.push({ u: K('tree_dead_medium'), s: 1.2, spots: [[63, 34, 1.2]] });
   defs.push({ u: K('tree_dead_small'), s: 1.2, spots: [[48, 15.5, 2]] });
-  defs.push({ u: K('arch_gate'), s: 1.4, spots: [[52, 39.2, 0]] });
+  defs.push({ u: K('arch_gate'), s: 1.4, spots: [[52, 39.2, 0]], stone: true });
   const fA = [], fB = [];
   for (let i = 0; i < 11; i++) { fA.push([43 + i * 2, 39.2, 0]); fB.push([43 + i * 2, 12.8, 0]); }
-  defs.push({ u: K('fence'), s: 1.4, spots: fA });
-  defs.push({ u: K('fence'), s: 1.4, spots: fB });
-  defs.push({ u: K('fence_pillar'), s: 1.4, spots: [[41.4, 39.2, 0], [62.9, 39.2, 0], [41.4, 12.8, 0], [62.9, 12.8, 0]] });
+  defs.push({ u: K('fence'), s: 1.4, spots: fA, stone: true });
+  defs.push({ u: K('fence'), s: 1.4, spots: fB, stone: true });
+  defs.push({ u: K('fence_pillar'), s: 1.4, spots: [[41.4, 39.2, 0], [62.9, 39.2, 0], [41.4, 12.8, 0], [62.9, 12.8, 0]], stone: true });
   const F = n => 'kf/' + n + '.gltf';
   // house H2 interior (26,-52)
   defs.push({ u: F('rug_rectangle_A'), s: 1.6, y: .13, spots: [[25, -53.5, 0]] });
@@ -859,11 +903,12 @@ function kkProps() {
   defs.push({ u: F('chair_A_wood'), s: 1.2, y: .13, spots: [[-56, -28, 3.14], [-52, -28, 3.14], [-48, -28, 3.1], [-52, -21, 3.2]] });
   defs.push({ u: F('pictureframe_medium'), s: 1.2, y: 1.7, spots: [[-52, -32.8, 0]] });
   defs.forEach(d => L.load(d.u, g => {
-    d.spots.forEach(sp => {
+    d.spots.forEach((sp, si) => {
       const m2 = g.scene.clone(true);
       m2.position.set(sp[0], d.y || 0, sp[1]);
       m2.rotation.y = sp[2] || 0;
       m2.scale.setScalar(d.s || 1);
+      if (d.stone) weatherStone(m2, si);   // v123: السور الأبيض بقى حجر متهدل
       scene.add(m2);
     });
   }, undefined, e => console.log('kk prop failed', d.u)));
