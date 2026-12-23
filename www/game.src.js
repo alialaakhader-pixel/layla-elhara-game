@@ -789,6 +789,57 @@ setTimeout(loadProps5, 4000);
 
 
 // ---------- user-sent Sketchfab props (CC-BY): room, dumpster, kiosk, Moroccan house ----------
+// v124: الخرابة كانت مفتوحة من قدام — من الشارع كنت بتشوف جوّاها. بقى ليها وش حجرى كامل بباب وشباكين.
+let _ruinM = null;
+function ruinMats() {
+  if (!_ruinM) _ruinM = {
+    wall: new THREE.MeshStandardMaterial({ map: photoTex('tex2/damaged_plaster_diff.jpg', 3, 2), roughness: .96, metalness: .02, color: 0xc6bda9, emissive: 0x27221b, emissiveIntensity: 1 }),
+    frame: new THREE.MeshStandardMaterial({ color: 0x4a3623, roughness: .88, emissive: 0x120c07, emissiveIntensity: 1 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x0a0e11, roughness: .3, metalness: .25, emissive: 0x140c05, emissiveIntensity: .5 }),
+    sill: new THREE.MeshStandardMaterial({ color: 0x8b8477, roughness: .95 })
+  };
+  return _ruinM;
+}
+function ruinRoom(x, z) {
+  new GLTFLoader().load('room/scene.gltf', g => {
+    const proto = g.scene;
+    proto.traverse(m => { if (m.isMesh && m.material) { m.material.metalness = Math.min(m.material.metalness || 0, .3); m.castShadow = true; } });
+    const box = new THREE.Box3().setFromObject(proto); const size = box.getSize(new THREE.Vector3());
+    const sc = 10 / Math.max(size.x, size.z);
+    const inner = new THREE.Group(); const inst = proto.clone(); inner.add(inst); inst.scale.setScalar(sc);
+    const b3 = new THREE.Box3().setFromObject(inner); const c0 = b3.getCenter(new THREE.Vector3());
+    inst.position.x -= c0.x; inst.position.z -= c0.z; inst.position.y -= b3.min.y + .04;
+    const w = new THREE.Group(); w.add(inner); w.position.set(x, 0, z); scene.add(w);
+    inner.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(inner);
+    const x0 = bb.min.x, x1 = bb.max.x, zf = bb.max.z + .06, H = bb.max.y, M = ruinMats();
+    const cx = (x0 + x1) / 2, DW = 1.7, DH = 2.5, T = .34;
+    const seg = (ax, bx, ay, by) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bx - ax, by - ay, T), M.wall);
+      m.position.set((ax + bx) / 2, (ay + by) / 2, zf); scene.add(m); return m;
+    };
+    seg(x0, cx - DW / 2, 0, H);                    // شمال الباب
+    seg(cx + DW / 2, x1, 0, H);                    // يمين الباب
+    seg(cx - DW / 2, cx + DW / 2, DH, H);          // فوق الباب
+    const dframe = new THREE.Mesh(new THREE.BoxGeometry(DW + .3, DH + .16, .1), M.frame);
+    dframe.position.set(cx, (DH + .16) / 2, zf + T / 2); scene.add(dframe);
+    const doorGap = new THREE.Mesh(new THREE.BoxGeometry(DW, DH, .06), new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 1 }));
+    doorGap.position.set(cx, DH / 2, zf - .02); scene.add(doorGap);
+    // شباكين على الحيطة الجديدة بإطارات وحواف
+    for (const sx of [x0 + (cx - DW / 2 - x0) / 2, cx + DW / 2 + (x1 - cx - DW / 2) / 2]) {
+      const wy = Math.min(H - .9, 2.3), ww = 1.3, wh = 1.45;
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(ww + .18, wh + .18, .1), M.frame);
+      fr.position.set(sx, wy, zf + T / 2); scene.add(fr);
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, .05), M.glass);
+      gl.position.set(sx, wy, zf + T / 2 + .04); scene.add(gl);
+      for (const dx of [-ww / 4, ww / 4]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(.05, wh, .06), M.frame); bar.position.set(sx + dx, wy, zf + T / 2 + .07); scene.add(bar); }
+      const sil = new THREE.Mesh(new THREE.BoxGeometry(ww + .34, .12, .32), M.sill);
+      sil.position.set(sx, wy - wh / 2 - .1, zf + T / 2 + .1); scene.add(sil);
+    }
+    colliders.push({ x0: x0 - .1, x1: cx - DW / 2, z0: zf - .2, z1: zf + .2 });
+    colliders.push({ x0: cx + DW / 2, x1: x1 + .1, z0: zf - .2, z1: zf + .2 });
+  }, undefined, e => console.log('ruin failed', e && e.message));
+}
 function placeGLB(url, target, spots, collideHW) {
   new GLTFLoader().load(url, g => {
     const proto = g.scene;
@@ -818,7 +869,7 @@ function loadProps2() {
   placeGLB('kiosk/scene.gltf', 3, [[-62, -61.5, .8], [46, 42.5, 2.6]], [1.5, .9]);
   // abandoned brick room + Moroccan house on empty junk lots
   const lots = lotSpots.length ? lotSpots : [[-52, -78]];
-  placeGLB('room/scene.gltf', 10, [[lots[lots.length - 1][0], lots[lots.length - 1][1], 0]], null);
+  ruinRoom(lots[lots.length - 1][0], lots[lots.length - 1][1]);   // v124: الخرابة بقى ليها وش كامل
   // v71 custom props made for the hara (tools/build_assets.py): foul cart + old street lamp.
   // Stored base64 (.glb.b64) because the repo connector pushes text only; decoded at load.
   placeGLB64('props/foul-cart.glb.b64', 2.2, [[-59.5, -59.5, .6], [18.5, 44.5, 2.4]], [1.1, .8]);
