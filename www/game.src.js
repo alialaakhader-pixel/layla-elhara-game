@@ -745,8 +745,19 @@ new GLTFLoader().load('car/car.gltf', g => {
   // hide procedural car bodies once the real model is in
   for (const g2 of procCars) g2.visible = false;
 }, undefined, e => { console.log('car gltf failed, showing fallback cars', e); for (const g2 of procCars) g2.visible = true; });
-kkProps();
-loadProps2();
+// v127: بروبس الشارع كلها كانت بتتحمّل قبل ما اللاعب يقدر يلعب، وبتزاحم الملفات المهمة.
+// دلوقتي بنستنى أول فريم شغّال وبعدها نحمّلها — نفس الحاجة بس من غير ما تأخّر الدخول.
+let __streetPropsLoaded = false;
+function loadStreetProps() {
+  if (__streetPropsLoaded) return; __streetPropsLoaded = true;
+  kkProps(); loadProps2();
+}
+{
+  const waitPlay = setInterval(() => {
+    if (window.__playStarted) { clearInterval(waitPlay); setTimeout(loadStreetProps, 700); }
+  }, 200);
+  setTimeout(() => { clearInterval(waitPlay); loadStreetProps(); }, 12000);
+}
 // v109: ready-made CC0 alley props from Poly Haven (hidden_alley collection),
 // textures downscaled to 512 for tablet load; lazy-loaded after start.
 function loadProps3() {
