@@ -923,9 +923,11 @@ function loadProps2() {
   // Stored base64 (.glb.b64) because the repo connector pushes text only; decoded at load.
   placeGLB64('props/foul-cart.glb.b64', 2.2, [[-59.5, -59.5, .6], [18.5, 44.5, 2.4]], [1.1, .8]);
   placeGLB64('props/street-lamp.glb.b64', .9, [[8.5, 8.5, 0], [-8.5, -8.5, 0], [34.5, 34.5, 0], [60.5, 8.5, 0]], [.35, .35]);
+  // v126: mhouse اتشال من مسار التحميل — كان بيتنزّل (1.26 ميجا) وماكانش بيظهر خالص في اللعب،
+  // فبقينا نبني نفس البلوكات بمباني اللعبة العادية اللي ليها شبابيك بحلق وسيل وشيش وشيش معدني.
   const mhAll = mhSpots.slice(0, 6);
   if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
-  setTimeout(() => placeGLB('mhouse/scene.glb', 14, mhAll, [6, 5.5]), 4000);   // v121: بيتحمل بعد ما اللعب يبدأ
+  for (const sp of mhAll) building(sp[0], sp[1], 18, 18);
 }
 
 // v123: كسوة حجر متهدل لسور المقابر (كان بلوك أبيض سادة)
