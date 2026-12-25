@@ -287,6 +287,8 @@ function shopSign(cx, cz, w, d, sx0, side0) {
 function building(cx, cz, w, d) {
   buildingFaces.push({cx,cz,w,d});
   const f = facadeMats[(rnd() * 7) | 0]; const h = f.floors * 3.6;
+  // v131: قرار المحل بيتاخد بدري عشان الباب ميتحطش على نفس الوش
+  const hasFacade = rnd() < .72, shopSide = rnd() < .5 ? 1 : -1, shopFaceIdx = shopSide > 0 ? 0 : 1;
   const mats = [f.mat, f.mat, roofMat, roofMat, f.mat, f.mat];
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); m.position.set(cx, h / 2, cz); scene.add(m);
   colliders.push({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 });
@@ -325,6 +327,23 @@ function building(cx, cz, w, d) {
       }
     }
     for (let fl = 1; fl < f.floors; fl++) instPush(INST.trim, cx, fl * 3.6, cz, horiz ? w + .26 : .26, .16, horiz ? .26 : d + .26, 0);
+    // v131: بلاطة حجر عند الأرض + باب خشب بحلق ودرجة (كل مبنى بقى له مدخل)
+    instPush(INST.sill, cx + nrm[0] * (horiz ? 0 : w / 2 + .04) + (horiz ? 0 : 0), .38, cz + nrm[1] * (horiz ? d / 2 + .04 : 0), horiz ? len + .2 : .18, .76, horiz ? .18 : len + .2, 0);
+    if (len >= 7 && face !== shopFaceIdx) {
+      const dx = -len / 2 + len * (.22 + Math.random() * .56);
+      const dpx = horiz ? cx + dx : bx, dpz = horiz ? bz : cz + dx;
+      const g = .05;
+      instPush(INST.reveal, dpx + nrm[0] * g, 1.32, dpz + nrm[1] * g, 1.42, 2.62, .24, ry);
+      for (const lf of [-1, 1]) instPush(INST.wood, dpx + nrm[0] * (g + .11), 1.30, dpz + nrm[1] * (g + .11), .62, 2.44, .07, ry);
+      instPush(INST.sill, dpx + nrm[0] * (g + .06), 2.70, dpz + nrm[1] * (g + .06), 1.62, .16, .26, ry);
+      instPush(INST.sill, dpx + nrm[0] * .26, .09, dpz + nrm[1] * .26, 1.62, .18, .52, ry);
+      if (Math.random() < .45) instPush(INST.trim, dpx + nrm[0] * (g + .02), 3.15, dpz + nrm[1] * (g + .02), .5, .16, .16, ry);
+      // v131: لمبة صغيرة جنب الباب بتولّع على العتبة
+      if (Math.random() < .55) {
+        const off = (Math.random() < .5 ? 1 : -1) * (.95 + Math.random() * .25);
+        instPush(INST.lit, dpx + nrm[0] * (g + .04) + (horiz ? off : 0), 2.92, dpz + nrm[1] * (g + .04) + (horiz ? 0 : off), .22, .32, .14, ry);
+      }
+    }
   }
   instPush(INST.sill, cx, .34, cz, w + .14, .68, d + .14, 0);
   instPush(INST.trim, cx, h - .12, cz, w + .44, .26, d + .44, 0);
@@ -358,7 +377,7 @@ function building(cx, cz, w, d) {
   if (rnd() < .6) { const dsh = new THREE.Mesh(new THREE.SphereGeometry(.55, 10, 6, 0, 6.3, 0, 1.2), metal); dsh.rotation.x = -1; dsh.position.set(cx + rr(-w / 4, w / 4), h + .8, cz + rr(-d / 4, d / 4)); scene.add(dsh); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .9, 6), metal); pole.position.set(dsh.position.x, h + .4, dsh.position.z); scene.add(pole); }
   // ground floor awning (بقى جوه بلوك المحل نفسه فوق اللوحة)
   // --- تفاصيل الواجهة: سور سطح، ماسورة، شباك منور، لوحة محل ---
-  if (rnd() < .72) {
+  if (hasFacade) {
     for (const sd of [-1, 1]) {
       const px = new THREE.Mesh(parapetGeo, parapetMat); px.scale.set(w, 1, .18); px.position.set(cx, h + .35, cz + sd * (d / 2 - .09)); scene.add(px);
       const pz = new THREE.Mesh(parapetGeo, parapetMat); pz.scale.set(.18, 1, d); pz.position.set(cx + sd * (w / 2 - .09), h + .35, cz); scene.add(pz);
@@ -366,7 +385,7 @@ function building(cx, cz, w, d) {
     const pipe = new THREE.Mesh(pipeGeo, metal); pipe.scale.y = h; pipe.position.set(cx + (rnd() < .5 ? -1 : 1) * (w / 2 + .1), h / 2, cz + rr(-d / 3, d / 3)); scene.add(pipe);
     const sd2 = rnd() < .5 ? 1 : -1;
     if (rnd() < .97) {
-      const sd3 = rnd() < .5 ? 1 : -1, shx = cx + rr(-w / 4, w / 4);
+      const sd3 = shopSide, shx = cx + rr(-w / 4, w / 4);
       const sh = new THREE.Mesh(shopGeo, shopMat); sh.position.set(shx, 1.4, cz + sd3 * (d / 2 + .05)); sh.rotation.y = sd3 > 0 ? 0 : Math.PI; scene.add(sh);
       const sur = new THREE.Mesh(_unit, shopSurMat); sur.scale.set(2.92, 2.68, .08); sur.position.set(shx, 1.42, cz + sd3 * (d / 2 + .03)); scene.add(sur);
       shopSign(cx, cz, w, d, shx, sd3);
@@ -496,6 +515,14 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
   if (r < .55) { if (rnd() < .3) mhSpots.push([cx, cz, rr(0, 6.28)]); else building(cx, cz, 18, 18); }
   else if (r < .8) { building(cx - 5.5, cz, 7.0, 18); building(cx + 5.5, cz, 7.0, 18); }
   else { building(cx, cz - 5.5, 18, 7.0); building(cx, cz + 5.5, 18, 7.0); }
+}
+// v131: كابلات كهربا ممدودة بين المباني عبر الأزقة
+for (const gap of [-39, -13, 13, 39]) {
+  for (let k = 0; k < 10; k++) {
+    const y = 4.6 + Math.random() * 3.2, o = -58 + Math.random() * 116;
+    instPush(INST.reveal, gap, y, o, 8.4, .045, .045, 0);
+    instPush(INST.reveal, o, y - .2, gap, .045, .045, 8.4, 0);
+  }
 }
 // v128: مبانى بلوكات mhouse (وبلوك أول أرض فاضية) كانت بتتبنى جوه loadProps2 —
 // أى بعد ما buildInstances() قفل نسخ الشبابيك والحلق والسيل والشيش، فكانت بتطلع
