@@ -4929,7 +4929,7 @@ function farFigTick(dt) {
   } else {
     farFigT -= dt;
     if (farFigT <= 0) {
-      const a = S.yaw + rr(-.45, .45), d = rr(26, 40);
+      const a = S.yaw + Math.PI + rr(-.45, .45), d = rr(26, 40); // v140: كان بيظهر ورا اللاعب فمش بيتشاف
       farFig.position.set(S.pos.x + Math.sin(a) * d, 0, S.pos.z + Math.cos(a) * d);
       farFig.rotation.y = a + Math.PI; farFig.visible = true; farFigShow = rr(4, 7);
       if (AC) { sfxNoise(2.4, .05, 240, 'bandpass', .7); tone(46, 1.8, 'sine', .05); }
@@ -5077,7 +5077,12 @@ function watchTick(dt) {
     WATCH.rotation.y = Math.atan2(-dx, -dz);
     watchPose(dt, d, dx, dz, false);
     watchSoundTick(dt, d, false);
-    if (watchPhaseT <= 0 || d < 15) { WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(18, 30); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1; }
+    if (watchPhaseT <= 0 || d < 11) {
+      WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(18, 30); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1;
+      // v140: مش مجرد ظهور — بعد ما يختفي بتبدأ خطوات تقرب من ناحية تانية
+      S.presAfter = 3.6; S.presSide = Math.random() < .5 ? -1 : 1; S.presStepD = 26; S.presStepT = .35;
+      if (AC) { try { tone(40, 1.4, 'sine', .03); } catch (e) { } }
+    }
     return;
   }
   const seen = watchLineOfSight(d);
@@ -5253,8 +5258,15 @@ function campaignTick(dt) {
     S.presT -= dt;
     if (S.presT <= 0) {
       S.presT = rr(40, 70) * (1 - Math.min(.3, (S.got || 0) * .05));
-      const dd = rr(25, 35);
-      if (watchSpawn(dd)) {
+      // v140: watchSpawn بتحط الشبح ورا اللاعب (زاوية +sin/+cos = ورا)، فمحدش بيشوفه. هنا قدامه.
+      let px = 0, pz = 0, okp = false, dd = 0;
+      for (let k = 0; k < 8 && !okp; k++) {
+        dd = rr(15, 20); const aa = (S.yaw || 0) + Math.PI + rr(-.45, .45);
+        px = S.pos.x + Math.sin(aa) * dd; pz = S.pos.z + Math.cos(aa) * dd;
+        if (spotFree(px, pz, .7)) okp = true;
+      }
+      if (okp) {
+        WATCH.position.set(px, 0, pz); WATCH.visible = true;
         watchPhase = 'peek'; watchPhaseT = rr(4, 6); watchSeenT = 0; watchQuiet = 0;
         S.danger = Math.min(.45, (S.danger || 0) + .10);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
@@ -5262,6 +5274,20 @@ function campaignTick(dt) {
         if (S.presN === 1) say('في حاجة واقفة في آخر الشارع...', 2600);
       }
     }
+  }
+  // v140: خطوات بتيجي من ناحية تانية بعد ما الشبح يختفي — عشان اللاعب يبص وراه
+  if (S.presAfter > 0 && S.run && !S.over) {
+    S.presAfter -= dt; S.presStepT -= dt;
+    if (S.presStepT <= 0) {
+      S.presStepT = .52;
+      S.presStepD = Math.max(5, S.presStepD - 4.2);
+      const a2 = (S.yaw || 0) + S.presSide * 1.15;
+      const px = S.pos.x + Math.sin(a2) * S.presStepD, pz = S.pos.z + Math.cos(a2) * S.presStepD;
+      if (AC) { try { sfxSpatial(px, pz, .16, .5, 320, 'lowpass'); } catch (e) { } }
+      S.danger = Math.min(.5, (S.danger || 0) + .04);
+      if (S.presStepD < 10) { S.shake = Math.max(S.shake || 0, .22); S.presStepD = 5; }
+    }
+    if (S.presAfter <= 0) S.presStepD = 26;
   }
   if (!S.run || S.over || !AC) return;
   // ambient life sounds, spaced out
@@ -5583,7 +5609,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, pickAt: (nx, ny) => { try { const rc = new THREE.Raycaster(); const v = new THREE.Vector3(nx, ny, .5).unproject(camera); rc.set(camera.position, v.sub(camera.position).normalize()); const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); const hs = rc.intersectObjects(ms, false); return hs.slice(0, 6).map(h => ({ d: +h.distance.toFixed(2), geo: h.object.geometry.type, mat: h.object.material && h.object.material.type, col: h.object.material && h.object.material.color ? h.object.material.color.getHexString() : '', map: !!(h.object.material && h.object.material.map), p: [+h.point.x.toFixed(1), +h.point.y.toFixed(2), +h.point.z.toFixed(1)] })); } catch (e) { return 'ERR ' + e.message; } }, probeAt: (x, z) => { const rc = new THREE.Raycaster(), ro = new THREE.Vector3(x, 4.2, z); const out = []; const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { rc.set(ro, new THREE.Vector3(dx,0,dz)); rc.far = 26; let d = 0; for (const h of rc.intersectObjects(ms, false)) { if (!h.object.isMesh || !h.object.visible) continue; d = h.distance; break; } out.push(+d.toFixed(1)); } return out; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get pres() { return { t: +(S.presT == null ? -1 : S.presT).toFixed(1), n: S.presN || 0, gone: S.presGone || 0, d: +(S.presD || 0).toFixed(1), intro: +(S.introK || 1).toFixed(2) }; }, presNow: () => { S.presT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, pickAt: (nx, ny) => { try { const rc = new THREE.Raycaster(); const v = new THREE.Vector3(nx, ny, .5).unproject(camera); rc.set(camera.position, v.sub(camera.position).normalize()); const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); const hs = rc.intersectObjects(ms, false); return hs.slice(0, 6).map(h => ({ d: +h.distance.toFixed(2), geo: h.object.geometry.type, mat: h.object.material && h.object.material.type, col: h.object.material && h.object.material.color ? h.object.material.color.getHexString() : '', map: !!(h.object.material && h.object.material.map), p: [+h.point.x.toFixed(1), +h.point.y.toFixed(2), +h.point.z.toFixed(1)] })); } catch (e) { return 'ERR ' + e.message; } }, probeAt: (x, z) => { const rc = new THREE.Raycaster(), ro = new THREE.Vector3(x, 4.2, z); const out = []; const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { rc.set(ro, new THREE.Vector3(dx,0,dz)); rc.far = 26; let d = 0; for (const h of rc.intersectObjects(ms, false)) { if (!h.object.isMesh || !h.object.visible) continue; d = h.distance; break; } out.push(+d.toFixed(1)); } return out; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get pres() { return { t: +(S.presT == null ? -1 : S.presT).toFixed(1), n: S.presN || 0, gone: S.presGone || 0, d: +(S.presD || 0).toFixed(1), intro: +(S.introK || 1).toFixed(2), after: +(S.presAfter || 0).toFixed(1), stepD: +(S.presStepD || 0).toFixed(1) }; }, presNow: () => { S.presT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
