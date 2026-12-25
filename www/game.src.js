@@ -4456,7 +4456,11 @@ function sfxSpatial(x, z, dur, vol, freq, type) {
   node.connect(master);
   const src = AC.createBufferSource(); src.buffer = window._noise; src.loop = true;
   const f = AC.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq || 320;
-  src.connect(f).connect(g); src.start(AC.currentTime, Math.random()); src.stop(AC.currentTime + dur);
+  // v143: الصوت البعيد كان بيبان كأنه فوليوم واطي بس، مش بعيد. فلتر بيقصّ الحاد مع المسافة:
+  // ٥ متر ≈ ٧١٠٠ هرتز، ٢٠ متر ≈ ١٤٠٠، ٤٠ متر ≈ ٧٠٠ — الأذن بتقرا ده كمسافة مش كزر صوت.
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .7;
+  lp.frequency.value = Math.max(600, Math.min(12000, 9000 - d * 240));
+  src.connect(f).connect(lp).connect(g); src.start(AC.currentTime, Math.random()); src.stop(AC.currentTime + dur);
 }
 let ghostStepT = 0, tensionT = 0, tensionI = 0, prevGState = '';
 function ghostStepTick(dt, dist) {
@@ -5252,6 +5256,11 @@ function campaignTick(dt) {
       else if (g.userData.on <= 0 || !night) { g.visible = false; g.userData.t = rr(18, 50); }
     }
   }
+  // beacon للقياس فقط: لما حد يضبط window.__beacon، اللوج بيتبعت للسيرفر كل ٤ ثواني وقت لعبة
+  if (window.__beacon && window.__beatLog && (S._bT = (S._bT || 0) + dt) > 4) {
+    S._bT = 0;
+    try { fetch('/beat', { method: 'POST', body: JSON.stringify({ t: +(S.t || 0).toFixed(1), hour: +DN.hour.toFixed(2), log: window.__beatLog }) }); } catch (e) { }
+  }
   // v140: أول ٥ ثواني في المستوى نور أعلى، بعدها ينزل للنور العادي
   if (S.introK == null) S.introK = 1;
   if (S.introK > 1) S.introK = Math.max(1, S.introK - dt * .21);
@@ -5332,7 +5341,7 @@ function campaignTick(dt) {
 }
 
 function frame() {
-  const dt = Math.min(clock.getDelta(), .1);
+  const dt = Math.min(clock.getDelta(), .1) * (window.__timeScale || 1); // __timeScale للقياس بس (افتراضي 1)
   if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
   if (S.run && !TUN.waitResume) update(dt);
   campaignTick(dt);
