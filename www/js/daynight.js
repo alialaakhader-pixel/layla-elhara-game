@@ -43,7 +43,10 @@ export function sightScale(day, hour) {
 export function tickDayNight(dn, dt, opts = {}) {
   const ev = [];
   const prevH = dn.hour, prevNight = isNight(prevH);
-  dn.hour += dt * 24 / DAY_LEN;
+  // v142: الغروب بيتمطّل — آخر ٤٠ دقيقة قبل المغرب بتعدّي أبطأ ١١ مرة، فالضلمة بتقع في أول دقيقة ونص
+  // بدل ما اللاعب يدخل على نهار ميت ثانية واحدة وخلاص.
+  const duskSlow = (dn.hour >= 16.9 && dn.hour < 17.62) ? 0.09 : 1;
+  dn.hour += dt * 24 / DAY_LEN * duskSlow;
   if (dn.hour >= 24) {
     dn.hour -= 24;
     if (dn.day < MAX_DAY) { dn.day++; ev.push('newday'); }
