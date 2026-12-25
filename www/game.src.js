@@ -200,6 +200,73 @@ pbrApply(shopMat, 'rusted_shutter', 1, 1, { map: false, ns: .9 });
 const signGeo = new THREE.PlaneGeometry(2.4, .5);
 const signMats = [0x8a2a20, 0x1f4a6a, 0x2a5a2a].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .4, roughness: 1 }));
 const buildingFaces=[];
+// ---------- v129: مظلة قماش ولوحة محل حقيقية (كانت شرائط رقيقة عايمة = شكل كرتون) ----------
+const AWN_COLS = [[0x7e3524, 0xb5a487], [0x2a5243, 0xaba595], [0x26385e, 0xa39d8a], [0x5f4a2b, 0xb0a488]];
+const _hx = v => '#' + v.toString(16).padStart(6, '0');
+function clothTex(i) {
+  const [c, x] = cv(256, 256), A = AWN_COLS[i][0], B = AWN_COLS[i][1];
+  x.fillStyle = _hx(B); x.fillRect(0, 0, 256, 256);
+  for (let k = 0; k < 8; k++) { x.fillStyle = _hx(k % 2 ? A : B); x.fillRect(0, k * 32, 256, 32); }
+  x.globalAlpha = .13;
+  for (let k = 0; k < 256; k += 3) { x.fillStyle = k % 6 ? '#000' : '#fff'; x.fillRect(k, 0, 1, 256); }
+  x.globalAlpha = 1;
+  for (let k = 0; k < 80; k++) { x.fillStyle = 'rgba(46,36,24,' + (.04 + Math.random() * .12).toFixed(2) + ')'; x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 38, 6 + Math.random() * 22, Math.random() * 3, 0, 6.3); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const SIGN_COLS = [[0x8a2a20, '#f0e3c8'], [0x1f4a6a, '#f3e6c0'], [0x2a5a2a, '#efe4c2'], [0x7a5a18, '#f7eed6']];
+function signTex(i) {
+  const [c, x] = cv(512, 128), bg = _hx(SIGN_COLS[i][0]), fg = SIGN_COLS[i][1];
+  x.fillStyle = bg; x.fillRect(0, 0, 512, 128);
+  x.strokeStyle = fg; x.lineWidth = 5; x.strokeRect(10, 10, 492, 108);
+  x.fillStyle = fg; let px = 42;
+  for (let k = 0; k < 9; k++) { const w = 16 + Math.random() * 30, h = 30 + Math.random() * 20; if (px + w > 470) break; x.fillRect(px, 64 - h / 2, w, h); if (Math.random() < .45) x.fillRect(px + w * .3, 64 - h / 2 - 9, w * .4, 9); px += w + 11; }
+  for (let k = 0; k < 46; k++) { x.fillStyle = 'rgba(0,0,0,' + (.03 + Math.random() * .08).toFixed(2) + ')'; x.fillRect(Math.random() * 512, Math.random() * 128, 10 + Math.random() * 70, 4 + Math.random() * 22); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const _awnMats = [], _signMats = [];
+function awnMat(i) { if (!_awnMats[i]) _awnMats[i] = new THREE.MeshStandardMaterial({ map: clothTex(i), roughness: .97, metalness: 0, side: THREE.DoubleSide }); return _awnMats[i]; }
+function signMat(i) { if (!_signMats[i]) { const t = signTex(i); _signMats[i] = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .5, roughness: .85 }); } return _signMats[i]; }
+const rodMat = new THREE.MeshStandardMaterial({ color: 0x62626a, roughness: .55, metalness: .65 });
+const signFrameMat = new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: .9 });
+const shopSurMat = new THREE.MeshStandardMaterial({ color: 0x6d6659, roughness: .95 });
+const _rodGeo = new THREE.CylinderGeometry(.036, .036, 1, 5), _unit = new THREE.BoxGeometry(1, 1, 1), _plane = new THREE.PlaneGeometry(1, 1);
+// مظلة قماش: سطح مائل + طرنبة بتتدلدل + شرايط على الجناب + شدادات معدنية للحيطة
+function shopAwning(cx, cz, w, d, side0, sx0) {
+  const side = side0 || (rnd() < .5 ? 1 : -1), mat = awnMat((rnd() * AWN_COLS.length) | 0);
+  const aw = Math.min(4.6, Math.max(3.1, w * .44)), ad = 1.75 + rnd() * .35;
+  const fx = sx0 != null ? sx0 : cx + rr(-w / 5, w / 5), fz = cz + side * (d / 2), dir = side, slope = .44;
+  const drop = ad * Math.sin(slope), topY = 3.52, g = new THREE.Group();
+  const canopy = new THREE.Mesh(_plane, mat);
+  canopy.scale.set(aw, ad, 1); canopy.rotation.x = -Math.PI / 2 + dir * slope;
+  canopy.position.set(0, topY - drop / 2, dir * ad / 2); g.add(canopy);
+  const ledger = new THREE.Mesh(_unit, signFrameMat);
+  ledger.scale.set(aw + .06, .17, .13); ledger.position.set(0, topY + .02, dir * .055); g.add(ledger);
+  const val = new THREE.Mesh(_unit, mat);
+  val.scale.set(aw, .34, .035); val.position.set(0, topY - drop - .16, dir * (ad - .02)); g.add(val);
+  for (const sx of [-1, 1]) {
+    const fl = new THREE.Mesh(_unit, mat);
+    fl.scale.set(.05, .22, ad); fl.rotation.x = dir * slope;
+    fl.position.set(sx * (aw / 2 - .02), topY - drop / 2 - .09, dir * ad / 2); g.add(fl);
+  }
+  for (const sx of [-1, 1]) {
+    const ax = sx * (aw / 2 - .2);
+    const y1 = topY - drop, z1 = dir * ad, y2 = topY + .55, z2 = dir * .02;
+    const dy = y2 - y1, dz = z2 - z1, len = Math.hypot(dy, dz);
+    const rod = new THREE.Mesh(_rodGeo, rodMat);
+    rod.scale.y = len; rod.rotation.x = Math.atan2(dz, dy);
+    rod.position.set(ax, (y1 + y2) / 2, (z1 + z2) / 2); g.add(rod);
+  }
+  g.position.set(fx, 0, fz); scene.add(g);
+}
+// لوحة محل: لوح بسُمك وإطار وظل + كتيفتين معدنتين، مش خط ملزوق
+function shopSign(cx, cz, w, d, sx0, side0) {
+  const side = side0 || (rnd() < .5 ? 1 : -1), i = (rnd() * SIGN_COLS.length) | 0;
+  const bw = 2.05 + rnd() * .55, bh = .62, fz = cz + side * (d / 2), dir = side;
+  const fx = sx0 != null ? sx0 : cx + rr(-w / 5, w / 5);
+  const back = new THREE.Mesh(_unit, signFrameMat); back.scale.set(bw + .12, bh + .12, .09); back.position.set(fx, 2.72, fz + dir * .10); scene.add(back);
+  const board = new THREE.Mesh(_unit, signMat(i)); board.scale.set(bw, bh, .12); board.position.set(fx, 2.72, fz + dir * .17); scene.add(board);
+  for (const s of [-1, 1]) { const br = new THREE.Mesh(_unit, rodMat); br.scale.set(.07, .07, .22); br.position.set(fx + s * bw * .38, 2.42, fz + dir * .11); scene.add(br); }
+}
 function building(cx, cz, w, d) {
   buildingFaces.push({cx,cz,w,d});
   const f = facadeMats[(rnd() * 7) | 0]; const h = f.floors * 3.6;
@@ -263,8 +330,7 @@ function building(cx, cz, w, d) {
   }
   // satellite dish on roof
   if (rnd() < .6) { const dsh = new THREE.Mesh(new THREE.SphereGeometry(.55, 10, 6, 0, 6.3, 0, 1.2), metal); dsh.rotation.x = -1; dsh.position.set(cx + rr(-w / 4, w / 4), h + .8, cz + rr(-d / 4, d / 4)); scene.add(dsh); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .9, 6), metal); pole.position.set(dsh.position.x, h + .4, dsh.position.z); scene.add(pole); }
-  // ground floor awning
-  if (rnd() < .45) { const aw = new THREE.Mesh(new THREE.BoxGeometry(w * .55, .08, 1.3), new THREE.MeshStandardMaterial({ color: [0x7a2020, 0x205a3a, 0x2a3a6a, 0x6a5a20][(rnd() * 4) | 0], roughness: 1, side: THREE.DoubleSide })); const side = rnd() < .5 ? 1 : -1; aw.position.set(cx + rr(-w / 8, w / 8), 3.15, cz + side * (d / 2 + .65)); aw.rotation.x = side * .18; scene.add(aw); }
+  // ground floor awning (بقى جوه بلوك المحل نفسه فوق اللوحة)
   // --- تفاصيل الواجهة: سور سطح، ماسورة، شباك منور، لوحة محل ---
   if (rnd() < .72) {
     for (const sd of [-1, 1]) {
@@ -273,11 +339,12 @@ function building(cx, cz, w, d) {
     }
     const pipe = new THREE.Mesh(pipeGeo, metal); pipe.scale.y = h; pipe.position.set(cx + (rnd() < .5 ? -1 : 1) * (w / 2 + .1), h / 2, cz + rr(-d / 3, d / 3)); scene.add(pipe);
     const sd2 = rnd() < .5 ? 1 : -1;
-    const lit = new THREE.Mesh(winGlowGeo, litMat); lit.position.set(cx + rr(-w / 3, w / 3), rr(2.2, Math.max(2.4, h - 1.2)), cz + sd2 * (d / 2 + .06)); lit.rotation.y = sd2 > 0 ? 0 : Math.PI; scene.add(lit);
     if (rnd() < .55) {
-      const sd3 = rnd() < .5 ? 1 : -1;
-      const sh = new THREE.Mesh(shopGeo, shopMat); sh.position.set(cx + rr(-w / 4, w / 4), 1.4, cz + sd3 * (d / 2 + .05)); sh.rotation.y = sd3 > 0 ? 0 : Math.PI; scene.add(sh);
-      const sg = new THREE.Mesh(signGeo, signMats[(rnd() * 3) | 0]); sg.position.set(sh.position.x, 3.05, cz + sd3 * (d / 2 + .09)); sg.rotation.y = sh.rotation.y; scene.add(sg);
+      const sd3 = rnd() < .5 ? 1 : -1, shx = cx + rr(-w / 4, w / 4);
+      const sh = new THREE.Mesh(shopGeo, shopMat); sh.position.set(shx, 1.4, cz + sd3 * (d / 2 + .05)); sh.rotation.y = sd3 > 0 ? 0 : Math.PI; scene.add(sh);
+      const sur = new THREE.Mesh(_unit, shopSurMat); sur.scale.set(2.92, 2.68, .08); sur.position.set(shx, 1.42, cz + sd3 * (d / 2 + .03)); scene.add(sur);
+      shopSign(cx, cz, w, d, shx, sd3);
+      if (rnd() < .78) shopAwning(cx, cz, w, d, sd3, shx);
     }
   }
 }
