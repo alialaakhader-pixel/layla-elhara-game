@@ -404,6 +404,11 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
   else if (r < .8) { building(cx - 5.5, cz, 7.0, 18); building(cx + 5.5, cz, 7.0, 18); }
   else { building(cx, cz - 5.5, 18, 7.0); building(cx, cz + 5.5, 18, 7.0); }
 }
+// v128: مبانى بلوكات mhouse (وبلوك أول أرض فاضية) كانت بتتبنى جوه loadProps2 —
+// أى بعد ما buildInstances() قفل نسخ الشبابيك والحلق والسيل والشيش، فكانت بتطلع
+// صناديق سادة من غير شباك واحد فى نص الشارع. بنبنيها هنا بدري مع باقى المدينة.
+for (const sp of mhSpots.slice(0, 6)) building(sp[0], sp[1], 18, 18);
+if (lotSpots.length) building(lotSpots[0][0], lotSpots[0][1], 18, 18);
 // outer wall
 const wallMat = new THREE.MeshStandardMaterial({ map: phTex('rough_plaster_brick', 6, 2), color: 0x3a3d44, roughness: 1 });
 addBox(0, -HALF - 1, 2 * HALF + 4, 2, wallMat, 14); addBox(0, HALF + 1, 2 * HALF + 4, 2, wallMat, 14);
@@ -934,11 +939,8 @@ function loadProps2() {
   // Stored base64 (.glb.b64) because the repo connector pushes text only; decoded at load.
   placeGLB64('props/foul-cart.glb.b64', 2.2, [[-59.5, -59.5, .6], [18.5, 44.5, 2.4]], [1.1, .8]);
   placeGLB64('props/street-lamp.glb.b64', .9, [[8.5, 8.5, 0], [-8.5, -8.5, 0], [34.5, 34.5, 0], [60.5, 8.5, 0]], [.35, .35]);
-  // v126: mhouse اتشال من مسار التحميل — كان بيتنزّل (1.26 ميجا) وماكانش بيظهر خالص في اللعب،
-  // فبقينا نبني نفس البلوكات بمباني اللعبة العادية اللي ليها شبابيك بحلق وسيل وشيش وشيش معدني.
-  const mhAll = mhSpots.slice(0, 6);
-  if (lots.length) mhAll.push([lots[0][0], lots[0][1], .4]);
-  for (const sp of mhAll) building(sp[0], sp[1], 18, 18);
+  // v126: mhouse اتشال من مسار التحميل — البلوكات بقت مبانى اللعبة العادية.
+  // v128: البنا نفسه اتنقل لفوق (مع بناء المدينة) عشان الشبابيك تتدخل فى النسخ.
 }
 
 // v123: كسوة حجر متهدل لسور المقابر (كان بلوك أبيض سادة)
