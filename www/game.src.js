@@ -3745,6 +3745,7 @@ function startLevel(i) {
   scene.fog.color.setHex(LV.fog[0]); scene.fog.density = LV.fog[1];
   S.pos.set(LV.spawn[0], 1.65, LV.spawn[1]);
   S.introK = 2.05; // v140: أول ٥ ثواني نور أعلى عشان اللاعب يشوف فين هو
+  S.presT = rr(10, 16); // v144: عدّاد أول نبضة وجود بيبدأ من أول المستوى، مش لما الشرط يتحقق
   S.bat = 100; updBat();
   talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
   S.got = 0; S.nextT = 0; setupTasksForLevel(); S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
@@ -5266,7 +5267,7 @@ function campaignTick(dt) {
   if (S.introK > 1) S.introK = Math.max(1, S.introK - dt * .21);
   const dts = dt * (window.__dtScale || 1); // للقياس بس: تسريع مؤقت لعدّاد النبضات
   // v140: نبضات وجود — الشبح يظهر بعيد ويختفي، في النهار والليل، عشان المستوى ميبقاش فاضي بين الأهداف
-  if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && !WATCH.visible) {
+  if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && (!WATCH.visible || watchPhase === 'quiet')) {
     if (S.presT == null) S.presT = rr(10, 16); // v144: اللوج ورّى أول نبضة عند ٤٣.٧ ثانية — بدريها
     S.presT -= dts;
     if (S.presT <= 0) {
