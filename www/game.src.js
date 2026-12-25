@@ -5267,7 +5267,7 @@ function campaignTick(dt) {
   const dts = dt * (window.__dtScale || 1); // للقياس بس: تسريع مؤقت لعدّاد النبضات
   // v140: نبضات وجود — الشبح يظهر بعيد ويختفي، في النهار والليل، عشان المستوى ميبقاش فاضي بين الأهداف
   if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && !WATCH.visible) {
-    if (S.presT == null) S.presT = rr(20, 30);
+    if (S.presT == null) S.presT = rr(10, 16); // v144: اللوج ورّى أول نبضة عند ٤٣.٧ ثانية — بدريها
     S.presT -= dts;
     if (S.presT <= 0) {
       S.presT = rr(40, 70) * (1 - Math.min(.3, (S.got || 0) * .05));
