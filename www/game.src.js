@@ -401,7 +401,8 @@ function lamp(x, z) {
   const idx = LAMPI.bulb.length;
   instPush(LAMPI.bulb, x + .8, 4.9, z, 1, 1, 1, 0);
   const hl = halo(x + .8, 4.9, z, 5); hl.visible = lo;
-  lamps.push({ x: x + .8, z, y: 4.7, on: lo, i: idx, bulb: { visible: lo }, t: rnd() * 10 });
+  const _cr = rnd(), _col = _cr < .6 ? 0xffb060 : _cr < .76 ? 0xffd2a0 : _cr < .9 ? 0xcfe2ff : 0x9fe6b4;
+  lamps.push({ x: x + .8, z, y: 4.7, on: lo, i: idx, col: _col, k: .86 + rnd() * .3, bulb: { visible: lo }, t: rnd() * 10 });
   colliders.push({ x0: x - .15, x1: x + .15, z0: z - .15, z1: z + .15 });
 }
 let lampBulbIM = null;
@@ -452,6 +453,23 @@ function car(x, z, rot) {
 }
 const PROPS = [];
 const CRATES = [];
+// v135: ظل ملامسة ناعم تحت البروبس (من غيره كل حاجة بتبان ملزوقة في الصورة)
+let _blobT = null;
+function blobTex2() {
+  if (_blobT) return _blobT;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 1, 32, 32, 31);
+  g.addColorStop(0, 'rgba(0,0,0,.74)'); g.addColorStop(.4, 'rgba(0,0,0,.44)');
+  g.addColorStop(.72, 'rgba(0,0,0,.13)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  _blobT = tex(c); return _blobT;
+}
+function blobShadow(r, op) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2),
+    new THREE.MeshBasicMaterial({ map: blobTex2(), transparent: true, depthWrite: false, opacity: op == null ? .85 : op }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 2; return m;
+}
 function crateAt(x, z, s, ry) {
   CRATES.push({ x, z, s });
   const c = Math.cos(ry), sn = Math.sin(ry);
@@ -462,6 +480,7 @@ function crateAt(x, z, s, ry) {
   for (const ax of [-1, 1]) for (const az of [-1, 1]) put(ax * (s / 2 - .02), s / 2, az * (s / 2 - .02), .09, s * 1.01, .09);
   put(0, s * .18, s / 2 + .01, s * .96, .09, .05); put(0, s * .82, s / 2 + .01, s * .96, .09, .05);
   colliders.push({ x0: x - s / 2, x1: x + s / 2, z0: z - s / 2, z1: z + s / 2 });
+  const sh = blobShadow(s * .95, .92); sh.position.set(x, .055, z); scene.add(sh);
 }
 function crate(x, z) { const s = rr(.8, 1.4); crateAt(x, z, s, rr(0, 3.14)); }
 // v123: برميل خشب حقيقي بأطواق معدنية صديّة بدل الاسطوانة البلاستيك البنية
@@ -484,6 +503,7 @@ function barrel(x, z) {
   const lid = new THREE.Mesh(LID_GEO, wood); lid.position.y = .955; g.add(lid);
   const stave = new THREE.Mesh(new THREE.BoxGeometry(.05, .9, .03), hoop); stave.position.set(.41, .48, 0); stave.rotation.z = .02; g.add(stave);
   g.position.set(x, 0, z); g.rotation.y = Math.random() * 3.14; g.rotation.z = (Math.random() - .5) * .05;
+  const sh = blobShadow(.66, .92); sh.position.y = .055; g.add(sh);
   scene.add(g); PROPS.push({ m: g });
   colliders.push({ x0: x - .45, x1: x + .45, z0: z - .45, z1: z + .45 });
 }
@@ -701,7 +721,7 @@ woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 // stars + moon
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
-const moonLight = new THREE.DirectionalLight(0x7f9be0, .62); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
+const moonLight = new THREE.DirectionalLight(0x93b2ff, .84); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
 const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .55); scene.add(hemiL);
 // ---------- v75: صبح وليل (٧ أيام جوه اللعبة) + انعكاسات ----------
 const DN = freshDayNight();
@@ -768,12 +788,12 @@ function dnApply() {
   const mang = ((h + 12) % 24 - 6) / 12 * Math.PI;
   moon.position.set(Math.cos(mang) * 260, Math.max(-30, Math.sin(mang) * 210), -200);
   moon.visible = df < .85;
-  hemiL.intensity = .68 + df * .5;
-  hemiL.color.setHSL(.6, .35, .16 + df * .42);
-  _skyTmp.copy(_skyNight).lerp(_skyDusk, duskK * .8).lerp(_skyDay, df);
+  hemiL.intensity = .34 + df * .46;
+  hemiL.color.setHSL(.6, .42, .13 + df * .38);
+  _skyTmp.copy(_skyNight).lerp(_skyDusk, duskK * .8).lerp(_skyDay, df * .58);
   scene.background.copy(_skyTmp);
   const LV = LEVELS[S.level || 0];
-  if (LV) { scene.fog.color.copy(_fogNight).lerp(_fogDay, df * .85); scene.fog.density = LV.fog[1] * (1 - df * .62); }
+  if (LV) { scene.fog.color.copy(_fogNight).lerp(_fogDay, df * .34); scene.fog.density = LV.fog[1] * (1 - df * .4); }
   puddleMat.envMapIntensity = .7 + df * 1.1;
   const refl = (typeof Q !== 'undefined' && Q) ? (Q.sh ? 1 : .45) : 1;
   asphalt.envMapIntensity = .8 * refl; instMats.glass.envMapIntensity = 1.25 * refl;
@@ -1145,6 +1165,7 @@ function kkProps() {
       m2.scale.setScalar(d.s || 1);
       if (d.stone) weatherStone(m2, si);   // v123: السور الأبيض بقى حجر متهدل
       scene.add(m2);
+      if (!d.stone && (d.s || 1) <= 1.5) { const sh = blobShadow((d.s || 1) * .58, .85); sh.position.set(sp[0], .05 + (d.y || 0), sp[1]); scene.add(sh); }
     });
   }, undefined, e => console.log('kk prop failed', d.u)));
 }
@@ -1689,8 +1710,19 @@ function buildWatcher() {
   // ===== v119: جلابية بلدية — الشبح بقى له جسم إنسان لابس مش مانيكان =====
   {
     const robeM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x8d8474, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1e1c15, emissiveIntensity: .12 });
-    const robe = new THREE.Mesh(new THREE.CylinderGeometry(.198, .268, 1.02, 18, 4, true), robeM);
-    robe.position.set(0, .72, 0); robe.castShadow = true; g.add(robe);
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(.198, .3, 1.2, 20, 6, true), robeM);
+    robe.position.set(0, .63, 0); robe.castShadow = true; g.add(robe);
+    // v132: طيّات قماش + حافة مش مستقيمة (كان مخروط أملس لامع)
+    { const rg = robe.geometry, pa = rg.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), rad = Math.hypot(x, z);
+        if (rad < .01) continue;
+        const a = Math.atan2(z, x);
+        const f = 1 + Math.sin(a * 9 + y * 1.7) * .055 + Math.sin(a * 5 - .9) * .03 + Math.sin(a * 15 + 2) * .012;
+        pa.setX(i, x * f); pa.setZ(i, z * f);
+        if (y < -.5) pa.setY(i, y + Math.sin(a * 6 + .4) * .022);
+      }
+      rg.computeVertexNormals(); }
     const yoke = new THREE.Mesh(new THREE.CylinderGeometry(.205, .195, .24, 18, 1, true), robeM);
     yoke.position.set(0, 1.32, 0); yoke.castShadow = true; g.add(yoke);
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(.198, .198, .06, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x3b362c, roughness: 1 }));
@@ -1701,6 +1733,24 @@ function buildWatcher() {
     }
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(.052, .072, .12, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a453a, roughness: 1, side: THREE.DoubleSide }));
     collar.position.set(0, .69, .06); collar.rotation.x = .2; chest.add(collar);
+  }
+  // ===== v132: ظل ملامسة + طرحة سودا (الشبح كان كورة سودا لازقة في الأرض) =====
+  {
+    const sc = document.createElement('canvas'); sc.width = sc.height = 64;
+    const sx = sc.getContext('2d');
+    const rg2 = sx.createRadialGradient(32, 32, 1, 32, 32, 31);
+    rg2.addColorStop(0, 'rgba(0,0,0,.78)'); rg2.addColorStop(.38, 'rgba(0,0,0,.46)');
+    rg2.addColorStop(.7, 'rgba(0,0,0,.14)'); rg2.addColorStop(1, 'rgba(0,0,0,0)');
+    sx.fillStyle = rg2; sx.fillRect(0, 0, 64, 64);
+    const csh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02),
+      new THREE.MeshBasicMaterial({ map: tex(sc), transparent: true, depthWrite: false, opacity: .92 }));
+    csh.rotation.x = -Math.PI / 2; csh.position.set(0, .014, .03); csh.renderOrder = 3; g.add(csh);
+    const hoodM = new THREE.MeshStandardMaterial({ color: 0x100f0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(.126, 18, 14, Math.PI / 2 + .6, Math.PI * 2 - 1.2, 0, Math.PI * .82), hoodM);
+    hood.position.set(0, .015, -.008); hood.scale.set(1, 1.12, 1.06); hood.castShadow = true; head.add(hood);
+    const drape = new THREE.Mesh(new THREE.CylinderGeometry(.12, .205, .48, 16, 2, true), hoodM);
+    drape.position.set(0, -.25, -.04); drape.rotation.x = -.1; drape.castShadow = true; head.add(drape);
+    skull.material = new THREE.MeshStandardMaterial({ color: 0x2c241a, roughness: 1, metalness: 0 });
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   g.userData = { chest, head, headYaw: 0, hips, knees, shL: shG[0], shR: shG[1], elL: elG[0], elR: elG[1], phase: 0, t: 0, blink: 0, gone: 0 };
@@ -2260,6 +2310,9 @@ function physMesh(kind) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .42, 10), new THREE.MeshStandardMaterial({ color: 0x8a9096, metalness: .75, roughness: .4 })); g.add(m);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .04, 10), metal); lid.position.y = .22; g.add(lid);
   }
+  const _h = { crate: .72, barrel: .95, chair: .9, can: .44 }[kind] || .7;
+  const _r = { crate: .6, barrel: .6, chair: .46, can: .3 }[kind] || .5;
+  const sh = blobShadow(_r * 1.12, .9); sh.position.y = -_h / 2 + .055; g.add(sh);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
@@ -3405,9 +3458,13 @@ function env(g, t0, a, d, peak) { g.gain.setValueAtTime(.0001, t0); g.gain.expon
 function sfxTone(f, dur, type, vol, f2, delay) { if (!AC) return; const t0 = AC.currentTime + (delay || 0); const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); env(g, t0, .006, dur, vol); o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + .08); }
 function sfxNoise(dur, vol, freq, type, q, delay) { if (!AC || !window._noise) return; const t0 = AC.currentTime + (delay || 0); const s2 = AC.createBufferSource(); s2.buffer = window._noise; s2.loop = true; const f = AC.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq || 900; f.Q.value = q || 1; const g = AC.createGain(); env(g, t0, .005, dur, vol); s2.connect(f).connect(g).connect(master); s2.start(t0); s2.stop(t0 + dur + .08); }
 function step(run) { if (!AC) return;
-  sfxTone(run ? 56 : 70, run ? .17 : .13, 'sine', run ? .34 : .21, run ? 38 : 50);
-  sfxNoise(run ? .12 : .09, run ? .17 : .1, run ? 430 : 760, 'bandpass', 1.1);
-  if (Math.random() < .45) sfxNoise(.05, run ? .07 : .04, 2500, 'highpass', .8, .012);
+  // v138: كل خطوة كانت نسخة طبق الأصل من اللي قبلها — دلوقتي فيها تفاوت في الدرجة والقوة
+  const pv = .88 + Math.random() * .24, br = .82 + Math.random() * .36, gv = .85 + Math.random() * .3;
+  sfxTone((run ? 56 : 70) * pv, run ? .17 : .13, 'sine', (run ? .34 : .21) * gv, (run ? 38 : 50) * pv);
+  sfxNoise(run ? .12 : .09, (run ? .17 : .1) * gv, (run ? 430 : 760) * br, 'bandpass', 1.1);
+  // تكة الحجر: البلاط بيعمل صوت حاد قصير، مش دمدمة بس
+  sfxNoise(run ? .032 : .042, (run ? .055 : .042) * gv, 2100 + Math.random() * 1100, 'highpass', .75);
+  if (Math.random() < .45) sfxNoise(.05, (run ? .07 : .04) * gv, 2400 + Math.random() * 600, 'highpass', .8, .012);
 }
 function sfxPickup() { sfxTone(880, .45, 'triangle', .16, 1320); sfxTone(1320, .85, 'sine', .1, 1760, .06); sfxNoise(.3, .07, 3200, 'highpass', .7, .02); }
 function sfxInteract() { sfxNoise(.06, .15, 1500, 'bandpass', 1.5); sfxTone(215, .1, 'square', .05, 155); }
@@ -3685,6 +3742,7 @@ function startLevel(i) {
   const LV = LEVELS[S.level];
   scene.fog.color.setHex(LV.fog[0]); scene.fog.density = LV.fog[1];
   S.pos.set(LV.spawn[0], 1.65, LV.spawn[1]);
+  S.introK = 2.05; // v140: أول ٥ ثواني نور أعلى عشان اللاعب يشوف فين هو
   S.bat = 100; updBat();
   talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
   S.got = 0; S.nextT = 0; setupTasksForLevel(); S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
@@ -4499,13 +4557,13 @@ function drawMiniTunnel() {
   for (const c of tunCols) if (c.x0 < 1e8) mctx.fillRect(mx(c.x0), mz(c.z0), Math.max(1, mx(c.x1) - mx(c.x0)), Math.max(1, mz(c.z1) - mz(c.z0)));
   mctx.fillStyle = S.tunOpen ? '#6ffcd8' : '#d33'; mctx.fillRect(mx(144.2) - 2, mz(13) - 5, 4, 10);
   for (const t of talismans) if (!t.got && t.m.visible && t.m.position.x > 70) { mctx.fillStyle = '#6ffcd8'; mctx.beginPath(); mctx.arc(mx(t.m.position.x), mz(t.m.position.z), 3, 0, 7); mctx.fill(); }
-  if (S.danger > .4) { mctx.fillStyle = '#f33'; mctx.beginPath(); mctx.arc(mx(ghost.position.x), mz(ghost.position.z), 3, 0, 7); mctx.fill(); }
+  if (WATCH && WATCH.visible) { mctx.fillStyle = '#f33'; mctx.beginPath(); mctx.arc(mx(WATCH.position.x), mz(WATCH.position.z), 3, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate(mx(S.pos.x), mz(S.pos.z)); mctx.rotate(-S.yaw); mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(4, 5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.fill(); mctx.restore();
 }
 function drawMini() {
   if (S.level === TUN_LEVEL) return drawMiniTunnel();
   mctx.drawImage(mapBase, 0, 0); for (const t of talismans) if (!t.got && t.m.visible) { mctx.fillStyle = '#6ffcd8'; mctx.beginPath(); mctx.arc((t.m.position.x + 105) * MS, (t.m.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
-  if (S.danger > .4) { mctx.fillStyle = '#f33'; mctx.beginPath(); mctx.arc((ghost.position.x + 105) * MS, (ghost.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
+  if (WATCH && WATCH.visible && (S.danger > .4 || Math.hypot(WATCH.position.x - S.pos.x, WATCH.position.z - S.pos.z) < 9)) { mctx.fillStyle = '#f33'; mctx.beginPath(); mctx.arc((WATCH.position.x + 105) * MS, (WATCH.position.z + 105) * MS, 3, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate((S.pos.x + 105) * MS, (S.pos.z + 105) * MS); mctx.rotate(-S.yaw + Math.PI); mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(4, 5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.fill(); mctx.restore(); }
 
 
@@ -4736,7 +4794,7 @@ function update(dt) {
   S.spotCd = (S.spotCd || 0) - dt;
   if (look > .65 && dist < 14 && S.danger > .35 && S.spotCd <= 0 && !S.hidden) { S.spotCd = 16; S.scare = Math.max(S.scare, .55); burst(.45, .55, 2600, 'highpass'); tone(190, .5, 'sawtooth', .3, 55); }
   { const vo = $('vigr'); if (vo) vo.style.opacity = Math.max(S.danger * .7, (1 - (S.san == null ? 100 : S.san) / 100) * .45).toFixed(2); }
-  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)), df2 = dayFactor(DN.hour); hemiL.intensity = (.68 + df2 * .5) * dm * (S.blackK == null ? 1 : S.blackK); moonLight.intensity = .62 * (1 - df2) * dm * (S.blackK == null ? 1 : S.blackK); }
+  { const dm = 1 - .55 * Math.max(0, Math.min(1, (S.danger - .2) / .8)), df2 = dayFactor(DN.hour); hemiL.intensity = (.34 + df2 * .46) * dm * (S.blackK == null ? 1 : S.blackK) * (S.introK || 1); moonLight.intensity = .84 * (1 - df2) * dm * (S.blackK == null ? 1 : S.blackK); }
 
   // ---------- Sanity (الرعب النفسي) ----------
   if (S.stareT === undefined) S.stareT = 0;
@@ -5015,6 +5073,13 @@ function watchTick(dt) {
     return;
   }
   if (!WATCH.visible) { watchPhase = 'quiet'; watchPhaseT = rr(20, 34); return; }
+  if (watchPhase === 'peek') { // v140: بيقف ويبص ويختفي، مش بيبدأ مطاردة
+    WATCH.rotation.y = Math.atan2(-dx, -dz);
+    watchPose(dt, d, dx, dz, false);
+    watchSoundTick(dt, d, false);
+    if (watchPhaseT <= 0 || d < 15) { WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(18, 30); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1; }
+    return;
+  }
   const seen = watchLineOfSight(d);
   const hears = noise > .2 && d < 26;
   if (watchPhase === 'tease') {
@@ -5141,6 +5206,21 @@ function sfxChime() { if (!AC) return; for (let i = 0; i < 4; i++) sfxTone([1568
 const CAMP = { ambT: 9, evT: 42, lampWave: 0 };
 function campaignTick(dt) {
   const night = isNight(DN.hour);
+  // v139: أول دقيقة في المستوى كانت فاضية تمامًا — حاجة بتتحرك بعيد عشان اللاعب يحس إن الحارة عايشة
+  if (S.run && !S.fbDone && (S.level || 0) === 0 && !S.over) {
+    if (S.fbT == null) S.fbT = 9 + Math.random() * 6;
+    S.fbT -= dt;
+    if (S.fbT <= 0) {
+      S.fbDone = true;
+      const ang = (S.yaw || 0) + Math.PI + (Math.random() - .5) * 1.1;
+      const bx = S.pos.x - Math.sin(ang) * 15, bz = S.pos.z - Math.cos(ang) * 15;
+      try { sfxSpatial(bx, bz, .5, .15, 190, 'lowpass'); } catch (e) { }
+      try { sfxDoor(false); } catch (e) { }
+      setTimeout(() => { try { sfxMeow(.05); } catch (e) { } }, 950);
+      say('في حاجة اتحركت في آخر الزقاق...', 2800);
+      S.scare = Math.max(S.scare || 0, .3);
+    }
+  }
   // mist drift + wrap around the town, denser at night and with danger
   const mistK = (night ? 1 : .35) * (1 + (S.danger || 0) * .8);
   for (const sp of campMist) {
@@ -5162,6 +5242,25 @@ function campaignTick(dt) {
       g.scale.y = blink;
       if (d < 5.5) { g.visible = false; g.userData.t = rr(25, 60); sfxMeow(.07); burst(.18, .06, 2400, 'highpass'); }
       else if (g.userData.on <= 0 || !night) { g.visible = false; g.userData.t = rr(18, 50); }
+    }
+  }
+  // v140: أول ٥ ثواني في المستوى نور أعلى، بعدها ينزل للنور العادي
+  if (S.introK == null) S.introK = 1;
+  if (S.introK > 1) S.introK = Math.max(1, S.introK - dt * .21);
+  // v140: نبضات وجود — الشبح يظهر بعيد ويختفي، في النهار والليل، عشان المستوى ميبقاش فاضي بين الأهداف
+  if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && !WATCH.visible) {
+    if (S.presT == null) S.presT = rr(20, 30);
+    S.presT -= dt;
+    if (S.presT <= 0) {
+      S.presT = rr(40, 70) * (1 - Math.min(.3, (S.got || 0) * .05));
+      const dd = rr(25, 35);
+      if (watchSpawn(dd)) {
+        watchPhase = 'peek'; watchPhaseT = rr(4, 6); watchSeenT = 0; watchQuiet = 0;
+        S.danger = Math.min(.45, (S.danger || 0) + .10);
+        S.presN = (S.presN || 0) + 1; S.presD = dd;
+        if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .8, .18, 240, 'bandpass'); } catch (e) { } }
+        if (S.presN === 1) say('في حاجة واقفة في آخر الشارع...', 2600);
+      }
     }
   }
   if (!S.run || S.over || !AC) return;
@@ -5214,7 +5313,7 @@ function frame() {
   const px = camera.position.x, pz = camera.position.z;
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { window.__fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   lampT -= dt; if (lampT <= 0) { lampT = .15; lampNear = lamps.map(l => ({ l, d: (l.x - px) ** 2 + (l.z - pz) ** 2 })).sort((a, b) => a.d - b.d).slice(0, Q.lamps); }
-  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (haze[i]) { haze[i].visible = l.on && !(l._waveOff > 0); haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = (l.on && !(l._waveOff > 0)) ? 64 * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
+  lampNear.forEach((n, i) => { const L = pool[i], l = n.l; if (i >= Q.lamps) { L.intensity = 0; if (haze[i]) haze[i].visible = false; return; } L.position.set(l.x, l.y, l.z); if (l.col) L.color.setHex(l.col); if (haze[i]) { haze[i].visible = l.on && !(l._waveOff > 0); haze[i].position.set(l.x, l.y - .15, l.z); } const fl = (Math.sin(S.t * 13 + l.t * 7) > .93 || Math.sin(S.t * 3.1 + l.t) > .985) ? 0 : 1; L.intensity = (l.on && !(l._waveOff > 0)) ? 64 * (l.k || 1) * fl * (S.blackK == null ? 1 : S.blackK) : 0; });
   lamps.forEach(l => setLampBulb(l.i, l.on && !(l._waveOff > 0)));
   nightTick(px, pz);
   rocker.rotation.z = Math.sin(S.t * 1.3) * .08;
@@ -5326,8 +5425,8 @@ function skinTexture() {
 function buildHand() {
   if (handRig) return handRig;
   const skinTex = skinTexture();
-  const skin = new THREE.MeshStandardMaterial({ map: skinTex, bumpMap: skinTex, bumpScale: .6, color: 0xd8b08c, roughness: .58, metalness: 0, emissive: 0x1c0b06, emissiveIntensity: .5 });
-  const nail = new THREE.MeshStandardMaterial({ color: 0xe8c3b4, roughness: .24, metalness: 0 });
+  const skin = new THREE.MeshStandardMaterial({ map: skinTex, bumpMap: skinTex, bumpScale: .6, color: 0xa9825f, roughness: .62, metalness: 0, emissive: 0x120705, emissiveIntensity: .26 });
+  const nail = new THREE.MeshStandardMaterial({ color: 0xc9a795, roughness: .3, metalness: 0 });
   const sleeve = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: .96 });
   const rig = new THREE.Group(); rig.name = 'handRig';
   const seg = (parent, len, r0, r1) => {
@@ -5339,9 +5438,10 @@ function buildHand() {
     return { g, tip };
   };
   // ذراع وكم من تحت يمين
-  const arm = new THREE.Group(); arm.position.set(.34, -.52, -.62); arm.rotation.set(.5, 0, -.55); rig.add(arm);
-  const fore = new THREE.Mesh(new THREE.CylinderGeometry(.052, .066, .42, 16), skin); fore.position.y = .1; arm.add(fore);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.082, .095, .3, 16), sleeve); cuff.position.y = -.12; arm.add(cuff);
+  const arm = new THREE.Group(); arm.position.set(.35, -.55, -.6); arm.rotation.set(.42, 0, .62); rig.add(arm);
+  const fore = new THREE.Mesh(new THREE.CylinderGeometry(.062, .098, .58, 16), sleeve); fore.position.y = .04; arm.add(fore);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.086, .1, .34, 16), sleeve); cuff.position.y = -.13; arm.add(cuff);
+  const wrist = new THREE.Mesh(new THREE.SphereGeometry(.062, 14, 10), skin); wrist.position.set(0, .3, 0); arm.add(wrist);
   // كف
   const palmG = new THREE.Group(); palmG.position.set(.17, -.24, -.66); palmG.rotation.set(-.28, -.34, .18); rig.add(palmG);
   const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), skin);
@@ -5382,11 +5482,22 @@ function buildHand() {
   // جسم هاتف 3D ورا واجهة HTML (إطار معدن + ضهر + كاميرات) يبان حوالين الشاشة
   const phone3d = new THREE.Group(); phone3d.name = 'phone3d';
   const frame = new THREE.Mesh(new THREE.BoxGeometry(.148, .305, .011),
-    new THREE.MeshStandardMaterial({ color: 0x9a9ca3, metalness: .95, roughness: .28 }));
+    new THREE.MeshStandardMaterial({ color: 0x8e9199, metalness: .55, roughness: .34 }));
   phone3d.add(frame);
   const back = new THREE.Mesh(new THREE.BoxGeometry(.14, .297, .004),
     new THREE.MeshPhysicalMaterial({ color: 0x15171c, roughness: .32, metalness: .15, clearcoat: 1 }));
   back.position.z = -.006; phone3d.add(back);
+  // v132: شاشة بتنوّر بلون بارد — من غيرها الهاتف كان بيبان لوح أسود
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.132, .285), new THREE.MeshBasicMaterial({ color: 0x4e7192 }));
+  scr.position.z = .0068; phone3d.add(scr);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(.16, .31), new THREE.MeshBasicMaterial({ color: 0x3f5f7d, transparent: true, opacity: .3, depthWrite: false }));
+  glow.position.z = .0095; phone3d.add(glow);
+  const sliver = new THREE.Mesh(new THREE.BoxGeometry(.007, .27, .012), new THREE.MeshBasicMaterial({ color: 0x9dc3e0 }));
+  sliver.position.set(-.076, 0, .002); phone3d.add(sliver);
+  const scrTop = new THREE.Mesh(new THREE.PlaneGeometry(.104, .062), new THREE.MeshBasicMaterial({ color: 0x6d94b8, transparent: true, opacity: .5 }));
+  scrTop.position.set(0, .088, .0074); phone3d.add(scrTop);
+  const scrBot = new THREE.Mesh(new THREE.PlaneGeometry(.09, .02), new THREE.MeshBasicMaterial({ color: 0x9fc4dd, transparent: true, opacity: .35 }));
+  scrBot.position.set(0, -.128, .0074); phone3d.add(scrBot);
   for (const [lx, ly] of [[-.042, .112], [-.042, .07], [-.005, .091]]) {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .006, 20),
       new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: .8, roughness: .3 }));
@@ -5398,12 +5509,12 @@ function buildHand() {
   const led = new THREE.Mesh(new THREE.SphereGeometry(.006, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0xfff2cc, emissive: 0xffe0a0, emissiveIntensity: 0 }));
   led.position.set(.04, .128, -.009); phone3d.add(led);
-  phone3d.position.set(.155, -.085, -.685); phone3d.rotation.set(-.1, -.3, .05);
+  phone3d.position.set(.205, -.105, -.80); phone3d.rotation.set(-.2, -2.5, .1); phone3d.scale.set(.92, .92, .92);
   rig.add(phone3d);
   // ---- سكينة حقيقية: سماكة + حد + لمعة على الحد ----
   const knife = new THREE.Group(); knife.name = 'knife3d';
-  const steel = new THREE.MeshStandardMaterial({ color: 0xb9c3cc, roughness: .22, metalness: .95 });
-  const edgeM = new THREE.MeshStandardMaterial({ color: 0xeaf2fb, roughness: .05, metalness: 1, emissive: 0x1d2b3a, emissiveIntensity: .6 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xa8b2bc, roughness: .3, metalness: .5, emissive: 0x0b1016, emissiveIntensity: .45 });
+  const edgeM = new THREE.MeshStandardMaterial({ color: 0xdfe9f4, roughness: .1, metalness: .6, emissive: 0x22303c, emissiveIntensity: .5 });
   const gripM = new THREE.MeshStandardMaterial({ color: 0x241c14, roughness: .82, metalness: .05 });
   const bolM = new THREE.MeshStandardMaterial({ color: 0x8a8f95, roughness: .35, metalness: .85 });
   const bs = new THREE.Shape();
@@ -5420,7 +5531,7 @@ function buildHand() {
   grip.rotation.z = Math.PI / 2; grip.position.set(-.062, .0005, 0); knife.add(grip);
   const pommel = new THREE.Mesh(new THREE.SphereGeometry(.0125, 12, 10), bolM);
   pommel.position.set(-.111, .0005, 0); knife.add(pommel);
-  knife.position.set(.175, -.135, -.70); knife.rotation.set(-.16, -.42, .30);
+  knife.position.set(.16, -.155, -.66); knife.rotation.set(-.12, -.06, .26); knife.scale.set(.95, .95, .95);
   rig.add(knife);
 
   rig.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } });
@@ -5460,7 +5571,7 @@ function armsTick(dt) {
     .34 - e * .34 + Math.sin(S.bob * 2 + 1) * (.003 + mv * .008) - (S.pitch || 0) * .07,
     -.22 + e * .22,
     .14 - e * .14 + Math.sin(S.bob) * (.004 + mv * .012));
-  const phUp = e > .55 && (typeof PH !== 'undefined' && PH.open); handRig.phone3d.visible = phUp; if (handRig.knife) handRig.knife.visible = !phUp;
+  const phUp = e > .55 && (typeof PH !== 'undefined' && PH.open); handRig.phone3d.visible = !phUp; if (handRig.knife) handRig.knife.visible = false;
   handRig.led.material.emissiveIntensity = (typeof phTorch !== 'undefined' && phTorch) ? 3.2 : 0;
   // صوابع تشد على الهاتف وهو طالع، وترخي وهو نازل
   const curl = .55 + e * .5;
@@ -5472,7 +5583,7 @@ function armsTick(dt) {
   handRig.thumbBase.rotation.x = -.5 - thumbTarget.y * .3 * e - tap * .22;
   handRig.thumbJoint.rotation.x = -.55 - tap * .5 + Math.sin(armsT * 1.1) * .045;
 }
-window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, pickAt: (nx, ny) => { try { const rc = new THREE.Raycaster(); const v = new THREE.Vector3(nx, ny, .5).unproject(camera); rc.set(camera.position, v.sub(camera.position).normalize()); const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); const hs = rc.intersectObjects(ms, false); return hs.slice(0, 6).map(h => ({ d: +h.distance.toFixed(2), geo: h.object.geometry.type, mat: h.object.material && h.object.material.type, col: h.object.material && h.object.material.color ? h.object.material.color.getHexString() : '', map: !!(h.object.material && h.object.material.map), p: [+h.point.x.toFixed(1), +h.point.y.toFixed(2), +h.point.z.toFixed(1)] })); } catch (e) { return 'ERR ' + e.message; } }, probeAt: (x, z) => { const rc = new THREE.Raycaster(), ro = new THREE.Vector3(x, 4.2, z); const out = []; const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { rc.set(ro, new THREE.Vector3(dx,0,dz)); rc.far = 26; let d = 0; for (const h of rc.intersectObjects(ms, false)) { if (!h.object.isMesh || !h.object.visible) continue; d = h.distance; break; } out.push(+d.toFixed(1)); } return out; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
+window.__game = { SEARCH, searchProgress: () => searchProgress(SEARCH), searchInteract, searchLabel, searchTick, drawerObjs, noteObjs, SECRET, DN, dnTick, dnApply, sleepAdvance: () => sleepAdvance(DN), DIFFS, SET, DIFF, throwCan, hintObj, get tasks() { return S.tasks; }, phone: PH, get lure() { return S.lure; }, phys: PHYS, wind: WIND, curtains: CURTAINS, hang: HANG, physTick, saveCheckpoint, restoreCheckpoint, phRender, phTorchToggle, PHUI, horrorEvent, liveComment, playVoice, VOICES, get phTorch() { return phTorch; }, tickLure, phToggle, phoneTick, computeSignal, canCallPolice, tasksDone, tasksMissing, taskInteract, taskTick, atmoTick, fmtTime, bestTime, renderer, get SAFE() { return SAFE; }, inSafe, get J() { return J; }, get spirits() { return spirits; }, get KEYS() { return KEYS; }, keysGot, tryGate, get tvSt() { return tvSt; }, get TVS() { return TVS; }, get audio() { return { droneG, windG, breathG, get scene() { return curScene; }, musicScene, AC }; }, get jumper() { return jumper; }, cullList, vmScene, vmCam, loadArms, get armsReady() { return armsReady; }, get armsHolder() { return armsHolder; }, get hand() { return handRig; }, handTap, get armsRoot() { return armsHolder && armsHolder.children[0]; }, S, camera, ghost, talismans, begin, tPositions, TUN, loadTunnel, LEVELS_END: 1, RISE, riseStart, carSpots, hideSpots, bedSpots, actTrigger, lotSpots, showLevelCard, startLevel, LEVELS, scene, get FIGURES() { return FIGURES; }, get wallSigns() { return wallSigns; }, get adPosters() { return adPosters; }, get vanishFigs() { return vanishFigs; }, get hideSpots() { return hideSpots; }, colliders, zoneProps, ZONES, MASKED, get lampList() { return lamps; }, pickAt: (nx, ny) => { try { const rc = new THREE.Raycaster(); const v = new THREE.Vector3(nx, ny, .5).unproject(camera); rc.set(camera.position, v.sub(camera.position).normalize()); const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); const hs = rc.intersectObjects(ms, false); return hs.slice(0, 6).map(h => ({ d: +h.distance.toFixed(2), geo: h.object.geometry.type, mat: h.object.material && h.object.material.type, col: h.object.material && h.object.material.color ? h.object.material.color.getHexString() : '', map: !!(h.object.material && h.object.material.map), p: [+h.point.x.toFixed(1), +h.point.y.toFixed(2), +h.point.z.toFixed(1)] })); } catch (e) { return 'ERR ' + e.message; } }, probeAt: (x, z) => { const rc = new THREE.Raycaster(), ro = new THREE.Vector3(x, 4.2, z); const out = []; const ms = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) ms.push(o); }); for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { rc.set(ro, new THREE.Vector3(dx,0,dz)); rc.far = 26; let d = 0; for (const h of rc.intersectObjects(ms, false)) { if (!h.object.isMesh || !h.object.visible) continue; d = h.distance; break; } out.push(+d.toFixed(1)); } return out; }, get crates() { return CRATES; }, get LANT() { return LANT; }, farFigTest: () => { farFigT = 0; }, get pres() { return { t: +(S.presT == null ? -1 : S.presT).toFixed(1), n: S.presN || 0, gone: S.presGone || 0, d: +(S.presD || 0).toFixed(1), intro: +(S.introK || 1).toFixed(2) }; }, presNow: () => { S.presT = 0; }, get farFig() { return farFig; }, watchTest: () => { watchCool = 0; }, watchKeep: (on) => { watchNoHide = !!on; }, watchNoise: (v) => { watchForceNoise = v; }, watchPhase: (v) => { watchPhase = v; watchPhaseT = 0.01; }, watchTryRelocate: () => { const r = watchRelocate(); return { ok: r, moves: watchMoves }; }, get watchDebug() { return { seen: WATCH ? watchLineOfSight(watchLastD) : null, seenT: +watchSeenT.toFixed(2), quiet: +watchQuiet.toFixed(2) }; }, get watchState() { return { phase: watchPhase, vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), moves: watchMoves, fear: +(watchFear || 0).toFixed(2), gaze: watchGazeOn, gazeT: +watchGazeT.toFixed(2) }; }, get watchInfo() { return { vis: !!(WATCH && WATCH.visible), d: +watchLastD.toFixed(2), quiet: +watchQuiet.toFixed(1), cool: +watchCool.toFixed(1), danger: +(S.danger || 0).toFixed(2) }; }, watchAt: (x, z) => { if (WATCH) { WATCH.position.set(x, 0, z); WATCH.visible = true; watchShow = 20; } }, get watch() { return WATCH; }, get CART() { return CART; }, get SCARE() { return { shadow: scareShadowPass, creak: scareDoorCreak, steps: scareSteps, face: scareFaceFlash, sp: () => SCARESP ? { x: +SCARESP.position.x.toFixed(1), z: +SCARESP.position.z.toFixed(1), v: SCARESP.visible, kids: SCARESP.children.length, sc: SCARESP.scale.x } : null, apparition: scareApparition, slam: scareSlam, slide: scareSlide, flicker: scareFlicker, props: PROPS }; } };
 if (params.has('auto')) { begin(); }
 loadArms();
 preloadWatcher();
