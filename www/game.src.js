@@ -206,7 +206,7 @@ const _hx = v => '#' + v.toString(16).padStart(6, '0');
 function clothTex(i) {
   const [c, x] = cv(256, 256), A = AWN_COLS[i][0], B = AWN_COLS[i][1];
   x.fillStyle = _hx(B); x.fillRect(0, 0, 256, 256);
-  for (let k = 0; k < 8; k++) { x.fillStyle = _hx(k % 2 ? A : B); x.fillRect(0, k * 32, 256, 32); }
+  for (let k = 0; k < 5; k++) { x.fillStyle = _hx(k % 2 ? A : B); x.fillRect(0, k * 52, 256, 52); }
   x.globalAlpha = .13;
   for (let k = 0; k < 256; k += 3) { x.fillStyle = k % 6 ? '#000' : '#fff'; x.fillRect(k, 0, 1, 256); }
   x.globalAlpha = 1;
@@ -225,14 +225,31 @@ function signTex(i) {
 }
 const _awnMats = [], _signMats = [];
 function awnMat(i) { if (!_awnMats[i]) _awnMats[i] = new THREE.MeshStandardMaterial({ map: clothTex(i), roughness: .97, metalness: 0, side: THREE.DoubleSide }); return _awnMats[i]; }
+const _awnValMats = [];
+function awnValMat(i) { if (!_awnValMats[i]) { const t = clothTex(i); t.repeat.set(1, .34); _awnValMats[i] = new THREE.MeshStandardMaterial({ map: t, roughness: .97, metalness: 0, side: THREE.DoubleSide }); } return _awnValMats[i]; }
 function signMat(i) { if (!_signMats[i]) { const t = signTex(i); _signMats[i] = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .5, roughness: .85 }); } return _signMats[i]; }
+// مشربية: خامة شبكة خشب مخرّمة بدل الصندوق الخشب السادة العايم
+let _mashMat = null;
+function mashMat() {
+  if (_mashMat) return _mashMat;
+  const [c, x] = cv(256, 256);
+  x.fillStyle = '#241a12'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, 256, 12); x.fillRect(0, 244, 256, 12); x.fillRect(0, 0, 12, 256); x.fillRect(244, 0, 12, 256);
+  for (let k = 0; k < 14; k++) { x.fillRect(0, k * 18 + 6, 256, 5); x.fillRect(k * 18 + 6, 0, 5, 256); }
+  x.globalAlpha = .5; x.fillStyle = '#0b0704';
+  for (let k = 0; k < 90; k++) x.fillRect(Math.random() * 256, Math.random() * 256, 6, 6);
+  x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.4);
+  _mashMat = new THREE.MeshStandardMaterial({ map: t, roughness: .92 });
+  return _mashMat;
+}
 const rodMat = new THREE.MeshStandardMaterial({ color: 0x62626a, roughness: .55, metalness: .65 });
 const signFrameMat = new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: .9 });
 const shopSurMat = new THREE.MeshStandardMaterial({ color: 0x6d6659, roughness: .95 });
 const _rodGeo = new THREE.CylinderGeometry(.036, .036, 1, 5), _unit = new THREE.BoxGeometry(1, 1, 1), _plane = new THREE.PlaneGeometry(1, 1);
 // مظلة قماش: سطح مائل + طرنبة بتتدلدل + شرايط على الجناب + شدادات معدنية للحيطة
 function shopAwning(cx, cz, w, d, side0, sx0) {
-  const side = side0 || (rnd() < .5 ? 1 : -1), mat = awnMat((rnd() * AWN_COLS.length) | 0);
+  const side = side0 || (rnd() < .5 ? 1 : -1), i = (rnd() * AWN_COLS.length) | 0, mat = awnMat(i);
   const aw = Math.min(4.6, Math.max(3.1, w * .44)), ad = 1.75 + rnd() * .35;
   const fx = sx0 != null ? sx0 : cx + rr(-w / 5, w / 5), fz = cz + side * (d / 2), dir = side, slope = .44;
   const drop = ad * Math.sin(slope), topY = 3.52, g = new THREE.Group();
@@ -241,7 +258,7 @@ function shopAwning(cx, cz, w, d, side0, sx0) {
   canopy.position.set(0, topY - drop / 2, dir * ad / 2); g.add(canopy);
   const ledger = new THREE.Mesh(_unit, signFrameMat);
   ledger.scale.set(aw + .06, .17, .13); ledger.position.set(0, topY + .02, dir * .055); g.add(ledger);
-  const val = new THREE.Mesh(_unit, mat);
+  const val = new THREE.Mesh(_unit, awnValMat(i));
   val.scale.set(aw, .34, .035); val.position.set(0, topY - drop - .16, dir * (ad - .02)); g.add(val);
   for (const sx of [-1, 1]) {
     const fl = new THREE.Mesh(_unit, mat);
@@ -317,7 +334,16 @@ function building(cx, cz, w, d) {
   for (let k = 0; k < 2; k++) if (rnd() < .6) {
     const side = rnd() < .5 ? 1 : -1, ax = rnd() < .5; const fl = 1 + ((rnd() * (f.floors - 1)) | 0);
     const bx = ax ? cx + rr(-w / 3, w / 3) : cx + side * (w / 2 + .5), bz = ax ? cz + side * (d / 2 + .5) : cz + rr(-d / 3, d / 3);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(ax ? 2.6 : 1.1, 1.8, ax ? 1.1 : 2.6), wood); b.position.set(bx, fl * 3.6 + 1.2, bz); scene.add(b);
+    const bw = ax ? 2.6 : 1.1, bd = ax ? 1.1 : 2.6, by = fl * 3.6 + 1.2;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 1.8, bd), mashMat()); b.position.set(bx, by, bz); scene.add(b);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(bw + .26, .1, bd + .26), signFrameMat); lid.position.set(bx, by + .95, bz); scene.add(lid);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(bw + .16, .14, bd + .16), signFrameMat); base.position.set(bx, by - .93, bz); scene.add(base);
+    for (const sg of [-1, 1]) {
+      const br = new THREE.Mesh(new THREE.BoxGeometry(.08, .95, .08), wood);
+      if (ax) { br.position.set(bx + sg * bw * .3, by - 1.0, bz + side * bd * .34); br.rotation.x = side * .72; }
+      else { br.position.set(bx + side * bw * .34, by - 1.0, bz + sg * bd * .3); br.rotation.z = -side * .72; }
+      scene.add(br);
+    }
   }
   // water tank on roof
   if (rnd() < .5) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 1.4, 10), metal); t.position.set(cx + rr(-w / 4, w / 4), h + .7, cz + rr(-d / 4, d / 4)); scene.add(t); }
@@ -339,7 +365,7 @@ function building(cx, cz, w, d) {
     }
     const pipe = new THREE.Mesh(pipeGeo, metal); pipe.scale.y = h; pipe.position.set(cx + (rnd() < .5 ? -1 : 1) * (w / 2 + .1), h / 2, cz + rr(-d / 3, d / 3)); scene.add(pipe);
     const sd2 = rnd() < .5 ? 1 : -1;
-    if (rnd() < .55) {
+    if (rnd() < .97) {
       const sd3 = rnd() < .5 ? 1 : -1, shx = cx + rr(-w / 4, w / 4);
       const sh = new THREE.Mesh(shopGeo, shopMat); sh.position.set(shx, 1.4, cz + sd3 * (d / 2 + .05)); sh.rotation.y = sd3 > 0 ? 0 : Math.PI; scene.add(sh);
       const sur = new THREE.Mesh(_unit, shopSurMat); sur.scale.set(2.92, 2.68, .08); sur.position.set(shx, 1.42, cz + sd3 * (d / 2 + .03)); scene.add(sur);
