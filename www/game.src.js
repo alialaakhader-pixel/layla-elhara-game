@@ -5124,6 +5124,21 @@ function watchTick(dt) {
     WATCH.rotation.y = Math.atan2(-dx, -dz);
     watchPose(dt, d, dx, dz, false);
     watchSoundTick(dt, d, false);
+    // v154: بيتفاعل مع نظرة اللاعب — لو ثبّت عليه أكتر من ٢.٥ ثانية بيختفي في وشه بصوت
+    {
+      const fwx = -Math.sin(S.yaw), fwz = -Math.cos(S.yaw), nd = Math.max(.001, Math.hypot(dx, dz));
+      const looking = (fwx * (dx / nd) + fwz * (dz / nd)) > .86; // dx/dz هنا = اتجاه الشبح من اللاعب
+      if (looking) S.peekStare = (S.peekStare || 0) + dt; else S.peekStare = Math.max(0, (S.peekStare || 0) - dt * .6);
+      if (S.peekStare > 2.5) {
+        S.peekStare = 0; WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(16, 26); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1;
+        try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), stare: +d.toFixed(1) }); } catch (e) { }
+        if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .5, .9, 900, 'bandpass'); tone(52, .9, 'sine', .05); } catch (e) { } }
+        S.danger = Math.min(.5, (S.danger || 0) + .08); S.scare = Math.max(S.scare || 0, .45);
+        say('بصّ لي... واختفي.', 2200);
+        S.presAfter = 2.2; S.presSide = Math.random() < .5 ? -1 : 1; S.presStepD = 16; S.presStepT = .3;
+        return;
+      }
+    }
     if (watchPhaseT <= 0 || d < 11) {
       WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(18, 30); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1;
       try { (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), gone: 1 }); } catch (e) { }
@@ -5331,7 +5346,7 @@ function campaignTick(dt) {
       for (let k = 0; k < 8 && !okp; k++) {
         dd = rr(15, 20); const aa = (S.yaw || 0) + Math.PI + rr(-.45, .45);
         px = S.pos.x + Math.sin(aa) * dd; pz = S.pos.z + Math.cos(aa) * dd;
-        if (spotFree(px, pz, .7)) okp = true;
+        if (spotFree(px, pz, .7)) { okp = true; S.presLOS = segBlocked(px, pz, S.pos.x, S.pos.z) ? 0 : 1; }
       }
       if (!okp) { try { (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), fail: 'nospot' }); } catch (e) { } }
       if (okp && (window.__presMode || 'own') === 'fig') {
@@ -5345,7 +5360,7 @@ function campaignTick(dt) {
         watchPhase = 'peek'; watchPhaseT = rr(4, 6); watchSeenT = 0; watchQuiet = 0;
         S.danger = Math.min(.45, (S.danger || 0) + .06);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
-        try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), lvl: S.level || 0, night: isNight(DN.hour) ? 1 : 0, wall: +performance.now().toFixed(0) }); } catch (e) { }
+        try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), lvl: S.level || 0, night: isNight(DN.hour) ? 1 : 0, los: S.presLOS }); } catch (e) { }
         if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .8, .18, 240, 'bandpass'); } catch (e) { } }
         if (S.presN === 1) say('في حاجة واقفة في آخر الشارع...', 2600);
       }
