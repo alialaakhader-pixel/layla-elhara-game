@@ -4468,11 +4468,11 @@ function ghostBrainTick(dt) {
 }
 
 // ---------- v70 أجواء: انقطاع كهربا، ضباب بيتنفس، خطوات وحش مكانية، موسيقى مطاردة ----------
-function sfxSpatial(x, z, dur, vol, freq, type) {
+function sfxSpatial(x, z, dur, vol, freq, type, noOccl) {
   if (!AC || !window._noise) return;
   const dx = x - S.pos.x, dz = z - S.pos.z, d = Math.hypot(dx, dz);
   let _occ2 = 1;
-  try { _occ2 = (d > 3 && segBlocked(x, z, S.pos.x, S.pos.z)) ? .45 : 1; } catch (e) { _occ2 = 1; }
+  try { _occ2 = (noOccl || d <= 3) ? 1 : (segBlocked(x, z, S.pos.x, S.pos.z) ? .45 : 1); } catch (e) { _occ2 = 1; }
   const g = AC.createGain(); g.gain.value = (vol / (1 + d * .16)) * _occ2;
   let node = g;
   // v151: HRTF بدل البان البسيط — الصوت بيبقى له مكان حقيقي حوالين اللاعب (اتجاه + تأخير بين الودانين)
@@ -5116,6 +5116,16 @@ function watchSpawn(dist) {
   if (AC) { tone(36, 2.6, 'sine', .03); sfxNoise(2.4, .022, 210, 'bandpass', .6); }
   return true;
 }
+function pickStepSide() {
+  // v160: الخطوات القريبة بقت بتتكتم ورا الحيطة (v159)، فبنختار الناحية اللي خطها مفتوح
+  try {
+    const d0 = 14, base = (S.yaw || 0) + Math.PI;
+    const okA = !segBlocked(S.pos.x + Math.sin(base + 1.15) * d0, S.pos.z + Math.cos(base + 1.15) * d0, S.pos.x, S.pos.z);
+    const okB = !segBlocked(S.pos.x + Math.sin(base - 1.15) * d0, S.pos.z + Math.cos(base - 1.15) * d0, S.pos.x, S.pos.z);
+    if (okA && !okB) return 1; if (okB && !okA) return -1;
+  } catch (e) { }
+  return Math.random() < .5 ? -1 : 1;
+}
 function watchTick(dt) {
   if (!S.run || !WATCH || S.over) return;
   const U = WATCH.userData;
@@ -5145,7 +5155,7 @@ function watchTick(dt) {
         if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .5, .9, 900, 'bandpass'); tone(52, .9, 'sine', .05); } catch (e) { } }
         S.fearAdd = Math.min(.6, (S.fearAdd || 0) + .18); S.danger = Math.max(S.danger || 0, S.fearAdd); S.scare = Math.max(S.scare || 0, .45);
         say('بصّ لي... واختفي.', 2200);
-        S.presAfter = 2.2; S.presSide = Math.random() < .5 ? -1 : 1; S.presStepD = 16; S.presStepT = .3;
+        S.presAfter = 2.2; S.presSide = pickStepSide(); S.presStepD = 16; S.presStepT = .3;
         return;
       }
     }
@@ -5153,7 +5163,7 @@ function watchTick(dt) {
       WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(18, 30); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1;
       try { (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), gone: 1 }); } catch (e) { }
       // v140: مش مجرد ظهور — بعد ما يختفي بتبدأ خطوات تقرب من ناحية تانية
-      S.presAfter = 3.6; S.presSide = Math.random() < .5 ? -1 : 1; S.presStepD = 20; S.presStepT = .35;
+      S.presAfter = 3.6; S.presSide = pickStepSide(); S.presStepD = 20; S.presStepT = .35;
       if (AC) { try { tone(40, 1.4, 'sine', .03); } catch (e) { } }
     }
     return;
@@ -5394,8 +5404,8 @@ function campaignTick(dt) {
       S.presStepD = Math.max(5, S.presStepD - 3);
       const a2 = (S.yaw || 0) + S.presSide * 1.15;
       const px = S.pos.x + Math.sin(a2) * S.presStepD, pz = S.pos.z + Math.cos(a2) * S.presStepD;
-      if (AC) { try { sfxSpatial(px, pz, .16, .85, 320, 'lowpass'); } catch (e) { } } // v141: .5 كان بيمحي في الدندنة
-      try { if (!window.__stepLog || window.__stepLog.length < 200) (window.__stepLog = window.__stepLog || []).push({ t: +(S.t || 0).toFixed(2), d: +S.presStepD.toFixed(1), g: +(.85 / (1 + S.presStepD * .16)).toFixed(3), side: S.presSide }); } catch (e) { }
+      if (AC) { try { sfxSpatial(px, pz, .16, .85, 320, 'lowpass', true); } catch (e) { } } // v160: noOccl — الخطوات دي إشارة مقصودة
+      try { if (!window.__stepLog || window.__stepLog.length < 200) { let oc = 0; try { oc = segBlocked(px, pz, S.pos.x, S.pos.z) ? 1 : 0; } catch (e) { } (window.__stepLog = window.__stepLog || []).push({ t: +(S.t || 0).toFixed(2), d: +S.presStepD.toFixed(1), g: +(.85 / (1 + S.presStepD * .16)).toFixed(3), ge: +(.85 / (1 + S.presStepD * .16)).toFixed(3), side: S.presSide, oc }); } } catch (e) { }
       S.danger = Math.min(.5, (S.danger || 0) + .04);
       if (S.presStepD < 10) { S.shake = Math.max(S.shake || 0, .22); S.presStepD = 5; }
     }
