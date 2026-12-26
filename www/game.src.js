@@ -4936,7 +4936,7 @@ function farFigTick(dt) {
   } else {
     farFigT -= dt;
     if (farFigT <= 0) {
-      const a = S.yaw + Math.PI + rr(-.45, .45), d = rr(26, 40); // v140: كان بيظهر ورا اللاعب فمش بيتشاف
+      const a = S.yaw + Math.PI + rr(-.45, .45), d = (S.presWant || rr(26, 40)); // v140: قدام اللاعب؛ v146: مسافة النبضة لو محددة
       farFig.position.set(S.pos.x + Math.sin(a) * d, 0, S.pos.z + Math.cos(a) * d);
       farFig.rotation.y = a + Math.PI; farFig.visible = true; farFigShow = rr(4, 7);
       if (AC) { sfxNoise(2.4, .05, 240, 'bandpass', .7); tone(46, 1.8, 'sine', .05); }
@@ -5076,7 +5076,7 @@ function watchTick(dt) {
   const noise = watchNoiseLevel();
   watchPhaseT -= dt;
   if (watchPhase === 'quiet') {
-    if (watchPhaseT <= 0 && !S.hidden && !S.sleeping) { if (watchSpawn(rr(17, 22))) { watchPhase = 'tease'; watchPhaseT = rr(8, 14); watchSeenT = 0; } else watchPhaseT = 4; }
+    if (watchPhaseT <= 0 && !S.hidden && !S.sleeping && (window.__presMode || 'own') !== 'own') { if (watchSpawn(rr(17, 22))) { watchPhase = 'tease'; watchPhaseT = rr(8, 14); watchSeenT = 0; } else watchPhaseT = 4; }
     return;
   }
   if (!WATCH.visible) { watchPhase = 'quiet'; watchPhaseT = rr(20, 34); return; }
@@ -5266,6 +5266,18 @@ function campaignTick(dt) {
   if (S.introK == null) S.introK = 1;
   if (S.introK > 1) S.introK = Math.max(1, S.introK - dt * .21);
   const dts = dt * (window.__dtScale || 1); // للقياس بس: تسريع مؤقت لعدّاد النبضات
+  // v147: لو الشبح مش ظاهر خالص واللعبة فاضلة في حالة مطاردة، الحالة معلقة وبتقفل النبضات —
+  // (القياس ورّى chase ثابت من ٣٠ ثانية لآخر الجولة والشبح مش موجود). بنرجّعها دورية.
+  if (S.run && !S.over) {
+    if (!WATCH || !WATCH.visible) {
+      if (S.gState === 'chase') { S._chaseIdle = (S._chaseIdle || 0) + dt; if (S._chaseIdle > 3) { S.gState = 'patrol'; S.loseT = 0; S._chaseIdle = 0; try { if (!window.__beatLog || window.__beatLog.length < 400) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(1), unstuck: 'chase->patrol' }); } catch (e) { } } }
+      else S._chaseIdle = 0;
+    } else S._chaseIdle = 0;
+  }
+  if (window.__presDiag && S.run && (S._dgT = (S._dgT || 0) + dt) > 5) {
+    S._dgT = 0;
+    try { if (!window.__beatLog || window.__beatLog.length < 400) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(1), diag: 1, presT: +(S.presT == null ? -1 : S.presT).toFixed(1), vis: WATCH ? (WATCH.visible ? 1 : 0) : -1, ph: watchPhase, gs: S.gState || '', hid: S.hidden ? 1 : 0, slp: S.sleeping ? 1 : 0 }); } catch (e) { }
+  }
   // v140: نبضات وجود — الشبح يظهر بعيد ويختفي، في النهار والليل، عشان المستوى ميبقاش فاضي بين الأهداف
   if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && (!WATCH.visible || watchPhase === 'quiet')) {
     if (S.presT == null) S.presT = rr(10, 16); // v144: اللوج ورّى أول نبضة عند ٤٣.٧ ثانية — بدريها
@@ -5280,10 +5292,16 @@ function campaignTick(dt) {
         if (spotFree(px, pz, .7)) okp = true;
       }
       if (!okp) { try { (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), fail: 'nospot' }); } catch (e) { } }
-      if (okp) {
+      if (okp && (window.__presMode || 'own') === 'fig') {
+        S.presWant = dd; farFigT = 0; watchPhase = 'quiet';
+        S.danger = Math.min(.45, (S.danger || 0) + .06);
+        S.presN = (S.presN || 0) + 1; S.presD = dd;
+        try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), mode: 'fig' }); } catch (e) { }
+        if (AC) { try { sfxSpatial(px, pz, .8, .18, 240, 'bandpass'); } catch (e) { } }
+      } else if (okp) {
         WATCH.position.set(px, 0, pz); WATCH.visible = true;
         watchPhase = 'peek'; watchPhaseT = rr(4, 6); watchSeenT = 0; watchQuiet = 0;
-        S.danger = Math.min(.45, (S.danger || 0) + .10);
+        S.danger = Math.min(.45, (S.danger || 0) + .06);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
         try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), lvl: S.level || 0, night: isNight(DN.hour) ? 1 : 0, wall: +performance.now().toFixed(0) }); } catch (e) { }
         if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .8, .18, 240, 'bandpass'); } catch (e) { } }
