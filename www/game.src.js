@@ -1616,170 +1616,40 @@ function watcherLimbTex() {
 }
 function buildWatcher() {
   const g = new THREE.Group();
-  const skinT = watcherSkinTex();
-  const skin = new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 1, metalness: 0 });
-  const limbM = new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 1, metalness: 0 });
-  const torso = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, metalness: 0 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-  const cloth2 = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
-  const eyeM = new THREE.MeshStandardMaterial({ color: 0xff2020, roughness: .35, emissive: 0xff0a0a, emissiveIntensity: 5 });
-  const toothM = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1 });
-  const UP = new THREE.Vector3(0, 1, 0);
-  const grp = (px, py, pz, parent) => { const o = new THREE.Group(); o.position.set(px, py, pz); (parent || g).add(o); return o; };
-  const mesh = (geo, mat, px, py, pz, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; (parent || g).add(m); return m; };
-  const limbIn = (parent, a, b, r1, r2, mat, seg) => {
-    const A = new THREE.Vector3(a[0], a[1], a[2]), B = new THREE.Vector3(b[0], b[1], b[2]);
-    const dir = new THREE.Vector3().subVectors(B, A); const len = dir.length();
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, len, seg || 8), mat);
-    m.position.copy(A).add(B).multiplyScalar(.5);
-    m.quaternion.setFromUnitVectors(UP, dir.normalize());
-    m.castShadow = true; parent.add(m); return m;
-  };
-  // ===== رجلين بمفاصل (ورك + ركبة) =====
+  const M = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0 });
+  const robeMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0xff2020, emissive: 0xff0a0a, emissiveIntensity: 5, roughness: .35, metalness: 0 });
+  const mk = (geo, px, py, pz, parent, rot) => { const m = new THREE.Mesh(geo, M); m.position.set(px, py, pz); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); m.castShadow = true; m.frustumCulled = false; (parent || g).add(m); return m; };
   const hips = [], knees = [];
   for (const s of [-1, 1]) {
-    const hip = grp(s * .082, 1.16, 0);
-    mesh(new THREE.CylinderGeometry(.046, .056, .5, 10), limbM, 0, -.25, 0, hip);
-    const knee = grp(0, -.5, 0, hip);
-    mesh(new THREE.CylinderGeometry(.034, .044, .54, 10), limbM, 0, -.27, 0, knee);
-    mesh(new THREE.SphereGeometry(.03, 10, 8), limbM, 0, 0, .006, knee);
-    mesh(new THREE.BoxGeometry(.068, .032, .15), limbM, 0, -.555, .045, knee);
-    mesh(new THREE.BoxGeometry(.046, .018, .05), limbM, 0, -.565, .125, knee);
-    hip.rotation.x = s < 0 ? .05 : -.03;
-    knee.rotation.x = -.12;
-    hips.push(hip); knees.push(knee);
+    const hip = new THREE.Group(); hip.position.set(s * .075, .88, 0); g.add(hip); hips.push(hip);
+    mk(new THREE.CylinderGeometry(.062, .052, .40, 10), 0, -.20, 0, hip);
+    const knee = new THREE.Group(); knee.position.set(0, -.40, 0); hip.add(knee); knees.push(knee);
+    mk(new THREE.CylinderGeometry(.05, .04, .40, 10), 0, -.20, 0, knee);
+    mk(new THREE.BoxGeometry(.085, .045, .18), 0, -.42, .035, knee);
   }
-  // ===== حوض أنحف من القفص =====
-  const pelvis = mesh(new THREE.CylinderGeometry(.098, .076, .2, 12), skin, 0, 1.19, -.015);
-  pelvis.rotation.x = -.06; pelvis.scale.set(1, 1, .82);
-  // ===== جذع وقفص صدري =====
-  const chest = grp(0, 1.24, 0); chest.rotation.x = .12;
-  const ribs = mesh(new THREE.CylinderGeometry(.118, .09, .46, 18, 1, false), torso, 0, .26, 0, chest);
-  ribs.scale.set(1, 1, .76);
-  for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(.017, 8, 6), skin, 0, .1 + i * .085, -.075 + i * .008, chest);
-  // ===== كتف مايل =====
+  const chest = new THREE.Group(); chest.position.set(0, 1.06, 0); g.add(chest);
+  {
+    const prof = [[.155, .02], [.185, .18], [.225, .45], [.235, .72], [.205, .92], [.185, 1.06], [.20, 1.24], [.205, 1.40], [.10, 1.44]];
+    const pts = prof.map(q => new THREE.Vector2(q[0], q[1] - 1.06));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), robeMat);
+    m.castShadow = true; m.frustumCulled = false; chest.add(m);
+  }
+  mk(new THREE.CylinderGeometry(.045, .05, .09, 10), 0, .40, 0, chest);
+  const head = new THREE.Group(); head.position.set(0, .50, 0); chest.add(head);
+  mk(new THREE.SphereGeometry(.105, 18, 14), 0, 0, 0, head);
+  mk(new THREE.SphereGeometry(.125, 18, 14, 0, Math.PI * 2, 0, Math.PI * .62), 0, .012, -.006, head);
+  mk(new THREE.CylinderGeometry(.115, .175, .26, 16, 1, true), 0, -.13, -.01, head);
+  mk(new THREE.SphereGeometry(.019, 10, 8), -.038, .01, .092, head).material = eyeM;
+  mk(new THREE.SphereGeometry(.019, 10, 8), .038, .01, .092, head).material = eyeM;
   const shG = [], elG = [];
   for (const s of [-1, 1]) {
-    const sy = s < 0 ? .49 : .455;
-    const _sx = s < 0 ? .152 : .152; // v163: كتاف أوضح بره الجلابية
-    limbIn(chest, [0, .55, .02], [s * .128, sy, .03], .04, .026, torso, 10);
-    const sh = grp(s * _sx, sy, .03, chest);
-    sh.rotation.z = s * .24; sh.rotation.x = s < 0 ? .06 : .1;
-    mesh(new THREE.SphereGeometry(.052, 10, 8), limbM, 0, 0, 0, sh);
-    mesh(new THREE.CylinderGeometry(.036, .045, .44, 9), limbM, 0, -.22, 0, sh);
-    const el = grp(0, -.44, 0, sh);
-    el.rotation.x = -.24;
-    mesh(new THREE.SphereGeometry(.036, 9, 7), limbM, 0, 0, 0, el);
-    mesh(new THREE.CylinderGeometry(.028, .034, .46, 9), limbM, 0, -.23, 0, el);
-    const hand = grp(0, -.46, 0, el);
-    mesh(new THREE.BoxGeometry(.042, .075, .026), limbM, 0, -.036, .004, hand);
-    for (let f = 0; f < 3; f++) {
-      const fg = grp((f - 1) * .015, -.075, .004, hand);
-      fg.rotation.x = -.5 - f * .12;
-      mesh(new THREE.CylinderGeometry(.006, .005, .052, 6), limbM, 0, -.026, 0, fg);
-      const fg2 = grp(0, -.052, 0, fg); fg2.rotation.x = -.55;
-      mesh(new THREE.CylinderGeometry(.0045, .0035, .042, 6), limbM, 0, -.021, 0, fg2);
-    }
-    const th = grp(.022, -.03, -.01, hand); th.rotation.set(-.3, 0, -.7);
-    mesh(new THREE.CylinderGeometry(.006, .005, .05, 6), limbM, 0, -.025, 0, th);
-    shG.push(sh); elG.push(el);
+    const sh = new THREE.Group(); sh.position.set(s * .175, .34, 0); chest.add(sh); shG.push(sh);
+    mk(new THREE.CylinderGeometry(.052, .046, .30, 10), 0, -.15, 0, sh);
+    const el = new THREE.Group(); el.position.set(0, -.30, 0); sh.add(el); elG.push(el);
+    mk(new THREE.CylinderGeometry(.044, .036, .26, 10), 0, -.13, 0, el);
+    mk(new THREE.SphereGeometry(.042, 10, 8), 0, -.28, 0, el);
   }
-  // ===== رقبة وراس =====
-  limbIn(chest, [0, .48, -.03], [0, .63, .07], .038, .03, limbM);
-  const head = grp(0, .7, .09, chest);
-  head.rotation.set(.2, 0, .18); head.scale.set(.94, .92, .94);
-  const skull = mesh(new THREE.SphereGeometry(.098, 16, 12), skin, 0, 0, 0, head);
-  skull.scale.set(.86, 1.18, .92);
-  mesh(new THREE.CylinderGeometry(.055, .042, .12, 12), skin, 0, -.085, .012, head);
-  for (const s of [-1, 1]) {
-    const sock = mesh(new THREE.SphereGeometry(.05, 14, 12), dark, s * .042, .006, .054, head);
-    sock.scale.set(1.12, .95, .95);
-    mesh(new THREE.SphereGeometry(.012, 12, 10), eyeM, s * .042, .004, .099, head);
-    const brow = mesh(new THREE.BoxGeometry(.064, .015, .024), dark, s * .042, .05, .078, head);
-    brow.rotation.z = s * .22;
-  }
-  const nose = mesh(new THREE.ConeGeometry(.016, .045, 8), skin, 0, -.022, .088, head);
-  nose.rotation.x = 1.35;
-  const mouthM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 });
-  const mouth = mesh(new THREE.BoxGeometry(.1, .115, .055), mouthM, 0, -.082, .056, head);
-  mouth.rotation.x = .14;
-  for (let i = 0; i < 4; i++) {
-    const t = mesh(new THREE.BoxGeometry(.009, .014, .006), toothM, -.034 + i * .0226, -.05, .081, head);
-    t.scale.set(1.35, 1.9, 1);
-  }
-  // ===== قماش منحني حوالين الجسم =====
-  const panel = (parent, rad, h, y, t0, tl, zs, mat) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.06, h, 10, 1, true, t0, tl), mat);
-    m.position.set(0, y, 0); m.scale.set(1, 1, zs); m.castShadow = true; parent.add(m); return m;
-  };
-  panel(chest, .132, .42, .3, .35, 1.15, .84, cloth);
-  panel(chest, .134, .34, .26, 1.75, .95, .82, cloth2);
-  panel(chest, .13, .46, .31, 2.95, 1.1, .84, cloth);
-  panel(chest, .135, .28, .2, 4.3, .9, .82, cloth2);
-  panel(chest, .131, .4, .28, 5.4, 1.05, .83, cloth);
-  panel(g, .118, .3, 1.15, .2, 1.2, .86, cloth2);
-  panel(g, .12, .34, 1.13, 1.6, 1.1, .85, cloth);
-  panel(g, .116, .26, 1.17, 3.1, 1.15, .86, cloth2);
-  panel(g, .121, .32, 1.14, 4.5, 1.0, .85, cloth);
-  for (let i = 0; i < 9; i++) {
-    const a2 = i / 9 * 6.28 + .2;
-    const m = mesh(new THREE.ConeGeometry(.028, .09 + (i % 4) * .04, 4), i % 2 ? cloth : cloth2, Math.cos(a2) * .115, .99 - (i % 3) * .02, Math.sin(a2) * .115 * .85);
-    m.rotation.set(Math.PI, a2, .05);
-  }
-  // ===== v119: جلابية بلدية — الشبح بقى له جسم إنسان لابس مش مانيكان =====
-  {
-    const robeM = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-    const robe = new THREE.Mesh(new THREE.CylinderGeometry(.163, .3, 1.2, 20, 6, true), robeM);
-    robe.position.set(0, .63, 0); robe.castShadow = true; g.add(robe);
-    // v132: طيّات قماش + حافة مش مستقيمة (كان مخروط أملس لامع)
-    { const rg = robe.geometry, pa = rg.attributes.position;
-      for (let i = 0; i < pa.count; i++) {
-        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), rad = Math.hypot(x, z);
-        if (rad < .01) continue;
-        const a = Math.atan2(z, x);
-        const f = 1 + Math.sin(a * 9 + y * 1.7) * .055 + Math.sin(a * 5 - .9) * .03 + Math.sin(a * 15 + 2) * .012;
-        pa.setX(i, x * f); pa.setZ(i, z * f);
-        if (y < -.5) pa.setY(i, y + Math.sin(a * 6 + .4) * .022);
-      }
-      rg.computeVertexNormals(); }
-    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(.178, .168, .24, 18, 1, true), robeM);
-    yoke.position.set(0, 1.32, 0); yoke.castShadow = true; g.add(yoke);
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(.198, .198, .06, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1 }));
-    belt.position.set(0, 1.06, 0); g.add(belt);
-    for (const sg of shG) {
-      const sl = new THREE.Mesh(new THREE.CylinderGeometry(.055, .085, .38, 12, 1, true), robeM);
-      sl.position.set(0, -.17, 0); sl.castShadow = true; sg.add(sl);
-    }
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(.052, .072, .12, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, side: THREE.DoubleSide }));
-    collar.position.set(0, .69, .06); collar.rotation.x = .2; chest.add(collar);
-  }
-  // ===== v132: ظل ملامسة + طرحة سودا (الشبح كان كورة سودا لازقة في الأرض) =====
-  {
-    const sc = document.createElement('canvas'); sc.width = sc.height = 64;
-    const sx = sc.getContext('2d');
-    const rg2 = sx.createRadialGradient(32, 32, 1, 32, 32, 31);
-    rg2.addColorStop(0, 'rgba(0,0,0,.78)'); rg2.addColorStop(.38, 'rgba(0,0,0,.46)');
-    rg2.addColorStop(.7, 'rgba(0,0,0,.14)'); rg2.addColorStop(1, 'rgba(0,0,0,0)');
-    sx.fillStyle = rg2; sx.fillRect(0, 0, 64, 64);
-    const csh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02),
-      new THREE.MeshBasicMaterial({ map: tex(sc), transparent: true, depthWrite: false, opacity: .92 }));
-    csh.rotation.x = -Math.PI / 2; csh.position.set(0, .014, .03); csh.renderOrder = 3; g.add(csh);
-    const hoodM = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(.126, 18, 14, Math.PI / 2 + .6, Math.PI * 2 - 1.2, 0, Math.PI * .82), hoodM);
-    hood.position.set(0, .015, -.008); hood.scale.set(1, 1.12, 1.06); hood.castShadow = true; head.add(hood);
-    const drape = new THREE.Mesh(new THREE.CylinderGeometry(.12, .205, .48, 16, 2, true), hoodM);
-    drape.position.set(0, -.25, -.04); drape.rotation.x = -.1; drape.castShadow = true; head.add(drape);
-    skull.material = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0 });
-  }
-  // v163: الوش كان غامق خالص والعينين مش باينة — نور خفيف من تحت الوش زي انعكاس الموبايل
-  {
-    const fl = new THREE.PointLight(0xffe2b8, 1.35, 2.6, 2);
-    fl.position.set(0, -.16, .26); head.add(fl);
-    const eyeGlow = new THREE.PointLight(0xff3a18, .55, 1.4, 2);
-    eyeGlow.position.set(0, .0, .16); head.add(eyeGlow);
-  }
-  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   g.userData = { chest, head, headYaw: 0, hips, knees, shL: shG[0], shR: shG[1], elL: elG[0], elR: elG[1], phase: 0, t: 0, blink: 0, gone: 0 };
   return g;
 }
