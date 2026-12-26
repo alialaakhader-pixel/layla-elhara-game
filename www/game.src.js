@@ -1644,7 +1644,7 @@ function buildWatcher() {
   mk(new THREE.SphereGeometry(.019, 10, 8), .038, .01, .092, head).material = eyeM;
   const shG = [], elG = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(s * .175, .34, 0); chest.add(sh); shG.push(sh);
+    const sh = new THREE.Group(); sh.position.set(s * .215, .34, 0); sh.rotation.z = -s * .10; chest.add(sh); shG.push(sh);
     mk(new THREE.CylinderGeometry(.052, .046, .30, 10), 0, -.15, 0, sh);
     const el = new THREE.Group(); el.position.set(0, -.30, 0); sh.add(el); elG.push(el);
     mk(new THREE.CylinderGeometry(.044, .036, .26, 10), 0, -.13, 0, el);
