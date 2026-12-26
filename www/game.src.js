@@ -3921,7 +3921,9 @@ function showLevelCard(LV) {
   showLevelCard._t = setTimeout(() => c.classList.remove('show'), 4600);
 }
 function openGate() {
-  if ((S.level || 0) !== 6 && (S.keys || 0) < 4) { say(`الباب مقفول — ناقصك ${4 - (S.keys || 0)} مفاتيح`, 4000); burst(.35, .2, 600, 'lowpass'); return; }
+  // v178: المستوى ٥ (المقابر) مفيش فيه مفاتيح خالص — البوابة بتفتح بالحجاب، وإلا اللاعب بيتقفل للأبد
+  const _noKeysLvl = (S.level || 0) === 4;
+  if (!_noKeysLvl && (S.level || 0) !== 6 && (S.keys || 0) < 4) { say(`الباب مقفول — ناقصك ${4 - (S.keys || 0)} مفاتيح`, 4000); burst(.35, .2, 600, 'lowpass'); return; }
   S.gOpen = true; gateCol.x0 = 1e9; gateCol.x1 = 1e9 + 1; gateMesh.position.y = 12; gateLight.color.set(0x66ff88);
   say((S.level || 0) === 6 ? 'البوابة اتفتحت بجد المرة دي... اجري ومتبصش وراك!' : 'البوابة الشرقية اتفتحت، اجري!', 6000); speak('اجري');
 }
