@@ -4453,7 +4453,20 @@ function sfxSpatial(x, z, dur, vol, freq, type) {
   const dx = x - S.pos.x, dz = z - S.pos.z, d = Math.hypot(dx, dz);
   const g = AC.createGain(); g.gain.value = vol / (1 + d * .16);
   let node = g;
-  if (AC.createStereoPanner) { const pan = AC.createStereoPanner(); const rel = Math.atan2(dx, dz) - (S.yaw + Math.PI); pan.pan.value = Math.max(-1, Math.min(1, Math.sin(rel))); g.connect(pan); node = pan; }
+  // v151: HRTF بدل البان البسيط — الصوت بيبقى له مكان حقيقي حوالين اللاعب (اتجاه + تأخير بين الودانين)
+  // الفوليوم لسه بالمعادلة فوق، فالـpanner على rolloff 0 عشان ميزودش تخفيض تاني.
+  if (AC.createPanner) {
+    try {
+      const pn = AC.createPanner();
+      pn.panningModel = 'HRTF'; pn.distanceModel = 'linear';
+      pn.refDistance = 1; pn.maxDistance = 1000; pn.rolloffFactor = 0;
+      pn.positionX.value = x; pn.positionY.value = 1; pn.positionZ.value = z;
+      g.connect(pn); node = pn;
+      window.__hrtf = (window.__hrtf || 0) + 1;
+    } catch (e) {
+      if (AC.createStereoPanner) { const pan = AC.createStereoPanner(); const rel = Math.atan2(dx, dz) - (S.yaw + Math.PI); pan.pan.value = Math.max(-1, Math.min(1, Math.sin(rel))); g.connect(pan); node = pan; }
+    }
+  } else if (AC.createStereoPanner) { const pan = AC.createStereoPanner(); const rel = Math.atan2(dx, dz) - (S.yaw + Math.PI); pan.pan.value = Math.max(-1, Math.min(1, Math.sin(rel))); g.connect(pan); node = pan; }
   node.connect(master);
   const src = AC.createBufferSource(); src.buffer = window._noise; src.loop = true;
   const f = AC.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq || 320;
@@ -4796,6 +4809,14 @@ function update(dt) {
   }
   taskTick(dt); phoneTick(dt); ghostBrainTick(dt); atmoTick(dt, dist); tensionTick(dt, dist); ghostStepTick(dt, dist);
   scareTick(dt); perfTick(dt); farFigTick(dt); watchTick(dt); followTick(dt); noiseTick(dt, speed, wantRun); stormTick(dt);
+  // v151: ودنة اللعبة بتتحرك مع اللاعب — من غير ده الـHRTF بيبقى ثابت ومش بيدور
+  if (AC && AC.listener) {
+    try {
+      const L = AC.listener, fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+      if (L.positionX) { L.positionX.value = S.pos.x; L.positionY.value = 1.65; L.positionZ.value = S.pos.z; L.forwardX.value = fx; L.forwardY.value = 0; L.forwardZ.value = fz; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+      else if (L.setPosition) { L.setPosition(S.pos.x, 1.65, S.pos.z); L.setOrientation(fx, 0, fz, 0, 1, 0); }
+    } catch (e) { }
+  }
   if (droneG) { const _A = SCENE_AUD[curScene] || SCENE_AUD.hara; droneG.gain.value = _A.d + S.danger * .28; windG.gain.value = _A.w * (0.45 + WIND.strength * .42) + (WIND.gusting ? .035 : 0); }
   if (breathG) breathG.gain.value = (SCENE_AUD[curScene] || SCENE_AUD.hara).b + .015 + S.danger * S.danger * .55 + (1 - (S.stam || 1)) * .12 + (speed > 2.4 ? .05 : 0);
   musicTick(dt); ambTick(dt); horrorTick(dt); sceneTick(dt); keyTick(dt); tvTick(dt);
