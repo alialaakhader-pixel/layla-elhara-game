@@ -1783,9 +1783,218 @@ function buildWatcher() {
   g.userData = { chest, head, headYaw: 0, hips, knees, shL: shG[0], shR: shG[1], elL: elG[0], elR: elG[1], phase: 0, t: 0, blink: 0, gone: 0 };
   return g;
 }
+// ===== v164: الواقف بجسم حقيقي (موديل مرجّل) + جلابية قماش + طرحة =====
+// الموديل Michelle.glb (three.js examples) — بنلبسه جلابية أبيض/كريمي وطرحة سودا ونقص الكشكول.
+let dressedFig = null, dressedTry = null;
+function buildDressedFigure(root) {
+  const o = root;
+  o.updateMatrixWorld(true);
+  let bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3());
+  o.scale.multiplyScalar(1.72 / (sz.y || 1)); o.updateMatrixWorld(true);
+  bb = new THREE.Box3().setFromObject(o); const c0 = bb.getCenter(new THREE.Vector3());
+  o.position.x -= c0.x; o.position.z -= c0.z; o.position.y -= bb.min.y; o.updateMatrixWorld(true);
+  const bones = {}; o.traverse(n => { if (n.isBone) bones[n.name] = n; });
+  const B = n => bones['mixamorig' + n];
+  const skinM = new THREE.MeshStandardMaterial({ color: 0x3a332c, roughness: .9, metalness: 0, emissive: 0x0a0908, emissiveIntensity: .5 });
+  const robeM = new THREE.MeshStandardMaterial({ color: 0xE8E2D4, roughness: .97, metalness: 0, side: THREE.DoubleSide, emissive: 0x24211c, emissiveIntensity: .5 });
+  const tarhaM = new THREE.MeshStandardMaterial({ color: 0x0f1013, roughness: .99, metalness: 0, side: THREE.DoubleSide });
+  const faceM = new THREE.MeshStandardMaterial({ color: 0x2b2521, roughness: .92, metalness: 0 });
+  o.traverse(n => { if (n.isMesh || n.isSkinnedMesh) { n.material = skinM; n.castShadow = true; n.frustumCulled = false; } });
+  let sm = null; o.traverse(n => { if (n.isSkinnedMesh && !sm) sm = n; });
+  const skel = sm.skeleton, bi = n => skel.bones.findIndex(x => x.name === 'mixamorig' + n);
+  // ١) قص الكشكول: مركز الراس من وسيط فيرتكسات عظمة الراس
+  {
+    const pos = sm.geometry.attributes.position, si = sm.geometry.attributes.skinIndex, sw = sm.geometry.attributes.skinWeight;
+    const hIdx = bi('Head'), idxs = [];
+    for (let i = 0; i < pos.count; i++) {
+      let best = 0, bw = -1;
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } }
+      if (best === hIdx && bw > .5) idxs.push(i);
+    }
+    const xs = [], ys = [], zs = [];
+    for (const i of idxs) { xs.push(pos.getX(i)); ys.push(pos.getY(i)); zs.push(pos.getZ(i)); }
+    const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    const hv = new THREE.Vector3(med(xs), med(ys), med(zs)), v = new THREE.Vector3();
+    for (const i of idxs) {
+      v.fromBufferAttribute(pos, i); const d = v.distanceTo(hv);
+      if (d > .105) { v.sub(hv).multiplyScalar(.105 / d).add(hv); pos.setXYZ(i, v.x, v.y, v.z); }
+    }
+    pos.needsUpdate = true; sm.geometry.computeBoundingSphere();
+  }
+  // ٢) نزّل الدراعين: بنجرب زوايا ونختار اللي بتنزل الإيد لأوطى نقطة
+  const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+  const bpos = n => { const v = new THREE.Vector3(); B(n).getWorldPosition(v); return v; };
+  const solveAbout = (boneName, axis, from, to, score) => {
+    const bn = B(boneName), q0 = bn.quaternion.clone();
+    let best = 0, bestS = -1e9;
+    for (let a = from; a <= to + 1e-9; a += .1) {
+      bn.quaternion.copy(q0); bn.rotateOnWorldAxis(axis, a); o.updateMatrixWorld(true);
+      const s = score();
+      if (s > bestS) { bestS = s; best = a; }
+    }
+    bn.quaternion.copy(q0); bn.rotateOnWorldAxis(axis, best); o.updateMatrixWorld(true);
+    return best;
+  };
+  ['Left', 'Right'].forEach(sd => {
+    solveAbout(sd + 'Arm', X, -1.7, 1.7, () => -bpos(sd + 'Hand').y);
+    solveAbout(sd + 'ForeArm', X, -1.7, 1.7, () => -bpos(sd + 'Hand').y);
+    const sx = bpos('Hips').x, sgn = (sd === 'Left' ? 1 : -1);
+    solveAbout(sd + 'Arm', Z, -.4, .4, () => (bpos(sd + 'Hand').x - sx) * sgn);
+  });
+  o.updateMatrixWorld(true);
+  // ٣) الطرحة والوش
+  const addTo = (bone, geo, mat, pos, rot) => {
+    const g = new THREE.Group(); bone.add(g);
+    const ws = new THREE.Vector3(); bone.getWorldScale(ws); g.scale.setScalar(1 / (ws.x || 1));
+    const m = new THREE.Mesh(geo, mat);
+    if (pos) m.position.set(pos[0], pos[1], pos[2]);
+    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+    m.castShadow = true; m.frustumCulled = false; g.add(m); return m;
+  };
+  const head = B('Head');
+  addTo(head, new THREE.SphereGeometry(.172, 26, 20, 0, Math.PI * 2, 0, Math.PI * .72), tarhaM, [0, .052, -.014]);
+  addTo(head, new THREE.CylinderGeometry(.140, .180, .235, 26, 3, true), tarhaM, [0, -.105, -.008]);
+  addTo(head, new THREE.SphereGeometry(.120, 22, 18, 0, Math.PI * 2, 0, Math.PI * .66), faceM, [0, -.004, .036], [.12, 0, 0]);
+  // ٤) الجلابية: جروب على الحوض بيتحدث كل فريم من عضم الرجلين
+  const R = 12, S = 30, rTop = .160, rBot = .285;
+  const hipG = new THREE.Group(); B('Hips').add(hipG);
+  const wsH = new THREE.Vector3(); B('Hips').getWorldScale(wsH); hipG.scale.setScalar(1 / (wsH.x || 1));
+  const pos = new Float32Array(R * S * 3), idx = [], metaA = [], metaU = [];
+  for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) { metaA.push(i / S * Math.PI * 2); metaU.push(j / (R - 1)); }
+  for (let j = 0; j < R - 1; j++) for (let i = 0; i < S; i++) {
+    const a1 = j * S + i, b1 = j * S + (i + 1) % S, c1 = (j + 1) * S + i, d1 = (j + 1) * S + (i + 1) % S;
+    idx.push(a1, b1, c1, b1, d1, c1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const skirt = new THREE.Mesh(geo, robeM); skirt.frustumCulled = false; skirt.castShadow = true; hipG.add(skirt);
+  const V = new THREE.Vector3(), hipW = new THREE.Vector3(), neckW = new THREE.Vector3();
+  const lfW = new THREE.Vector3(), rfW = new THREE.Vector3(), luW = new THREE.Vector3(), ruW = new THREE.Vector3();
+  const upV = new THREE.Vector3(), latV = new THREE.Vector3(), fwdV = new THREE.Vector3(), cen = new THREE.Vector3(), hemC = new THREE.Vector3();
+  const GL = (bone, out) => { bone.getWorldPosition(out); return hipG.worldToLocal(out); };
+  const skirtTick = () => {
+    hipG.updateMatrixWorld(true);
+    GL(B('Hips'), hipW); GL(B('Neck'), neckW);
+    GL(B('LeftFoot'), lfW); GL(B('RightFoot'), rfW);
+    GL(B('LeftUpLeg'), luW); GL(B('RightUpLeg'), ruW);
+    upV.copy(neckW).sub(hipW).normalize();
+    latV.copy(luW).sub(ruW).normalize();
+    fwdV.crossVectors(upV, latV).normalize();
+    const tTop = -.04, tBot = -(hipW.distanceTo(lfW) * .94);
+    hemC.copy(lfW).add(rfW).multiplyScalar(.5).addScaledVector(upV, .06);
+    for (let n = 0; n < metaU.length; n++) {
+      const u = metaU[n], a2 = metaA[n];
+      cen.copy(hipW).addScaledVector(upV, tTop + (tBot - tTop) * u);
+      cen.lerp(hemC, Math.pow(u, 1.5) * .75);
+      const rr = (rTop + (rBot - rTop) * Math.pow(u, .8)) * (1 + Math.sin(a2 * 9 + u * 7) * .035 + Math.sin(a2 * 5 - u * 5) * .02);
+      V.copy(cen).addScaledVector(latV, Math.cos(a2) * rr).addScaledVector(fwdV, Math.sin(a2) * rr);
+      pos[n * 3] = V.x; pos[n * 3 + 1] = V.y; pos[n * 3 + 2] = V.z;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals(); geo.computeBoundingSphere();
+  };
+  skirtTick();
+  // ٥) الأكمام والبودي: أسطوانات في العالم الأول وبعدها attach على العظمة
+  const mkSeg = (boneA, boneB, r1, r2) => {
+    const a1 = new THREE.Vector3(), b1 = new THREE.Vector3();
+    boneA.getWorldPosition(a1); boneB.getWorldPosition(b1);
+    const d = b1.clone().sub(a1), L = Math.max(.06, d.length());
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, L * 1.06, 14, 1, true), robeM);
+    m.position.copy(a1).addScaledVector(d, .5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    m.frustumCulled = false; m.castShadow = true;
+    o.add(m); o.updateMatrixWorld(true); boneA.attach(m);
+    return m;
+  };
+  ['Left', 'Right'].forEach(sd => {
+    const p = new THREE.Vector3(); B(sd + 'Arm').getWorldPosition(p);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(.088, 14, 10), robeM);
+    m.position.copy(p); m.frustumCulled = false; m.castShadow = true;
+    o.add(m); o.updateMatrixWorld(true); B(sd + 'Arm').attach(m);
+  });
+  mkSeg(B('LeftArm'), B('LeftForeArm'), .092, .076);
+  mkSeg(B('LeftForeArm'), B('LeftHand'), .076, .062);
+  mkSeg(B('RightArm'), B('RightForeArm'), .092, .076);
+  mkSeg(B('RightForeArm'), B('RightHand'), .076, .062);
+  {
+    const chest = new THREE.Vector3(), hipP = new THREE.Vector3();
+    B('Spine1').getWorldPosition(chest); B('Hips').getWorldPosition(hipP);
+    const up = chest.clone().sub(hipP).normalize();
+    const topP = chest.clone().addScaledVector(up, .10);
+    const d = topP.clone().sub(hipP), L = Math.max(.1, d.length());
+    const bod = new THREE.Mesh(new THREE.CylinderGeometry(.126, .158, L * 1.06, 20, 1, true), robeM);
+    bod.position.copy(hipP).addScaledVector(d, .5);
+    bod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    bod.frustumCulled = false; bod.castShadow = true;
+    o.add(bod); o.updateMatrixWorld(true); B('Spine1').attach(bod);
+  }
+  // ٦) أوضاع العضم الأساسية (بنلف حوالينها كل فريم)
+  const names = ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'Head', 'Spine1'];
+  const base = {};
+  for (const n of names) { const b = B(n); if (b) base[n] = b.quaternion.clone(); }
+  const g = new THREE.Group();
+  g.add(o);
+  g.userData = { root: o, bones: bones, B: B, base, skirtTick, phase: 0, t: 0 };
+  return g;
+}
+const DRESSED_X = new THREE.Vector3(1, 0, 0), DRESSED_Y = new THREE.Vector3(0, 1, 0);
+const _dq = new THREE.Quaternion();
+function dressedRot(U, name, axis, ang) {
+  const b = U.B(name), q0 = U.base[name];
+  if (!b || !q0) return;
+  _dq.setFromAxisAngle(axis, ang);
+  b.quaternion.copy(q0).multiply(_dq);
+}
+function dressedTick(dt, hears, phase, headYaw) {
+  const D = dressedFig; if (!D) return;
+  const U = D.userData; U.t += dt;
+  const ph = phase || 0;
+  const s1 = Math.sin(ph), s2 = Math.sin(ph + Math.PI);
+  if (hears) {
+    dressedRot(U, 'LeftUpLeg', DRESSED_X, s1 * .42);
+    dressedRot(U, 'RightUpLeg', DRESSED_X, s2 * .30);
+    dressedRot(U, 'LeftLeg', DRESSED_X, -Math.max(0, -s1) * .55);
+    dressedRot(U, 'RightLeg', DRESSED_X, -Math.max(0, -s2) * .34);
+    dressedRot(U, 'LeftArm', DRESSED_X, -s1 * .18);
+    dressedRot(U, 'RightArm', DRESSED_X, -s2 * .18);
+  } else {
+    const rest = Math.sin(U.t * .9);
+    dressedRot(U, 'LeftUpLeg', DRESSED_X, .03);
+    dressedRot(U, 'RightUpLeg', DRESSED_X, -.02);
+    dressedRot(U, 'LeftLeg', DRESSED_X, rest * .012);
+    dressedRot(U, 'RightLeg', DRESSED_X, 0);
+    dressedRot(U, 'LeftArm', DRESSED_X, Math.sin(U.t * .8) * .03);
+    dressedRot(U, 'RightArm', DRESSED_X, Math.sin(U.t * .75 + 1) * .03);
+  }
+  dressedRot(U, 'Head', DRESSED_Y, (headYaw || 0) * .55);
+  U.skirtTick();
+}
+function loadDressedWatcher() {
+  if (dressedTry) return dressedTry;
+  console.log('dressed: start load');
+  dressedTry = new Promise(res => {
+    try {
+      new GLTFLoader().load('Michelle.glb', g => {
+        try { const f = buildDressedFigure(g.scene); dressedFig = f; window.__dressedOK = true; console.log('dressed: built ok'); res(f); }
+        catch (e) { console.log('dressed build failed', e && e.message); res(null); }
+      }, undefined, e => { console.log('dressed load failed', (e && e.message) || String(e)); res(null); });
+    } catch (e) { console.log('dressed throw', e && e.message); res(null); }
+  });
+  return dressedTry;
+}
+function attachDressed(g) {
+  loadDressedWatcher().then(f => {
+    if (!f || !g) return;
+    for (const c of g.children.slice()) if (c !== f) g.remove(c);
+    g.add(f);
+    window.__dressedOK = true;
+  });
+}
+
 function preloadWatcher() {
   if (WATCH) return;
-  try { const g = buildWatcher(); g.visible = false; scene.add(g); WATCH = g; }
+  try { const g = buildWatcher(); g.visible = false; scene.add(g); WATCH = g; attachDressed(g); }
   catch (e) { console.log('watcher build failed', e); }
 }
 
@@ -5078,6 +5287,7 @@ function watchPose(dt, d, dx, dz, hears) {
     U.elL.rotation.x = -.24; U.elR.rotation.x = -.24;
     WATCH.position.y = Math.sin(U.t * 1.55) * .008;
   }
+  if (dressedFig && dressedFig.parent) dressedTick(dt, hears, U.phase, U.headYaw);
 }
 let watchPhase = 'quiet', watchPhaseT = 26, watchSeenT = 0, watchStepPh = 0, watchBreathT = 0, watchHeartT = 0, watchMoves = 0;
 // v118: gaze lock. It stands dead still while you look at it and closes the moment your eyes leave.
