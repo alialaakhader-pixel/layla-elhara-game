@@ -1,0 +1,194 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#b4b8c0;overflow:hidden}#st{position:fixed;left:8px;top:8px;color:#111;font:12px monospace;white-space:pre;background:#ffffffcc;padding:4px}</style></head>
+<body><div id="st">loading…</div>
+<script type="module">
+import * as THREE from './three.module.min.js';
+import { GLTFLoader } from './GLTFLoader.js';
+const q=new URLSearchParams(location.search);
+const side=q.get('side')==='1';
+const W=innerWidth,H=innerHeight;
+const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(W,H); r.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(r.domElement);
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0xb4b8c0);
+const cam=new THREE.PerspectiveCamera(32,W/H,.1,100);
+sc.add(new THREE.HemisphereLight(0xffffff,0x707680,2.4));
+const k=new THREE.DirectionalLight(0xffffff,2.6); k.position.set(4,7,6); sc.add(k);
+const fl=new THREE.DirectionalLight(0xdfe8ff,1.1); fl.position.set(-5,3,-4); sc.add(fl);
+const rim=new THREE.DirectionalLight(0xffd9b0,1.6); rim.position.set(-2,5,-6); sc.add(rim);
+const GL=new GLTFLoader(); const L=f=>new Promise((res,rej)=>GL.load(f,res,undefined,rej));
+L('Michelle.glb').then(m=>{
+  const o=m.scene; sc.add(o); o.updateMatrixWorld(true);
+  let b=new THREE.Box3().setFromObject(o), sz=b.getSize(new THREE.Vector3());
+  o.scale.multiplyScalar(1.72/sz.y); o.updateMatrixWorld(true);
+  b=new THREE.Box3().setFromObject(o); const c0=b.getCenter(new THREE.Vector3());
+  o.position.x-=c0.x; o.position.z-=c0.z; o.position.y-=b.min.y; o.updateMatrixWorld(true);
+  const bones={}; o.traverse(n=>{ if(n.isBone) bones[n.name]=n; });
+  const B=n=>bones['mixamorig'+n];
+  const skinM=new THREE.MeshStandardMaterial({color:0x7a6a58,roughness:.85,metalness:0});
+  const robeM=new THREE.MeshStandardMaterial({color:0xE8E2D4,roughness:.97,metalness:0,side:THREE.DoubleSide});
+  const tarhaM=new THREE.MeshStandardMaterial({color:0x0f1013,roughness:.99,metalness:0,side:THREE.DoubleSide});
+  const faceM=new THREE.MeshStandardMaterial({color:0x2b2521,roughness:.92,metalness:0});
+  o.traverse(n=>{ if(n.isMesh||n.isSkinnedMesh){ n.material=skinM; } });
+  let sm=null; o.traverse(n=>{ if(n.isSkinnedMesh&&!sm) sm=n; });
+  const skel=sm.skeleton, bi=n=>skel.bones.findIndex(x=>x.name==='mixamorig'+n);
+  // ١) قص الكشكول: مركز الراس من وسيط فيرتكسات عظمة الراس نفسها
+  let nCut=0;
+  {
+    const pos=sm.geometry.attributes.position, si=sm.geometry.attributes.skinIndex, sw=sm.geometry.attributes.skinWeight;
+    const hIdx=bi('Head');
+    const idxs=[];
+    for(let i=0;i<pos.count;i++){
+      let best=0,bw=-1; for(let k=0;k<4;k++){ const w=sw.getComponent(i,k); if(w>bw){bw=w;best=si.getComponent(i,k);} }
+      if(best===hIdx && bw>0.5) idxs.push(i);
+    }
+    const xs=[],ys=[],zs=[];
+    for(const i of idxs){ xs.push(pos.getX(i)); ys.push(pos.getY(i)); zs.push(pos.getZ(i)); }
+    const med=(a)=>{ a.sort((p1,p2)=>p1-p2); return a[a.length>>1]; };
+    const hv2=new THREE.Vector3(med(xs),med(ys),med(zs)), v=new THREE.Vector3();
+    for(const i of idxs){
+      v.fromBufferAttribute(pos,i); const d=v.distanceTo(hv2);
+      if(d>0.105){ v.sub(hv2).multiplyScalar(0.105/d).add(hv2); pos.setXYZ(i,v.x,v.y,v.z); nCut++; }
+    }
+    pos.needsUpdate=true; sm.geometry.computeBoundingSphere();
+  }
+  // ٢) وضع واقف طبيعي: نزّل الدراعين من T-pose بالاتجاه
+  const aim=(bn,cn,tgt)=>{
+    const b=B(bn), c=B(cn); if(!b||!c) return;
+    const wb=new THREE.Vector3(), wc=new THREE.Vector3();
+    b.getWorldPosition(wb); c.getWorldPosition(wc);
+    const cur=wc.clone().sub(wb).normalize(), t=tgt.clone().normalize();
+    const ax=new THREE.Vector3().crossVectors(cur,t);
+    if(ax.length()<1e-4) return;
+    ax.normalize();
+    const ang=Math.acos(Math.min(1,Math.max(-1,cur.dot(t))));
+    b.rotateOnWorldAxis(ax,-ang); o.updateMatrixWorld(true);
+  };
+  const X=new THREE.Vector3(1,0,0), Z=new THREE.Vector3(0,0,1);
+  const bpos=(n)=>{ const v=new THREE.Vector3(); B(n).getWorldPosition(v); return v; };
+  const handYOf=(sd)=>bpos(sd+'Hand').y;
+  const solveAbout=(boneName,axis,from,to,score)=>{
+    const bn=B(boneName), q0=bn.quaternion.clone();
+    let best=0,bestS=-1e9;
+    for(let a=from;a<=to+1e-9;a+=0.1){
+      bn.quaternion.copy(q0); bn.rotateOnWorldAxis(axis,a); o.updateMatrixWorld(true);
+      const sc2=score();
+      if(sc2>bestS){bestS=sc2;best=a;}
+    }
+    bn.quaternion.copy(q0); bn.rotateOnWorldAxis(axis,best); o.updateMatrixWorld(true);
+    return best;
+  };
+  const solved=[];
+  ['Left','Right'].forEach(sd=>{
+    const a1=solveAbout(sd+'Arm',X,-1.7,1.7,()=>-handYOf(sd));
+    const a2=solveAbout(sd+'ForeArm',X,-1.7,1.7,()=>-handYOf(sd));
+    const sx=bpos('Hips').x, sgn=(sd==='Left'?1:-1);
+    const a3=solveAbout(sd+'Arm',Z,-0.4,0.4,()=>(bpos(sd+'Hand').x-sx)*sgn);
+    solved.push(sd+' u'+a1.toFixed(1)+' f'+a2.toFixed(1)+' s'+a3.toFixed(1)+' y'+handYOf(sd).toFixed(2));
+  });
+  o.updateMatrixWorld(true);
+  // ٣) قماش مربوط بالعظام
+  const addTo=(bone,geo,mat,pos,rot)=>{
+    const g=new THREE.Group(); bone.add(g);
+    const ws=new THREE.Vector3(); bone.getWorldScale(ws); g.scale.setScalar(1/(ws.x||1));
+    const mesh=new THREE.Mesh(geo,mat);
+    if(pos) mesh.position.set(...pos); if(rot) mesh.rotation.set(...rot);
+    g.add(mesh); return mesh;
+  };
+  const head=B('Head');
+  addTo(head,new THREE.SphereGeometry(.172,26,20,0,Math.PI*2,0,Math.PI*.72),tarhaM,[0,.052,-.014]);
+  addTo(head,new THREE.CylinderGeometry(.140,.180,.235,26,3,true),tarhaM,[0,-.105,-.008]);
+  addTo(head,new THREE.SphereGeometry(.104,20,16,0,Math.PI*2,0,Math.PI*.62),faceM,[0,-.002,.042],[.12,0,0]);
+  // ٤) الجلابية: جروب على الحوض بمقياس متر + تحديث كل فريم من عضم الرجلين
+  const R=12,S=30, rTop=0.160, rBot=0.285;
+  const hipG=new THREE.Group(); B('Hips').add(hipG);
+  const wsH=new THREE.Vector3(); B('Hips').getWorldScale(wsH); hipG.scale.setScalar(1/(wsH.x||1));
+  const pos=new Float32Array(R*S*3), idx=[], metaA=[], metaU=[];
+  for(let j=0;j<R;j++) for(let i2=0;i2<S;i2++){ metaA.push(i2/S*Math.PI*2); metaU.push(j/(R-1)); }
+  for(let j=0;j<R-1;j++) for(let i2=0;i2<S;i2++){
+    const a1=j*S+i2, b1=j*S+(i2+1)%S, c1=(j+1)*S+i2, d1=(j+1)*S+(i2+1)%S;
+    idx.push(a1,b1,c1, b1,d1,c1);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setIndex(idx);
+  const skirt=new THREE.Mesh(geo,robeM); skirt.frustumCulled=false; hipG.add(skirt);
+  const V=new THREE.Vector3(), hipW=new THREE.Vector3(), neckW=new THREE.Vector3();
+  const lfW=new THREE.Vector3(), rfW=new THREE.Vector3(), luW=new THREE.Vector3(), ruW=new THREE.Vector3();
+  const upV=new THREE.Vector3(), latV=new THREE.Vector3(), fwdV=new THREE.Vector3(), cen=new THREE.Vector3(), hemC=new THREE.Vector3();
+  const GL=(bone,out)=>{ bone.getWorldPosition(out); return hipG.worldToLocal(out); };
+  window.__skirtTick=()=>{
+    hipG.updateMatrixWorld(true);
+    GL(B('Hips'),hipW); GL(B('Neck'),neckW);
+    GL(B('LeftFoot'),lfW); GL(B('RightFoot'),rfW);
+    GL(B('LeftUpLeg'),luW); GL(B('RightUpLeg'),ruW);
+    upV.copy(neckW).sub(hipW).normalize();
+    latV.copy(luW).sub(ruW).normalize();
+    fwdV.crossVectors(upV,latV).normalize();
+    const tTop=-0.04, tBot=-(hipW.distanceTo(lfW)*0.94);
+    hemC.copy(lfW).add(rfW).multiplyScalar(0.5).addScaledVector(upV,0.06);
+    for(let n=0;n<metaU.length;n++){
+      const u=metaU[n], a2=metaA[n];
+      cen.copy(hipW).addScaledVector(upV,tTop+(tBot-tTop)*u);
+      cen.lerp(hemC,Math.pow(u,1.5)*0.75);
+      const rr=(rTop+(rBot-rTop)*Math.pow(u,0.8))*(1+Math.sin(a2*9+u*7)*0.035+Math.sin(a2*5-u*5)*0.02);
+      V.copy(cen).addScaledVector(latV,Math.cos(a2)*rr).addScaledVector(fwdV,Math.sin(a2)*rr);
+      pos[n*3]=V.x; pos[n*3+1]=V.y; pos[n*3+2]=V.z;
+    }
+    geo.attributes.position.needsUpdate=true;
+    geo.computeVertexNormals(); geo.computeBoundingSphere();
+  };
+  window.__skirtTick();
+  // الكم: أسطوانة مربوطة بالعظمة نفسها، محسوبة في العالم الأول وبعدها attach
+  const mkSeg=(boneA,boneB,r1,r2)=>{
+    const a1=new THREE.Vector3(), b1=new THREE.Vector3();
+    boneA.getWorldPosition(a1); boneB.getWorldPosition(b1);
+    const d=b1.clone().sub(a1); const L=Math.max(0.06,d.length());
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,L*1.06,14,1,true),robeM);
+    m.position.copy(a1).addScaledVector(d,0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());
+    m.frustumCulled=false;
+    sc.add(m); sc.updateMatrixWorld(true); boneA.attach(m);
+    return m;
+  };
+  const shL=new THREE.Mesh(new THREE.SphereGeometry(0.088,14,10),robeM);
+  const shR=new THREE.Mesh(new THREE.SphereGeometry(0.088,14,10),robeM);
+  [[shL,'Left'],[shR,'Right']].forEach(([m,sd])=>{
+    const p=new THREE.Vector3(); B(sd+'Arm').getWorldPosition(p); m.position.copy(p); m.frustumCulled=false;
+    sc.add(m); sc.updateMatrixWorld(true); B(sd+'Arm').attach(m);
+  });
+  // بودي الجلابية: من الصدر للحوض
+  {
+    const chest=new THREE.Vector3(), hipP=new THREE.Vector3();
+    B('Spine1').getWorldPosition(chest); B('Hips').getWorldPosition(hipP);
+    const up=chest.clone().sub(hipP).normalize();
+    const topP=chest.clone().addScaledVector(up,0.10);
+    const d=topP.clone().sub(hipP), L=Math.max(0.1,d.length());
+    const bod=new THREE.Mesh(new THREE.CylinderGeometry(0.126,0.152,L*1.02,20,1,true),robeM);
+    bod.position.copy(hipP).addScaledVector(d,0.5);
+    bod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());
+    bod.frustumCulled=false; sc.add(bod); sc.updateMatrixWorld(true); B('Spine1').attach(bod);
+  }
+  const slL=mkSeg(B('LeftArm'),B('LeftForeArm'),0.092,0.076);
+  const slL2=mkSeg(B('LeftForeArm'),B('LeftHand'),0.076,0.062);
+  const slR=mkSeg(B('RightArm'),B('RightForeArm'),0.092,0.076);
+  const slR2=mkSeg(B('RightForeArm'),B('RightHand'),0.076,0.062);
+  b=new THREE.Box3().setFromObject(sm); const c2=b.getCenter(new THREE.Vector3());
+  { const pa=sm.geometry.attributes.position, si2=sm.geometry.attributes.skinIndex, sw2=sm.geometry.attributes.skinWeight;
+    let nan=0, far=-1, farD=0, farBone='', farPos='';
+    const bb=new THREE.Box3(); const tv=new THREE.Vector3();
+    for(let i=0;i<pa.count;i++){ const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);
+      if(!isFinite(x)||!isFinite(y)||!isFinite(z)){ nan++; continue; }
+      tv.set(x,y,z); bb.expandByPoint(tv);
+      const d=Math.max(Math.abs(x),Math.abs(y),Math.abs(z));
+      if(d>farD){ farD=d; far=i; let best=0,bw=-1; for(let k=0;k<4;k++){ const w=sw2.getComponent(i,k); if(w>bw){bw=w;best=si2.getComponent(i,k);} } farBone=(skel.bones[best]&&skel.bones[best].name)||('idx'+best); farPos=x.toFixed(2)+','+y.toFixed(2)+','+z.toFixed(2); }
+    }
+    window.__nan=nan; window.__far='far='+farD.toFixed(2)+' i'+far+' '+farBone+' @'+farPos+' bb='+bb.min.toArray().map(v=>v.toFixed(2)).join(',')+'..'+bb.max.toArray().map(v=>v.toFixed(2)).join(',');
+  }
+  const h=b.getSize(new THREE.Vector3()).y, dist=h*2.25;
+
+  if(side) cam.position.set(c2.x+dist,c2.y+h*.03,c2.z); else cam.position.set(c2.x+h*.22,c2.y+h*.03,c2.z+dist);
+  cam.lookAt(c2.x,c2.y,c2.z);
+  document.getElementById('st').textContent='fix='+window.__nFix+' nan='+window.__nan+' '+window.__far+' '+(side?'side':'front');
+  window.__ready=1;
+  const loop=()=>{ window.__skirtTick(); r.render(sc,cam); requestAnimationFrame(loop); }; loop();
+}).catch(e=>{document.getElementById('st').textContent='ERR '+(e&&e.message||e);});
+</script></body></html>

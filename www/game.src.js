@@ -3872,6 +3872,7 @@ function updHud() { const LV = LEVELS[S.level || 0]; if (S.shorts) { $('hTal').t
 
 function resetGame() {
   S.hp = 100; S.inv = 0; S.hidden = false; S.seenHide = false; S.sleeping = false; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; updHp();
+  S.watchHits = 0; S.qChT = -999; S.qGood = 0;
   S.pos.set(START.x, 1.65, START.z); S.yaw = -Math.PI / 4 * 0 + Math.PI / 2 * 0; S.pitch = 0; S.crouch = false; S.crouchTgl = false; S.eye = 1.65; const _cb = $('crouchBtn'); if (_cb) _cb.classList.remove('on'); if (S.cans == null) S.cans = 3; S.got = 0; S.keys = 0; S.gOpen = false; S.over = false; S.stam = 1; S.t = 0; S.scare = 0; J.st = 0; J.next = 28; jumper.visible = false;
   talismans.forEach(t => { t.got = false; t.m.visible = true; });
   RISE.st = 0; RISE.t = 0; if (riseG) { scene.remove(riseG); riseG = null; } crackM.visible = false; moundM.scale.set(1, 0, 1); risePts.userData.life.fill(0); risePts.visible = false;
@@ -5304,6 +5305,23 @@ function pickStepSide() {
   } catch (e) { }
   return Math.random() < .5 ? -1 : 1;
 }
+function watchCatchPlayer() {
+  WATCH.visible = false; watchCatch = 1.6; watchMoves = 0;
+  watchFear = 1; S.scare = 1; S.shake = 1; S.danger = 1;
+  S.watchHits = (S.watchHits || 0) + 1;
+  const _wdmg = 34 + Math.min(2, S.watchHits - 1) * 16;
+  S.hp = Math.max(0, (S.hp == null ? 100 : S.hp) - _wdmg);
+  try { updHp(); } catch (e) {}
+  if (typeof scream === 'function') scream();
+  if (S.hp <= 0) { say('إيدها على كتفك... ومش هتسيبك تاني', 3200); endGame(false); return; }
+  say(S.watchHits > 1 ? 'تاني! إيدها على كتفك — صحتك بتنهار' : 'إيدها على كتفك!', 2600);
+  const back = 20 + rr(0, 6);
+  const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+  let bx = S.pos.x - fx * back, bz = S.pos.z - fz * back;
+  if (!spotFree(bx, bz, .6)) { bx = S.pos.x + fx * back; bz = S.pos.z + fz * back; }
+  if (spotFree(bx, bz, .6)) WATCH.position.set(bx, 0, bz);
+  if (AC) { tone(26, 1.9, 'sine', .05); sfxNoise(1.2, .028, 150, 'bandpass', .5); }
+}
 function watchTick(dt) {
   if (!S.run || !WATCH || S.over) return;
   const U = WATCH.userData;
@@ -5370,6 +5388,8 @@ function watchTick(dt) {
     return;
   }
   // hunt — it freezes under your gaze and closes the moment your eyes leave it
+  // v176: اللمسة بقت ممكنة — لو وصل لمسافة اللمس بيمسكك حتى وهو في نص نظرك
+  if (d < 2.6 && !watchNoHide) { watchCatchPlayer(); return; }
   WATCH.rotation.y = Math.atan2(-dx, -dz);
   const gaze = seen && d < 24;
   if (gaze) {
@@ -5409,21 +5429,7 @@ function watchTick(dt) {
     if (d < 20) { const want = Math.min(.95, (20 - d) / 20 + noise * .2); watchFear += (want - watchFear) * Math.min(1, dt * 1.6); }
     if (d < 12) S.san = Math.max(0, (S.san == null ? 100 : S.san) - dt * 1.7 * noise);
   }
-  if (d < 2.6 && !watchNoHide) {
-    WATCH.visible = false; watchCatch = 1.6; watchMoves = 0;
-    watchFear = 1; S.scare = 1; S.shake = 1; S.danger = 1;
-    S.hp = Math.max(5, (S.hp == null ? 100 : S.hp) - 34);
-    try { updHp(); } catch (e) {}
-    if (typeof scream === 'function') scream();
-    say('إيدها على كتفك!', 2600);
-    const back = 20 + rr(0, 6);
-    const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
-    let bx = S.pos.x - fx * back, bz = S.pos.z - fz * back;
-    if (!spotFree(bx, bz, .6)) { bx = S.pos.x + fx * back; bz = S.pos.z + fz * back; }
-    if (spotFree(bx, bz, .6)) WATCH.position.set(bx, 0, bz);
-    if (AC) { tone(26, 1.9, 'sine', .05); sfxNoise(1.2, .028, 150, 'bandpass', .5); }
-    return;
-  }
+  if (d < 2.6 && !watchNoHide) { watchCatchPlayer(); return; }
   if (d < 5 && noise > .85 && Math.random() < .35 * dt * 4 && !watchNoHide) {
     WATCH.visible = false; watchCatch = 1.1;
     const back = 5.5 + rr(0, 1.6);
@@ -5642,7 +5648,7 @@ function campaignTick(dt) {
 
 function frame() {
   const dt = Math.min(clock.getDelta(), .1) * (window.__timeScale || 1); // __timeScale للقياس بس (افتراضي 1)
-  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } } }
+  if (S.run) { S.fpsT = (S.fpsT || 0) + dt; S.fpsN = (S.fpsN || 0) + 1; if (S.fpsT > 4) { const fps = S.fpsN / S.fpsT; S.fpsT = 0; S.fpsN = 0; const order = ['low', 'medium', 'high', 'ultra']; const ci = order.indexOf(curQual); if (fps < 24 && ci > 0) { applyQuality(order[ci - 1]); S.qChT = S.t; S.qGood = 0; say('خفّضنا الجودة تلقائيًا عشان السلاسة'); } else if (fps > 52 && ci < order.length - 1 && S.t - (S.qChT || -999) > 45) { S.qGood = (S.qGood || 0) + 1; if (S.qGood >= 2) { applyQuality(order[ci + 1]); S.qChT = S.t; S.qGood = 0; } } else if (fps < 45) S.qGood = 0; } }
   if (S.run && !TUN.waitResume) update(dt);
   campaignTick(dt);
   if (S.run) cullTick(dt);

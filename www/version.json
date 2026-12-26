@@ -1,6 +1,6 @@
 {
-  "v": 175,
-  "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v175/layla-elhara.apk",
-  "notes": "v175: طبقة همس بعيد في الأصوات الجوّية + الوحش بيظهر في كل مستوى (تصليح شرط __presMode) + الوحش ست بجلابية سودا بعينين حمرا + المستويات ٥/٦/٧ اتأكدنا إن بواباتها ومهامها بتشتغل.",
-  "version": 175
+  "v": 176,
+  "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v176/layla-elhara.apk",
+  "notes": "v176: الوحش بقى خطر حقيقي — كل لمسة بتنقص صحتك أكتر (٣٤ ثم ٥٠ ثم ٦٦) والتالتة بتقتلك وترجع المستوى من أوله. + الجودة بترجع ترفع لوحدها لو الموبايل سريع (مش بتنزل وتقعد).",
+  "version": 176
 }
