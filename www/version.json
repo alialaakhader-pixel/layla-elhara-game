@@ -1,6 +1,6 @@
 {
-  "v": 183,
+  "v": 184,
   "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v183/layla-elhara.apk",
-  "notes": "v183: نص مهمة المستوى ٣ بقى بيقول زرار «انحناء» بدل (C) — الزرار موجود على التليفون وبينزّل الكاميرا. + حجابين في ٢/٣/٤/٥.",
-  "version": 183
+  "notes": "v184: حجاب المدرسة التاني اتزوّق مكان مفتوح (كان جوه حيطة). + زرار «انحناء» في نص مهمة المستوى ٣.",
+  "version": 184
 }

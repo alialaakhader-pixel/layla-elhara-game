@@ -2329,7 +2329,7 @@ const specials = new Set(['1,2', '0,5', '4,1', '5,4']);
 // v153: حجاب المستوى الأول كان على ١٣٠ متر من نقطة البداية (أبعد حجاب في اللعبة بالضعف —
 // التاني أبعد واحد ٧١ متر). اللاعب كان بيمشي ٦٥ ثانية على شارع فاضي قبل أول هدف.
 const talismanSpots = [[SCH.x - 4, SCH.z - 5], [KHA.x + 3, KHA.z - 3], [GRA.x - 3, GRA.z - 1], [CEM.x + 3, CEM.z + 3.5], [streetC[2], streetC[0]], [120, 13],
-  [SCH.x + 9, SCH.z + 8], [GRA.x + 8, GRA.z + 7], [CEM.x - 12, CEM.z + 12], [KHA.x + 9, KHA.z + 6]];
+  [SCH.x + 7, SCH.z - 8], [GRA.x + 8, GRA.z + 7], [CEM.x - 12, CEM.z + 12], [KHA.x + 9, KHA.z + 6]];
 
 
 
