@@ -3304,11 +3304,25 @@ function spatialOut(x, z, vol) {
   const dx = x - S.pos.x, dz = z - S.pos.z, d = Math.hypot(dx, dz);
   const g = AC.createGain(); g.gain.value = vol / (1 + d * .14);
   let node = g;
-  if (AC.createStereoPanner) {
+  // v152: ده المسار اللي كل أحداث الرعب بتمر منه (همسة/صرخة/ضحكة/خبط) وكان لسه بان بسيط
+  // من غير HRTF ولا فلتر مسافة — يعني أهم الأصوات كانت مسطحة. بقى زي sfxSpatial بالظبط.
+  const lp2 = AC.createBiquadFilter(); lp2.type = 'lowpass'; lp2.Q.value = .7;
+  lp2.frequency.value = Math.max(600, Math.min(12000, 9000 - d * 240));
+  g.connect(lp2); node = lp2;
+  if (AC.createPanner) {
+    try {
+      const pn = AC.createPanner();
+      pn.panningModel = 'HRTF'; pn.distanceModel = 'linear';
+      pn.refDistance = 1; pn.maxDistance = 1000; pn.rolloffFactor = 0;
+      pn.positionX.value = x; pn.positionY.value = 1; pn.positionZ.value = z;
+      node.connect(pn); node = pn;
+      window.__hrtf2 = (window.__hrtf2 || 0) + 1;
+    } catch (e) { }
+  } else if (AC.createStereoPanner) {
     const pan = AC.createStereoPanner();
     const rel = Math.atan2(dx, dz) - (S.yaw + Math.PI);
     pan.pan.value = Math.max(-1, Math.min(1, Math.sin(rel)));
-    g.connect(pan); node = pan;
+    node.connect(pan); node = pan;
   }
   node.connect(master);
   return g;
