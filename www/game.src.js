@@ -3928,6 +3928,8 @@ function startLevel(i) {
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   if (LV.end === 'tunnel') openTunnelExit();
   skelReset();
+  // v172: الواقف يبدأ من جديد في كل مستوى — شرط __presMode كان بيمنع ظهوره خالص
+  try { watchPhase = 'quiet'; watchPhaseT = rr(9, 15); watchCool = 6; if (WATCH) WATCH.visible = false; } catch (e) { }
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
   S.lure = { st: 0, t: 0, cd: 5 }; S.gy = 0; S.zoneBack = null; S.san = 100; S.stareT = 0; S.sanWarn = 0; S.sanT = 4; if (mGhost) mGhost.visible = false; if (typeof lureLight !== 'undefined') lureLight.visible = false;
   showLevelCard(LV);
@@ -5309,7 +5311,7 @@ function watchTick(dt) {
   const noise = watchNoiseLevel();
   watchPhaseT -= dt;
   if (watchPhase === 'quiet') {
-    if (watchPhaseT <= 0 && !S.hidden && !S.sleeping && (window.__presMode || 'own') !== 'own') { if (watchSpawn(rr(17, 22))) { watchPhase = 'tease'; watchPhaseT = rr(8, 14); watchSeenT = 0; } else watchPhaseT = 4; }
+    if (watchPhaseT <= 0 && !S.hidden && !S.sleeping && (window.__presMode || 'on') !== 'off') { if (watchSpawn(rr(17, 22))) { watchPhase = 'tease'; watchPhaseT = rr(8, 14); watchSeenT = 0; } else watchPhaseT = 4; }
     return;
   }
   if (!WATCH.visible) { watchPhase = 'quiet'; watchPhaseT = rr(20, 34); return; }
