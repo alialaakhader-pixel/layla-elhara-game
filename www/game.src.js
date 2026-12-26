@@ -3991,6 +3991,7 @@ function collide(p, r) {
 function endGame(win, fromNet) {
   if (!fromNet) NET.send({ t: 'end', win });
   S.over = true; S.run = false; S.retryLevel = win ? 0 : (S.level || 0); if (document.pointerLockElement) document.exitPointerLock();
+  try { if (DBGH) DBGH.style.display = 'none'; } catch (e) { }
   $('over').style.display = 'flex'; $('hud').style.display = 'none'; $('stam').style.display = 'none'; $('mini').style.display = 'none'; $('hpw').style.display = 'none'; $('hideov').style.display = 'none'; $('sleepov').style.opacity = 0; $('act').style.display = 'none'; $('joy').style.display = $('run').style.display = 'none';
   let t = win ? 'نجيت... المرة دي' : 'خلصت عليك';
   let pr = win ? 'عديت البوابة وسمعتها بتصرخ وراك. بس الحارة عمرها ما بتنسى حد.' : 'ماكنش المفروض تبصلها. الحارة ابتلعتك زي اللي قبلك.';
