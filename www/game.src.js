@@ -5363,7 +5363,11 @@ function campaignTick(dt) {
         if (AC) { try { sfxSpatial(px, pz, .8, .18, 240, 'bandpass'); } catch (e) { } }
       } else if (okp) {
         WATCH.position.set(px, 0, pz); WATCH.visible = true;
-        watchPhase = 'peek'; watchPhaseT = rr(4, 6); watchSeenT = 0; watchQuiet = 0;
+        // v157: الرهبة العالية كانت بتقرّب الشبح بس مش بتطوّل قعدته — بقى يقعد أطول ويهمس لو الخوف عالي
+        const _dgn = Math.min(1, (S.danger || 0) / .5);
+        watchPhase = 'peek'; watchPhaseT = rr(4, 6) * (1 + .7 * _dgn); watchSeenT = 0; watchQuiet = 0;
+        if (_dgn > .7 && AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .9, .25, 1200, 'bandpass'); } catch (e) { } }
+        try { if (!window.__beatLog || window.__beatLog.length < 400) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), peekDur: +watchPhaseT.toFixed(1), dg: +(S.danger || 0).toFixed(2) }); } catch (e) { }
         S.fearAdd = Math.min(.55, (S.fearAdd || 0) + .22); S.danger = Math.max(S.danger || 0, S.fearAdd);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
         try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), lvl: S.level || 0, night: isNight(DN.hour) ? 1 : 0, los: S.presLOS }); } catch (e) { }
