@@ -2217,7 +2217,9 @@ const CEM = { x: blockCenters[4], z: blockCenters[3] };
   const mx = cx + 3, mz = cz + 3.5; shell(mx, mz, 5, 5, 3.4, plasters.stone, { w: [{ p: 0, w: 1.5 }] }); floorPlane(mx, mz, 4.6, 4.6, new THREE.MeshStandardMaterial({ map: floorTexF('#2a2a28', '#222220'), roughness: .8 })); addBox(mx + 1, mz, 1, 2, plasters.stone, .8);
   ilamp(mx, 2.6, mz, true); const cl = new THREE.PointLight(0x66ffa0, 6, 22, 2); cl.position.set(cx, 3, cz); scene.add(cl); }
 const specials = new Set(['1,2', '0,5', '4,1', '5,4']);
-const talismanSpots = [[SCH.x - 4, SCH.z - 5], [KHA.x + 3, KHA.z - 3], [GRA.x - 3, GRA.z - 1], [CEM.x + 3, CEM.z + 3.5], [streetC[5], streetC[0]], [120, 13]];
+// v153: حجاب المستوى الأول كان على ١٣٠ متر من نقطة البداية (أبعد حجاب في اللعبة بالضعف —
+// التاني أبعد واحد ٧١ متر). اللاعب كان بيمشي ٦٥ ثانية على شارع فاضي قبل أول هدف.
+const talismanSpots = [[SCH.x - 4, SCH.z - 5], [KHA.x + 3, KHA.z - 3], [GRA.x - 3, GRA.z - 1], [CEM.x + 3, CEM.z + 3.5], [streetC[2], streetC[0]], [120, 13]];
 
 
 
