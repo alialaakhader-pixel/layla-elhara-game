@@ -23,14 +23,14 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.38;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(0x120c14);
 scene.background = FOG;
 scene.fog = new THREE.FogExp2(0x08060b, 0.052);
-const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(76, 1, 0.1, 400);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 const vmScene = new THREE.Scene();
@@ -722,7 +722,7 @@ woodChair(22.2, -50.6, 1.2); woodChair(-49.2, -22.6, -0.6);
 { const g = new THREE.BufferGeometry(); const p = []; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, e = rr(.1, 1.4); p.push(Math.cos(a) * Math.cos(e) * 300, Math.sin(e) * 300, Math.sin(a) * Math.cos(e) * 300); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbbc8ff, size: 1.2, fog: false }))); }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 12), new THREE.MeshBasicMaterial({ color: 0xe8e4d0, fog: false })); moon.position.set(-120, 160, -200); scene.add(moon);
 const moonLight = new THREE.DirectionalLight(0x93b2ff, .84); moonLight.position.set(-120, 160, -200); scene.add(moonLight);
-const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .55); scene.add(hemiL);
+const hemiL = new THREE.HemisphereLight(0x2a3a5c, 0x141010, .58); scene.add(hemiL);
 // ---------- v75: صبح وليل (٧ أيام جوه اللعبة) + انعكاسات ----------
 const DN = freshDayNight();
 const sunLight = new THREE.DirectionalLight(0xffdfae, 0);
@@ -4837,7 +4837,7 @@ function update(dt) {
   S.eye = (S.eye == null ? 1.65 : S.eye) + ((S.crouch ? 1.02 : 1.65) - (S.eye == null ? 1.65 : S.eye)) * Math.min(1, dt * 8);
   camera.position.set(S.pos.x, (S.gy || 0) + S.eye + Math.sin(S.bob * 2) * bobA * bobK * (S.crouch ? .4 : 1) - S.fovK * .035, S.pos.z);
   camera.rotation.set(S.pitch + Math.sin(S.bob * 2) * .004 * S.fovK, S.yaw, Math.sin(S.bob) * (.006 + S.fovK * .011) * bobK);
-  { const fovT = 72 + S.fovK * 9; if (Math.abs(camera.fov - fovT) > .05) { camera.fov = fovT; camera.updateProjectionMatrix(); } }
+  { const fovT = 76 + S.fovK * 9; if (Math.abs(camera.fov - fovT) > .05) { camera.fov = fovT; camera.updateProjectionMatrix(); } }
   // ghost AI
   const dx = S.pos.x - ghost.position.x, dz = S.pos.z - ghost.position.z; const dist = Math.hypot(dx, dz);
   let mdx = dx, mdz = dz, mdist = dist;
