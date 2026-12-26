@@ -1,6 +1,6 @@
 {
   "v": 175,
-  "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v171/layla-elhara.apk",
-  "notes": "v175: طبقة همس بعيد جديدة في الأصوات الجوّية لكل المستويات الليلية + الوحش بيظهر في كل مستوى والخوف بيتحرك مع القرب.",
+  "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v175/layla-elhara.apk",
+  "notes": "v175: طبقة همس بعيد في الأصوات الجوّية + الوحش بيظهر في كل مستوى (تصليح شرط __presMode) + الوحش ست بجلابية سودا بعينين حمرا + المستويات ٥/٦/٧ اتأكدنا إن بواباتها ومهامها بتشتغل.",
   "version": 175
 }
