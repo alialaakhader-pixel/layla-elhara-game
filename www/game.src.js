@@ -2329,7 +2329,7 @@ const specials = new Set(['1,2', '0,5', '4,1', '5,4']);
 // v153: حجاب المستوى الأول كان على ١٣٠ متر من نقطة البداية (أبعد حجاب في اللعبة بالضعف —
 // التاني أبعد واحد ٧١ متر). اللاعب كان بيمشي ٦٥ ثانية على شارع فاضي قبل أول هدف.
 const talismanSpots = [[SCH.x - 4, SCH.z - 5], [KHA.x + 3, KHA.z - 3], [GRA.x - 3, GRA.z - 1], [CEM.x + 3, CEM.z + 3.5], [streetC[2], streetC[0]], [120, 13],
-  [SCH.x + 9, SCH.z + 8], [GRA.x + 8, GRA.z + 7], [CEM.x - 12, CEM.z + 12]];
+  [SCH.x + 9, SCH.z + 8], [GRA.x + 8, GRA.z + 7], [CEM.x - 12, CEM.z + 12], [KHA.x + 9, KHA.z + 6]];
 
 
 
@@ -3151,7 +3151,7 @@ function riseTick(dt) { if (!RISE.st) return; RISE.t += dt; const t = RISE.t;
 
 // ---------- talismans ----------
 const talismans = [];
-const TAL_MODE = { 6: 'dark', 7: 'hide', 8: 'fast' };
+const TAL_MODE = { 6: 'dark', 7: 'hide', 8: 'fast', 9: 'crouch' };
 const tPositions = talismanSpots.map(p => [p[0], p[1]]);
 // battery pickups
 const batSpots = [[-52, -13], [-39, 52], [26, -39], [39, 26], [-13, 13], [13, 65], [90, 13], [131, 13]];
@@ -3648,6 +3648,7 @@ function startChant(idx) { if (!S.run || S.over || S.chant) return;
   if (md === 'fast') { const t = talismans[idx]; if (t) attractGhost(t.m.position.x, t.m.position.z, 'الحجاب ده سحبها عليك — اخلص بسرعة!'); say('بسرعة! الحجاب ده سمعته وجاية', 3000); }
   else if (md === 'dark') say('اطفي الكشاف (F) واقراها في الضلمة', 3200);
   else if (md === 'hide') say('ادخل مخبى واقراها من جواه', 3200);
+  else if (md === 'crouch') say('انزل على ركبك (C) واقراها وانت مبطّط', 3200);
   else say('اتلو الحجاب... واقف مكانك', 2600); }
 // ---------- SFX: كل الأصوات مولّدة برمجيًا بـ WebAudio (مفيش ملفات صوت) ----------
 function env(g, t0, a, d, peak) { g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0008, t0 + a + d); }
@@ -3900,7 +3901,7 @@ const LEVELS = [
   { n: 'المستوى 2 — المدرسة المهجورة', obj: 'حجابين في المدرسة: واحد في الفصل وواحد في الضلمة (اطفي الكشاف)', need: 2, ts: [0, 6], spawn: SPAWN.l3, yaw: Math.PI, gs: 1.16, drain: .55, end: 'next',
     fog: [0x0c0b10, .045], skel: false,
     story: 'المدرسة اللي ولعت سنة ٩٣. السبورة لسه مكتوبة، والحجاب في آخر الفصل.' },
-  { n: 'المستوى 3 — الخرابة', obj: 'حجاب في الخرابة', need: 1, ts: [1], spawn: SPAWN.l2, gs: 1.2, drain: .52, end: 'next',
+  { n: 'المستوى 3 — الخرابة', obj: 'حجابين في الخرابة: واحد جوه وواحد تقراها وانت مبطّط (C)', need: 2, ts: [1, 9], spawn: SPAWN.l2, gs: 1.24, drain: .56, end: 'next',
     fog: [0x120c0c, .048], skel: false,
     story: 'الخرابة اللي ورا بيت ستك. اللي كان ساكن فيها مطلعش منها.' },
   { n: 'المستوى 4 — بيت الست', obj: 'حجابين في بيت الست: واحد في الأوضة وواحد تقراها وانت مختبي', need: 2, ts: [2, 7], spawn: SPAWN.l3, yaw: Math.PI, gs: 1.38, drain: .6, end: 'next',
@@ -5115,8 +5116,8 @@ function update(dt) {
     else if (Math.hypot(S.pos.x - C.x, S.pos.z - C.z) > 1.1) { S.chant = null; say('التلاوة اتقطعت! لازم تفضل واقف', 2600); }
     else { const _md = TAL_MODE[C.idx] || 'still';
       C.hintT = Math.max(0, (C.hintT || 0) - dt);
-      const _ok = _md === 'hide' ? !!S.hidden : _md === 'dark' ? !phTorch : true;
-      if (!_ok) { if (!(C.hintT > 0)) { C.hintT = 4.5; say(_md === 'dark' ? 'الكشاف شغال — اطفيه واقراها في الضلمة' : 'لازم تكون مختبي وانت بتقراها', 3200); } }
+      const _ok = _md === 'hide' ? !!S.hidden : _md === 'dark' ? !phTorch : _md === 'crouch' ? !!S.crouchTgl : true;
+      if (!_ok) { if (!(C.hintT > 0)) { C.hintT = 4.5; say(_md === 'dark' ? 'الكشاف شغال — اطفيه واقراها في الضلمة' : _md === 'crouch' ? 'انزل على ركبك (C) واقراها وانت مبطّط' : 'لازم تكون مختبي وانت بتقراها', 3200); } }
       else C.t += dt; S.ritualNoise = Math.max(S.ritualNoise || 0, .6);
       const cb = $('chantb'); if (cb) cb.style.width = Math.min(100, C.t / C.need * 100).toFixed(1) + '%';
       if (Math.random() < dt * 7) tone(200 + C.t * 170, .13, 'triangle', .09);
