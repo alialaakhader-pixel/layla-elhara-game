@@ -1617,14 +1617,14 @@ function watcherLimbTex() {
 function buildWatcher() {
   const g = new THREE.Group();
   const skinT = watcherSkinTex();
-  const skin = new THREE.MeshStandardMaterial({ map: skinT, color: 0x6d6559, roughness: 1, metalness: 0, emissive: 0x1a1811, emissiveIntensity: .05 });
-  const limbM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x6a6354, roughness: 1, metalness: 0, emissive: 0x181610, emissiveIntensity: .05 });
-  const torso = new THREE.MeshStandardMaterial({ map: watcherTorsoTex(), color: 0x6d6559, roughness: 1, metalness: 0, emissive: 0x1a1811, emissiveIntensity: .05 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x7e7663, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x201e18, emissiveIntensity: .1 });
-  const cloth2 = new THREE.MeshStandardMaterial({ color: 0x6d6654, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1914, emissiveIntensity: .09 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 1, metalness: 0 });
+  const limbM = new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 1, metalness: 0 });
+  const torso = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, metalness: 0 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const cloth2 = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, metalness: 0, side: THREE.DoubleSide });
   const dark = new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 1, metalness: 0 });
-  const eyeM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, roughness: .4, emissive: 0xffe9a8, emissiveIntensity: 2.4 });
-  const toothM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 1 });
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0xff2020, roughness: .35, emissive: 0xff0a0a, emissiveIntensity: 5 });
+  const toothM = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1 });
   const UP = new THREE.Vector3(0, 1, 0);
   const grp = (px, py, pz, parent) => { const o = new THREE.Group(); o.position.set(px, py, pz); (parent || g).add(o); return o; };
   const mesh = (geo, mat, px, py, pz, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; (parent || g).add(m); return m; };
@@ -1729,7 +1729,7 @@ function buildWatcher() {
   }
   // ===== v119: جلابية بلدية — الشبح بقى له جسم إنسان لابس مش مانيكان =====
   {
-    const robeM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x8d8474, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1e1c15, emissiveIntensity: .12 });
+    const robeM = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
     const robe = new THREE.Mesh(new THREE.CylinderGeometry(.163, .3, 1.2, 20, 6, true), robeM);
     robe.position.set(0, .63, 0); robe.castShadow = true; g.add(robe);
     // v132: طيّات قماش + حافة مش مستقيمة (كان مخروط أملس لامع)
@@ -1745,13 +1745,13 @@ function buildWatcher() {
       rg.computeVertexNormals(); }
     const yoke = new THREE.Mesh(new THREE.CylinderGeometry(.178, .168, .24, 18, 1, true), robeM);
     yoke.position.set(0, 1.32, 0); yoke.castShadow = true; g.add(yoke);
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(.198, .198, .06, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x3b362c, roughness: 1 }));
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(.198, .198, .06, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1 }));
     belt.position.set(0, 1.06, 0); g.add(belt);
     for (const sg of shG) {
       const sl = new THREE.Mesh(new THREE.CylinderGeometry(.055, .085, .38, 12, 1, true), robeM);
       sl.position.set(0, -.17, 0); sl.castShadow = true; sg.add(sl);
     }
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(.052, .072, .12, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a453a, roughness: 1, side: THREE.DoubleSide }));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(.052, .072, .12, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, side: THREE.DoubleSide }));
     collar.position.set(0, .69, .06); collar.rotation.x = .2; chest.add(collar);
   }
   // ===== v132: ظل ملامسة + طرحة سودا (الشبح كان كورة سودا لازقة في الأرض) =====
@@ -1765,12 +1765,12 @@ function buildWatcher() {
     const csh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02),
       new THREE.MeshBasicMaterial({ map: tex(sc), transparent: true, depthWrite: false, opacity: .92 }));
     csh.rotation.x = -Math.PI / 2; csh.position.set(0, .014, .03); csh.renderOrder = 3; g.add(csh);
-    const hoodM = new THREE.MeshStandardMaterial({ color: 0x100f0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+    const hoodM = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1, metalness: 0, side: THREE.DoubleSide });
     const hood = new THREE.Mesh(new THREE.SphereGeometry(.126, 18, 14, Math.PI / 2 + .6, Math.PI * 2 - 1.2, 0, Math.PI * .82), hoodM);
     hood.position.set(0, .015, -.008); hood.scale.set(1, 1.12, 1.06); hood.castShadow = true; head.add(hood);
     const drape = new THREE.Mesh(new THREE.CylinderGeometry(.12, .205, .48, 16, 2, true), hoodM);
     drape.position.set(0, -.25, -.04); drape.rotation.x = -.1; drape.castShadow = true; head.add(drape);
-    skull.material = new THREE.MeshStandardMaterial({ color: 0x2c241a, roughness: 1, metalness: 0 });
+    skull.material = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0 });
   }
   // v163: الوش كان غامق خالص والعينين مش باينة — نور خفيف من تحت الوش زي انعكاس الموبايل
   {
@@ -6044,6 +6044,7 @@ preloadWatcher();
 if (params.has('jump')) J.next = .2;
 if (params.has('rise')) setTimeout(() => riseStart(), 600);
 if (params.has('clearfog')) mirrors.forEach(M => { M.fx.clearRect(0, 0, 128, 192); M.fogT.needsUpdate = true; });
+if (params.has('shotnight')) { setTimeout(() => { try { DN.hour = 23; dnApply(); const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); if (WATCH) { WATCH.position.set(S.pos.x + fx * 2.4, 0, S.pos.z + fz * 2.4); WATCH.visible = true; WATCH.rotation.y = Math.atan2(-fx, -fz); watchKeep = true; } if (!phTorch) phTorchToggle(); window.__timeScale = 10; setTimeout(() => { window.__timeScale = 1; }, 5000); } catch (e) { } }, 7000); }
 if (params.has('at')) { const [x, z, y] = params.get('at').split(',').map(Number); S.pos.set(x, 1.65, z); S.yaw = y || 0; ghost.position.set(x + 60, 0, z + 60); }
 if (params.has('showghost')) { J.st = 9; const a = S.yaw; jumper.position.set(S.pos.x - Math.sin(a) * 3.2, 0, S.pos.z - Math.cos(a) * 3.2); jumper.rotation.y = a + Math.PI; jumper.visible = true; ghost.position.set(S.pos.x - Math.sin(a + .5) * 6.5, 0, S.pos.z - Math.cos(a + .5) * 6.5); ghost.rotation.y = a + Math.PI; }
 

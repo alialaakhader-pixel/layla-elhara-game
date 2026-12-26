@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>waiting</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}iframe{border:0;display:block}</style></head>
+<body>
+<iframe id="f" width="960" height="540" src="index.html?auto&dbg=1&shot&shotnight=1"></iframe>
+<script>
+const f=document.getElementById('f');
+let sent=false;
+async function tick(){
+  try{
+    const w=f.contentWindow;
+    if(!sent && w && w.__game && w.__dressedOK){
+      sent=true;
+      await new Promise(r=>setTimeout(r,4500));
+      let data=null;
+      try{
+        const cv=w.document.querySelector('canvas');
+        data=cv.toDataURL('image/jpeg',0.93);
+      }catch(e){ data=null; }
+      if(data && data.length>2000){
+        await fetch('/shot?name=auto_shot.jpg',{method:'POST',body:data});
+        document.title='DONE';
+      } else {
+        document.title='NOCANVAS';
+      }
+      return;
+    }
+  }catch(e){}
+  setTimeout(tick,1500);
+}
+tick();
+</script></body></html>
