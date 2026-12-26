@@ -4679,60 +4679,7 @@ function tensionTick(dt, dist) {
   tone(base * 1.5, .5, 'triangle', .03 + dn * .06);
   if (dn > .65 && tensionI % 4 === 0) tone(932, .7, 'sine', .035, 880);
 }
-// ---------- v173: طبقات جوّية مولّدة بالكامل (كلاب بعيدة، همس، باب حديد، خطوات على الحصى) ----------
-let ambT = 10;
-function sfxBark() {
-  if (!AC) return;
-  for (let i = 0; i < 3; i++) {
-    const t0 = AC.currentTime + i * .22 + Math.random() * .06;
-    const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(340 - i * 22, t0);
-    o.frequency.exponentialRampToValueAtTime(175, t0 + .16);
-    f.type = 'bandpass'; f.frequency.value = 880; f.Q.value = 1.6;
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.045, t0 + .02);
-    g.gain.exponentialRampToValueAtTime(.001, t0 + .19);
-    o.connect(f).connect(g).connect(master); o.start(t0); o.stop(t0 + .24);
-  }
-}
-function sfxWhisper() {
-  if (!AC || !window._noise) return;
-  const t0 = AC.currentTime, dur = 1.6 + Math.random();
-  const s = AC.createBufferSource(); s.buffer = window._noise; s.loop = true;
-  const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1150, t0); f.Q.value = 6;
-  const g = AC.createGain();
-  g.gain.setValueAtTime(0, t0);
-  for (let i = 0; i < 6; i++) {
-    const tt = t0 + (dur / 6) * i;
-    g.gain.linearRampToValueAtTime(.018 + Math.random() * .028, tt + .12);
-    g.gain.linearRampToValueAtTime(.004, tt + .22);
-  }
-  g.gain.linearRampToValueAtTime(.001, t0 + dur);
-  f.frequency.linearRampToValueAtTime(680, t0 + dur);
-  s.connect(f).connect(g).connect(master); s.start(t0); s.stop(t0 + dur + .1);
-}
-function sfxCreak() {
-  if (!AC) return;
-  const t0 = AC.currentTime;
-  const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(185, t0); o.frequency.linearRampToValueAtTime(88, t0 + .9);
-  f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 9;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.045, t0 + .15); g.gain.exponentialRampToValueAtTime(.001, t0 + 1.0);
-  o.connect(f).connect(g).connect(master); o.start(t0); o.stop(t0 + 1.05);
-  sfxNoise(.5, .028, 2600, 'highpass', 1, .1);
-}
-function sfxFarSteps() {
-  for (let i = 0; i < 4; i++) sfxNoise(.16, .032, 420, 'lowpass', 1, i * .46 + Math.random() * .06);
-}
-function ambientTick(dt) {
-  if (!AC || !S.run || S.over) return;
-  ambT -= dt;
-  if (ambT > 0) return;
-  ambT = rr(9, 20) * (1 - Math.min(.55, S.danger || 0));
-  const a = Math.random();
-  if (a < .26) sfxBark(); else if (a < .52) sfxWhisper(); else if (a < .74) sfxCreak(); else sfxFarSteps();
-}
 function atmoTick(dt, dist) {
-  ambientTick(dt);
   const LV = LEVELS[S.level || 0];
   if (LV && scene.fog) scene.fog.density = LV.fog[1] * (1 + Math.sin(S.t * .07 + WIND.dir) * .1 + S.danger * .16 - Math.min(.18, WIND.strength * .022));
   S.blackT = (S.blackT == null ? 26 : S.blackT) - dt;
@@ -5515,7 +5462,7 @@ const campCats = [];
   }
 }
 function sfxMeow(vol) { if (!AC) return; const t0 = AC.currentTime; const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t0); o.frequency.linearRampToValueAtTime(880, t0 + .16); o.frequency.linearRampToValueAtTime(430, t0 + .5); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2.5; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .05, t0 + .08); g.gain.exponentialRampToValueAtTime(.001, t0 + .55); o.connect(f).connect(g).connect(master); o.start(t0); o.stop(t0 + .6); }
-function sfxBark() { if (!AC) return; for (let i = 0; i < 2 + ((Math.random() * 2) | 0); i++) { sfxNoise(.09, .05, 700, 'bandpass', 1.4, i * .22); sfxTone(180, .1, 'square', .028, 110, i * .22); } }
+function ambBark() { if (!AC) return; for (let i = 0; i < 2 + ((Math.random() * 2) | 0); i++) { sfxNoise(.09, .05, 700, 'bandpass', 1.4, i * .22); sfxTone(180, .1, 'square', .028, 110, i * .22); } }
 function sfxOwl() { if (!AC) return; sfxTone(392, .32, 'sine', .045, 370); sfxTone(392, .5, 'sine', .04, 349, .45); }
 function sfxClang() { if (!AC) return; sfxTone(1180, .8, 'triangle', .03, 1160); sfxTone(1760, .5, 'sine', .018, 1740, .02); sfxNoise(.12, .03, 2600, 'highpass', .8); }
 function sfxChime() { if (!AC) return; for (let i = 0; i < 4; i++) sfxTone([1568, 2093, 2637, 3136][i], .7, 'sine', .016, null, i * rr(.12, .3)); }
@@ -5647,7 +5594,7 @@ function campaignTick(dt) {
   if (CAMP.ambT <= 0) {
     CAMP.ambT = rr(14, 34);
     const roll = Math.random();
-    if (night && roll < .3) sfxBark();
+    if (night && roll < .3) ambBark();
     else if (night && roll < .5) sfxOwl();
     else if (roll < .68) sfxClang();
     else if (roll < .85) sfxChime();
