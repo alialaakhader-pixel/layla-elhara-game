@@ -5139,7 +5139,7 @@ function watchTick(dt) {
         return;
       }
     }
-    if (watchPhaseT <= 0 || d < 11) {
+    if (watchPhaseT <= 0 || d < 8) {
       WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(18, 30); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1;
       try { (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), gone: 1 }); } catch (e) { }
       // v140: مش مجرد ظهور — بعد ما يختفي بتبدأ خطوات تقرب من ناحية تانية
@@ -5331,7 +5331,7 @@ function campaignTick(dt) {
   }
   if (window.__presDiag && S.run && (S._dgT = (S._dgT || 0) + dt) > 5) {
     S._dgT = 0;
-    try { if (!window.__beatLog || window.__beatLog.length < 400) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(1), diag: 1, presT: +(S.presT == null ? -1 : S.presT).toFixed(1), vis: WATCH ? (WATCH.visible ? 1 : 0) : -1, ph: watchPhase, gs: S.gState || '', hid: S.hidden ? 1 : 0, slp: S.sleeping ? 1 : 0 }); } catch (e) { }
+    try { if (!window.__beatLog || window.__beatLog.length < 400) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(1), diag: 1, presT: +(S.presT == null ? -1 : S.presT).toFixed(1), dg: +(S.danger || 0).toFixed(2), mg: mGhost.visible ? 1 : 0, vis: WATCH ? (WATCH.visible ? 1 : 0) : -1, ph: watchPhase, gs: S.gState || '', hid: S.hidden ? 1 : 0, slp: S.sleeping ? 1 : 0 }); } catch (e) { }
   }
   // v140: نبضات وجود — الشبح يظهر بعيد ويختفي، في النهار والليل، عشان المستوى ميبقاش فاضي بين الأهداف
   if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && (!WATCH.visible || watchPhase === 'quiet')) {
@@ -5344,7 +5344,9 @@ function campaignTick(dt) {
       // v140: watchSpawn بتحط الشبح ورا اللاعب (زاوية +sin/+cos = ورا)، فمحدش بيشوفه. هنا قدامه.
       let px = 0, pz = 0, okp = false, dd = 0;
       for (let k = 0; k < 8 && !okp; k++) {
-        dd = rr(15, 20); const aa = (S.yaw || 0) + Math.PI + rr(-.45, .45);
+        // v155: المسافة بتحسّ بالرهبة — كل ما الخوف يعلى الشبح يظهر أقرب (القياس: danger وصل ٠.٥٤ ومفيش حاجة اتغيرت)
+        dd = rr(15, 20) * (1 - .38 * Math.min(1, (S.danger || 0) / .5));
+        const aa = (S.yaw || 0) + Math.PI + rr(-.45, .45);
         px = S.pos.x + Math.sin(aa) * dd; pz = S.pos.z + Math.cos(aa) * dd;
         if (spotFree(px, pz, .7)) { okp = true; S.presLOS = segBlocked(px, pz, S.pos.x, S.pos.z) ? 0 : 1; }
       }
