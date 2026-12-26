@@ -1795,10 +1795,11 @@ function buildDressedFigure(root) {
   o.position.x -= c0.x; o.position.z -= c0.z; o.position.y -= bb.min.y; o.updateMatrixWorld(true);
   const bones = {}; o.traverse(n => { if (n.isBone) bones[n.name] = n; });
   const B = n => bones['mixamorig' + n];
-  const skinM = new THREE.MeshStandardMaterial({ color: 0x3a332c, roughness: .9, metalness: 0, emissive: 0x0a0908, emissiveIntensity: .5 });
-  const robeM = new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: .99, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1712, emissiveIntensity: .35 });
-  const tarhaM = new THREE.MeshStandardMaterial({ color: 0x0f1013, roughness: .99, metalness: 0, side: THREE.DoubleSide });
-  const faceM = new THREE.MeshStandardMaterial({ color: 0x2b2521, roughness: .92, metalness: 0 });
+  const skinM = new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 1, metalness: 0 });
+  const robeM = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const tarhaM = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const faceM = new THREE.MeshStandardMaterial({ color: 0x030303, roughness: 1, metalness: 0 });
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0xff2020, emissive: 0xff0a0a, emissiveIntensity: 5, roughness: .35, metalness: 0 });
   o.traverse(n => { if (n.isMesh || n.isSkinnedMesh) { n.material = skinM; n.castShadow = true; n.frustumCulled = false; } });
   let sm = null; o.traverse(n => { if (n.isSkinnedMesh && !sm) sm = n; });
   const skel = sm.skeleton, bi = n => skel.bones.findIndex(x => x.name === 'mixamorig' + n);
@@ -1855,6 +1856,8 @@ function buildDressedFigure(root) {
   addTo(head, new THREE.SphereGeometry(.172, 26, 20, 0, Math.PI * 2, 0, Math.PI * .72), tarhaM, [0, .052, -.014]);
   addTo(head, new THREE.CylinderGeometry(.140, .180, .235, 26, 3, true), tarhaM, [0, -.105, -.008]);
   addTo(head, new THREE.SphereGeometry(.120, 22, 18, 0, Math.PI * 2, 0, Math.PI * .66), faceM, [0, -.004, .036], [.12, 0, 0]);
+  addTo(head, new THREE.SphereGeometry(.021, 12, 10), eyeM, [-.043, .012, .112]);
+  addTo(head, new THREE.SphereGeometry(.021, 12, 10), eyeM, [.043, .012, .112]);
   // ٤) الجلابية: جروب على الحوض بيتحدث كل فريم من عضم الرجلين
   const R = 12, S = 30, rTop = .160, rBot = .285;
   const hipG = new THREE.Group(); B('Hips').add(hipG);
