@@ -1796,7 +1796,7 @@ function buildDressedFigure(root) {
   const bones = {}; o.traverse(n => { if (n.isBone) bones[n.name] = n; });
   const B = n => bones['mixamorig' + n];
   const skinM = new THREE.MeshStandardMaterial({ color: 0x3a332c, roughness: .9, metalness: 0, emissive: 0x0a0908, emissiveIntensity: .5 });
-  const robeM = new THREE.MeshStandardMaterial({ color: 0xE8E2D4, roughness: .97, metalness: 0, side: THREE.DoubleSide, emissive: 0x24211c, emissiveIntensity: .5 });
+  const robeM = new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: .99, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1712, emissiveIntensity: .35 });
   const tarhaM = new THREE.MeshStandardMaterial({ color: 0x0f1013, roughness: .99, metalness: 0, side: THREE.DoubleSide });
   const faceM = new THREE.MeshStandardMaterial({ color: 0x2b2521, roughness: .92, metalness: 0 });
   o.traverse(n => { if (n.isMesh || n.isSkinnedMesh) { n.material = skinM; n.castShadow = true; n.frustumCulled = false; } });
@@ -5407,6 +5407,11 @@ function watchTick(dt) {
   }
   const seen = watchLineOfSight(d);
   const hears = noise > .2 && d < 26;
+  // v164: الخوف بيتحرك بالقرب في كل الأوضاع، مش بس وقت الصيد
+  if (WATCH.visible && d < 22) {
+    const wantF = Math.min(.95, (22 - d) / 22 + .30);
+    watchFear += (wantF - watchFear) * Math.min(1, dt * 1.25);
+  }
   if (watchPhase === 'tease') {
     WATCH.rotation.y = Math.atan2(-dx, -dz);
     watchPose(dt, d, dx, dz, false);
