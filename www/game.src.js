@@ -3304,12 +3304,16 @@ function ambTick(dt) {
 // ---------- v73: أصوات مرعبة مكانية 3D (WebAudio إجرائي بالكامل) ----------
 function spatialOut(x, z, vol) {
   const dx = x - S.pos.x, dz = z - S.pos.z, d = Math.hypot(dx, dz);
-  const g = AC.createGain(); g.gain.value = vol / (1 + d * .14);
+  // v159: الصوت اللي ورا حيطة كان بيوصل بنفس قوته — دلوقتي بيتكتم (فوليوم + فلتر) لو الخط مقفول
+  let _occ = 1;
+  try { _occ = (d > 3 && segBlocked(x, z, S.pos.x, S.pos.z)) ? .45 : 1; } catch (e) { _occ = 1; }
+  if (_occ < 1) window.__occl = (window.__occl || 0) + 1;
+  const g = AC.createGain(); g.gain.value = (vol / (1 + d * .14)) * _occ;
   let node = g;
   // v152: ده المسار اللي كل أحداث الرعب بتمر منه (همسة/صرخة/ضحكة/خبط) وكان لسه بان بسيط
   // من غير HRTF ولا فلتر مسافة — يعني أهم الأصوات كانت مسطحة. بقى زي sfxSpatial بالظبط.
   const lp2 = AC.createBiquadFilter(); lp2.type = 'lowpass'; lp2.Q.value = .7;
-  lp2.frequency.value = Math.max(600, Math.min(12000, 9000 - d * 240));
+  lp2.frequency.value = Math.max(600, Math.min(12000, 9000 - d * 240)) * (_occ < 1 ? .35 : 1);
   g.connect(lp2); node = lp2;
   if (AC.createPanner) {
     try {
@@ -4467,7 +4471,9 @@ function ghostBrainTick(dt) {
 function sfxSpatial(x, z, dur, vol, freq, type) {
   if (!AC || !window._noise) return;
   const dx = x - S.pos.x, dz = z - S.pos.z, d = Math.hypot(dx, dz);
-  const g = AC.createGain(); g.gain.value = vol / (1 + d * .16);
+  let _occ2 = 1;
+  try { _occ2 = (d > 3 && segBlocked(x, z, S.pos.x, S.pos.z)) ? .45 : 1; } catch (e) { _occ2 = 1; }
+  const g = AC.createGain(); g.gain.value = (vol / (1 + d * .16)) * _occ2;
   let node = g;
   // v151: HRTF بدل البان البسيط — الصوت بيبقى له مكان حقيقي حوالين اللاعب (اتجاه + تأخير بين الودانين)
   // الفوليوم لسه بالمعادلة فوق، فالـpanner على rolloff 0 عشان ميزودش تخفيض تاني.
@@ -4489,7 +4495,7 @@ function sfxSpatial(x, z, dur, vol, freq, type) {
   // v143: الصوت البعيد كان بيبان كأنه فوليوم واطي بس، مش بعيد. فلتر بيقصّ الحاد مع المسافة:
   // ٥ متر ≈ ٧١٠٠ هرتز، ٢٠ متر ≈ ١٤٠٠، ٤٠ متر ≈ ٧٠٠ — الأذن بتقرا ده كمسافة مش كزر صوت.
   const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .7;
-  lp.frequency.value = Math.max(600, Math.min(12000, 9000 - d * 240));
+  lp.frequency.value = Math.max(600, Math.min(12000, 9000 - d * 240)) * (_occ2 < 1 ? .35 : 1);
   src.connect(f).connect(lp).connect(g); src.start(AC.currentTime, Math.random()); src.stop(AC.currentTime + dur);
 }
 let ghostStepT = 0, tensionT = 0, tensionI = 0, prevGState = '';
