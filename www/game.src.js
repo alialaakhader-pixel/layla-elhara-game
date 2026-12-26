@@ -816,6 +816,25 @@ const flash = new THREE.SpotLight(0xfff2d6, 190, 70, .64, .5, 1.2);
 flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.bias = -0.0004; flash.shadow.camera.near = .3; flash.shadow.camera.far = 50;
 camera.add(flash); flash.position.set(.38, -.28, .1); camera.add(flash.target); flash.target.position.set(.25, -.3, -5);
 let flashOn = false; // الكشاف من الهاتف بس (v73)
+// v162: كشاف الموبايل كان بيحرق أي حاجة قريبة — المراقبة على ٤.٤ متر طلعت كتلة بيضا.
+// بنقيس أقرب حاجة في اتجاه النظر (حيطة على ٣/٥/٧ متر أو حد واقف في نص الشاشة) كل ٤ فريمات
+// ونخفف قوة الكشاف لما تبقى قريبة — من غير raycast، حسابات مسافات بس.
+let flashNearK = 1, flashRayN = 0;
+function flashProxTick() {
+  if (!flashOn || !(PH.battery > 0)) { flashNearK = 1; return; }
+  if ((++flashRayN % 4) !== 0) return;
+  const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), cx = camera.position.x, cz = camera.position.z;
+  let d = 9;
+  for (const r of [3, 5, 7]) { if (segBlocked(cx, cz, cx + fx * r, cz + fz * r)) { d = r; break; } }
+  const cand = [];
+  if (WATCH && WATCH.visible) cand.push(WATCH.position);
+  if (ghost.visible && ghost.userData.model) cand.push(ghost.position);
+  for (const c of cand) {
+    const dx = c.x - cx, dz = c.z - cz, dd = Math.hypot(dx, dz);
+    if (dd > .1 && (dx / dd) * fx + (dz / dd) * fz > .93) d = Math.min(d, dd);
+  }
+  flashNearK = Math.max(.30, Math.min(1, .30 + .70 * (d - 3) / 6));
+}
 
 function faceTex() { const [c, x] = cv(128, 160); const g = x.createRadialGradient(64, 80, 10, 64, 80, 80); g.addColorStop(0, '#c9c2b2'); g.addColorStop(1, '#6f6a60'); x.fillStyle = g; x.fillRect(0, 0, 128, 160); noise(x, 128, 160, 1500, .25);
   x.fillStyle = '#050403'; x.beginPath(); x.ellipse(42, 62, 19, 26, -.15, 0, 7); x.fill(); x.beginPath(); x.ellipse(86, 62, 19, 26, .15, 0, 7); x.fill();
@@ -5457,7 +5476,8 @@ function frame() {
   else if (!S.hold) { camera.position.set(START.x, 1.65, START.z); S.t += dt; camera.rotation.set(0, S.t * .05 + 1, 0); }
   if (S.run) { camera.updateMatrixWorld(); if ((frame.n = (frame.n || 0) + 1) % 2 === 0) mirrorTick(dt * 2); }
   // lights
-  flash.intensity = (flashOn && PH.battery > 0) ? (150 * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1) * (PH.battery < 20 && Math.random() < .12 ? .25 : 1) * (S.danger > .7 && Math.random() < .18 ? .2 : 1)) : 0;
+  flashProxTick();
+  flash.intensity = (flashOn && PH.battery > 0) ? (150 * flashNearK * (S.danger > .45 && Math.random() < S.danger * .25 ? .15 : 1) * (PH.battery < 20 && Math.random() < .12 ? .25 : 1) * (S.danger > .7 && Math.random() < .18 ? .2 : 1)) : 0;
   flash.angle = flashOn ? .8 : .62;
   flash.position.x = .38 + Math.sin(S.bob * 2) * .015; flash.position.y = -.28 + Math.abs(Math.cos(S.bob * 2)) * .02;
   const px = camera.position.x, pz = camera.position.z;
