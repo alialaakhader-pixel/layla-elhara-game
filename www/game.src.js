@@ -5286,7 +5286,9 @@ function campaignTick(dt) {
     if (S.presT == null) S.presT = rr(10, 16); // v144: اللوج ورّى أول نبضة عند ٤٣.٧ ثانية — بدريها
     S.presT -= dts;
     if (S.presT <= 0) {
-      S.presT = rr(40, 70) * (1 - Math.min(.3, (S.got || 0) * .05));
+      // v150: نافذة الغروب كانت ساكتة (فجوة ٤٧–٦٧ ثانية) لأن أحداث الليل لسه مقفولة — نبضات أقرب لحد ما الضلمة تقع
+      const _sunset = !isNight(DN.hour) && (S.runT || 0) < 100;
+      S.presT = (_sunset ? rr(26, 36) : rr(40, 70)) * (1 - Math.min(.3, (S.got || 0) * .05));
       // v140: watchSpawn بتحط الشبح ورا اللاعب (زاوية +sin/+cos = ورا)، فمحدش بيشوفه. هنا قدامه.
       let px = 0, pz = 0, okp = false, dd = 0;
       for (let k = 0; k < 8 && !okp; k++) {
