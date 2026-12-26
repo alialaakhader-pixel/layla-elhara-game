@@ -5350,7 +5350,10 @@ function campaignTick(dt) {
       for (let k = 0; k < 8 && !okp; k++) {
         // v155: المسافة بتحسّ بالرهبة — كل ما الخوف يعلى الشبح يظهر أقرب (القياس: danger وصل ٠.٥٤ ومفيش حاجة اتغيرت)
         dd = rr(15, 20) * (1 - .38 * Math.min(1, (S.danger || 0) / .5));
-        const aa = (S.yaw || 0) + Math.PI + rr(-.45, .45);
+        // v158: ٤٠٪ من النبضات بتيجي من ورا اللاعب — صوت من ورا ويلزمه يلف.
+        const _back = Math.random() < .4;
+        const aa = (S.yaw || 0) + (_back ? 0 : Math.PI) + rr(-.45, .45);
+        S.presSide2 = _back ? 'back' : 'front';
         px = S.pos.x + Math.sin(aa) * dd; pz = S.pos.z + Math.cos(aa) * dd;
         if (spotFree(px, pz, .7)) { okp = true; S.presLOS = segBlocked(px, pz, S.pos.x, S.pos.z) ? 0 : 1; }
       }
@@ -5370,7 +5373,8 @@ function campaignTick(dt) {
         try { if (!window.__beatLog || window.__beatLog.length < 400) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), peekDur: +watchPhaseT.toFixed(1), dg: +(S.danger || 0).toFixed(2) }); } catch (e) { }
         S.fearAdd = Math.min(.55, (S.fearAdd || 0) + .22); S.danger = Math.max(S.danger || 0, S.fearAdd);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
-        try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), lvl: S.level || 0, night: isNight(DN.hour) ? 1 : 0, los: S.presLOS }); } catch (e) { }
+        try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), side: S.presSide2, los: S.presLOS }); } catch (e) { }
+        if (S.presSide2 === 'back') { say('في حاجة وراك...', 2000); if (AC) { try { sfxSpatial(px, pz, .7, .28, 260, 'lowpass'); } catch (e) { } } }
         if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .8, .18, 240, 'bandpass'); } catch (e) { } }
         if (S.presN === 1) say('في حاجة واقفة في آخر الشارع...', 2600);
       }
