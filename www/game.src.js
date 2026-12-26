@@ -1662,9 +1662,10 @@ function buildWatcher() {
   const shG = [], elG = [];
   for (const s of [-1, 1]) {
     const sy = s < 0 ? .49 : .455;
+    const _sx = s < 0 ? .152 : .152; // v163: كتاف أوضح بره الجلابية
     limbIn(chest, [0, .55, .02], [s * .128, sy, .03], .04, .026, torso, 10);
-    const sh = grp(s * .134, sy, .03, chest);
-    sh.rotation.z = s * .16; sh.rotation.x = s < 0 ? .06 : .1;
+    const sh = grp(s * _sx, sy, .03, chest);
+    sh.rotation.z = s * .24; sh.rotation.x = s < 0 ? .06 : .1;
     mesh(new THREE.SphereGeometry(.052, 10, 8), limbM, 0, 0, 0, sh);
     mesh(new THREE.CylinderGeometry(.036, .045, .44, 9), limbM, 0, -.22, 0, sh);
     const el = grp(0, -.44, 0, sh);
@@ -1729,7 +1730,7 @@ function buildWatcher() {
   // ===== v119: جلابية بلدية — الشبح بقى له جسم إنسان لابس مش مانيكان =====
   {
     const robeM = new THREE.MeshStandardMaterial({ map: watcherLimbTex(), color: 0x8d8474, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1e1c15, emissiveIntensity: .12 });
-    const robe = new THREE.Mesh(new THREE.CylinderGeometry(.198, .3, 1.2, 20, 6, true), robeM);
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(.163, .3, 1.2, 20, 6, true), robeM);
     robe.position.set(0, .63, 0); robe.castShadow = true; g.add(robe);
     // v132: طيّات قماش + حافة مش مستقيمة (كان مخروط أملس لامع)
     { const rg = robe.geometry, pa = rg.attributes.position;
@@ -1742,7 +1743,7 @@ function buildWatcher() {
         if (y < -.5) pa.setY(i, y + Math.sin(a * 6 + .4) * .022);
       }
       rg.computeVertexNormals(); }
-    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(.205, .195, .24, 18, 1, true), robeM);
+    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(.178, .168, .24, 18, 1, true), robeM);
     yoke.position.set(0, 1.32, 0); yoke.castShadow = true; g.add(yoke);
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(.198, .198, .06, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x3b362c, roughness: 1 }));
     belt.position.set(0, 1.06, 0); g.add(belt);
@@ -1770,6 +1771,13 @@ function buildWatcher() {
     const drape = new THREE.Mesh(new THREE.CylinderGeometry(.12, .205, .48, 16, 2, true), hoodM);
     drape.position.set(0, -.25, -.04); drape.rotation.x = -.1; drape.castShadow = true; head.add(drape);
     skull.material = new THREE.MeshStandardMaterial({ color: 0x2c241a, roughness: 1, metalness: 0 });
+  }
+  // v163: الوش كان غامق خالص والعينين مش باينة — نور خفيف من تحت الوش زي انعكاس الموبايل
+  {
+    const fl = new THREE.PointLight(0xffe2b8, 1.35, 2.6, 2);
+    fl.position.set(0, -.16, .26); head.add(fl);
+    const eyeGlow = new THREE.PointLight(0xff3a18, .55, 1.4, 2);
+    eyeGlow.position.set(0, .0, .16); head.add(eyeGlow);
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   g.userData = { chest, head, headYaw: 0, hips, knees, shL: shG[0], shR: shG[1], elL: elG[0], elR: elG[1], phase: 0, t: 0, blink: 0, gone: 0 };
