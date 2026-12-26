@@ -4776,6 +4776,10 @@ function update(dt) {
   if (!(NET.on && !NET.host) && mdist > 70 && gtimer > 8) { gtimer = 0; const a = S.yaw + Math.PI + rr(-1.2, 1.2); ghost.position.set(S.pos.x + Math.sin(a) * 38, 0, S.pos.z + Math.cos(a) * 38); ghost.position.x = clampG(ghost.position.x, 'x'); ghost.position.z = clampG(ghost.position.z, 'z'); }
   S.danger = Math.max(0, Math.min(1, 1 - (dist - 4) / 36));
   { const wf = (WATCH && WATCH.visible) ? watchFear : (watchFear -= watchFear * Math.min(1, dt * .9)); S.danger = Math.max(S.danger, Math.max(0, Math.min(1, wf))); }
+  // v156: الخوف بيتكتب من مسافة الوحش كل فريم، فأي زيادة من النبضة كانت بتتمسح في الفريم اللي بعده.
+  // بقى في «ذاكرة خوف» بتنزل ببطء، والنبضات بتزوّد فيها.
+  S.fearAdd = Math.max(0, (S.fearAdd || 0) - dt * .012);
+  if (S.fearAdd > 0) S.danger = Math.max(S.danger, Math.min(.6, S.fearAdd));
 
   for (const M2 of MASKED) { if (!M2.g.visible) continue; const md2 = Math.hypot(S.pos.x - M2.g.position.x, S.pos.z - M2.g.position.z); if (md2 < 24) S.danger = Math.max(S.danger, Math.min(1, (24 - md2) / 15)); }
   if (S.san != null && S.san < 45) S.danger = Math.max(S.danger, (45 - S.san) / 90);
@@ -5133,7 +5137,7 @@ function watchTick(dt) {
         S.peekStare = 0; WATCH.visible = false; watchPhase = 'quiet'; watchPhaseT = rr(16, 26); watchQuiet = 0; S.presGone = (S.presGone || 0) + 1;
         try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), stare: +d.toFixed(1) }); } catch (e) { }
         if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .5, .9, 900, 'bandpass'); tone(52, .9, 'sine', .05); } catch (e) { } }
-        S.danger = Math.min(.5, (S.danger || 0) + .08); S.scare = Math.max(S.scare || 0, .45);
+        S.fearAdd = Math.min(.6, (S.fearAdd || 0) + .18); S.danger = Math.max(S.danger || 0, S.fearAdd); S.scare = Math.max(S.scare || 0, .45);
         say('بصّ لي... واختفي.', 2200);
         S.presAfter = 2.2; S.presSide = Math.random() < .5 ? -1 : 1; S.presStepD = 16; S.presStepT = .3;
         return;
@@ -5353,14 +5357,14 @@ function campaignTick(dt) {
       if (!okp) { try { (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), fail: 'nospot' }); } catch (e) { } }
       if (okp && (window.__presMode || 'own') === 'fig') {
         S.presWant = dd; farFigT = 0; watchPhase = 'quiet';
-        S.danger = Math.min(.45, (S.danger || 0) + .06);
+        S.fearAdd = Math.min(.55, (S.fearAdd || 0) + .22); S.danger = Math.max(S.danger || 0, S.fearAdd);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
         try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), mode: 'fig' }); } catch (e) { }
         if (AC) { try { sfxSpatial(px, pz, .8, .18, 240, 'bandpass'); } catch (e) { } }
       } else if (okp) {
         WATCH.position.set(px, 0, pz); WATCH.visible = true;
         watchPhase = 'peek'; watchPhaseT = rr(4, 6); watchSeenT = 0; watchQuiet = 0;
-        S.danger = Math.min(.45, (S.danger || 0) + .06);
+        S.fearAdd = Math.min(.55, (S.fearAdd || 0) + .22); S.danger = Math.max(S.danger || 0, S.fearAdd);
         S.presN = (S.presN || 0) + 1; S.presD = dd;
         try { if (!window.__beatLog || window.__beatLog.length < 200) (window.__beatLog = window.__beatLog || []).push({ t: +(S.t || 0).toFixed(2), d: +dd.toFixed(1), next: +S.presT.toFixed(1), lvl: S.level || 0, night: isNight(DN.hour) ? 1 : 0, los: S.presLOS }); } catch (e) { }
         if (AC) { try { sfxSpatial(WATCH.position.x, WATCH.position.z, .8, .18, 240, 'bandpass'); } catch (e) { } }
