@@ -1,6 +1,6 @@
 {
-  "v": 180,
+  "v": 181,
   "apk": "https://github.com/alialaakhader-pixel/layla-elhara-game/releases/download/apk-v180/layla-elhara.apk",
-  "notes": "v180: شاشة النهاية بقت نضيفة — كل الـHUD واللوحات بتختفي والنص في النص. + نفس تنويع المستويات ٢/٤/٥ من v179.",
-  "version": 180
+  "notes": "v181: حجاب المقابر التاني اتزوّق مكان مفتوح في الحوش — كان مدفون وسط القبور. (v180: نهاية نضيفة + حجابين بمهام مختلفة في ٢/٤/٥)",
+  "version": 181
 }
