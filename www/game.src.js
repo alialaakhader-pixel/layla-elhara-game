@@ -4655,8 +4655,11 @@ function update(dt) {
     const seen = !S.hidden && !blocked && dist < 30 * DIFF().sight * sightScale(DN.day, DN.hour) && (inFov || dist < 6);
     const alert = seen || lit;
     if (S.gState !== 'chase') {
-      if (!alert && !heard && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3) { S.gState = 'stalk'; S.stalkT = 0; }
-      else if (alert || (heard && dist < 7)) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); playVoice(Math.random() < .5 ? 'monster1' : 'monster2', .95); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : seen ? 'شافك!' : 'سمعك!'); }
+      // v148: stalk كان بيبدأ عشوائي والشبح مش موجود خالص — نفس شرط الظهور
+      if (!alert && !heard && !S.hidden && !blocked && dist > 17 && dist < 42 && rnd() < .3 && ((S.level || 0) !== 0 || (WATCH && WATCH.visible) || mGhost.visible)) { S.gState = 'stalk'; S.stalkT = 0; }
+      // v148: في المستوى الأول الوحش كان بيدخل مطاردة وهو مش موجود على الشاشة (القياس: ٤ مرات في ٩٣ ثانية)
+      // فبقى لازم يكون ظاهر فعلاً — إما الشبح المراقب أو موديل الوحش — قبل ما يبدأ مطاردة بزئير.
+      else if ((alert || (heard && dist < 7)) && ((S.level || 0) !== 0 || (WATCH && WATCH.visible) || mGhost.visible)) { S.gState = 'chase'; S.loseT = 0; S.invT = 0; S.scare = Math.max(S.scare, .5); roar(); playVoice(Math.random() < .5 ? 'monster1' : 'monster2', .95); burst(.5, .5, 1800, 'highpass'); say(lit ? 'نورك فضحك!' : seen ? 'شافك!' : 'سمعك!'); }
       else if (heard && S.gState !== 'investigate') {
         // سمعت صوت: تروح لمكان الصوت تحقق، مش عارفة مكانك الحالي
         S.gState = 'investigate'; S.invT = 11 * DIFF().search;
