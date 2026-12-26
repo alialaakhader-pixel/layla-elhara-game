@@ -3427,15 +3427,32 @@ function ambBirds() { if (!AC) return;
     sfxTone(f, .16, 'sine', .045, f * 1.35, i * .22 + Math.random() * .1);
     sfxTone(f * 1.2, .12, 'sine', .035, f * .9, i * .22 + .1); }
   sfxNoise(2.2, .03, 900, 'bandpass', .6); }
+function ambWhisperLow() {
+  if (!AC || !window._noise) return;
+  const t0 = AC.currentTime, dur = 1.7 + rnd();
+  const src = AC.createBufferSource(); src.buffer = window._noise; src.loop = true;
+  const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1150, t0); f.Q.value = 6;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0, t0);
+  for (let i = 0; i < 6; i++) {
+    const tt = t0 + (dur / 6) * i;
+    g.gain.linearRampToValueAtTime(.016 + rnd() * .026, tt + .12);
+    g.gain.linearRampToValueAtTime(.004, tt + .22);
+  }
+  g.gain.linearRampToValueAtTime(.001, t0 + dur);
+  f.frequency.linearRampToValueAtTime(680, t0 + dur);
+  src.connect(f).connect(g).connect(master); src.start(t0); src.stop(t0 + dur + .1);
+}
 function ambTick(dt) {
   if (!AC || !S.run || S.over) return;
   S.ambT = (S.ambT || 0) - dt;
   if (S.ambT > 0) return;
   S.ambT = rr(7, 15);
   const lv = S.level || 0;
-  const pool = !isNight(DN.hour) ? ['birds', 'kids', 'dog', 'door', 'adhan'] : lv === 0 ? ['dog', 'door', 'd', 'cry'] : lv === 1 ? ['crow', 'cry', 'adhan'] : lv === 2 ? ['metal', 'kids', 'door'] : lv === 3 ? ['owl', 'cry', 'adhan'] : lv === 4 ? ['wind', 'kids', 'door'] : lv === 5 ? ['drip', 'adhan', 'cry'] : ['train', 'electric', 'e', 'door'];
+  const pool = !isNight(DN.hour) ? ['birds', 'kids', 'dog', 'door', 'adhan'] : lv === 0 ? ['dog', 'door', 'd', 'cry', 'whisper'] : lv === 1 ? ['crow', 'cry', 'adhan', 'whisper'] : lv === 2 ? ['metal', 'kids', 'door', 'whisper'] : lv === 3 ? ['owl', 'cry', 'adhan', 'whisper'] : lv === 4 ? ['wind', 'kids', 'door', 'whisper'] : lv === 5 ? ['drip', 'adhan', 'cry', 'whisper'] : ['train', 'electric', 'e', 'door', 'whisper'];
   const kind = pool[(rnd() * pool.length) | 0];
-  if (kind === 'birds') ambBirds();
+  if (kind === 'whisper') ambWhisperLow();
+  else if (kind === 'birds') ambBirds();
   else if (kind === 'dog') { tone(320, .18, 'square', .05, 240); setTimeout(() => tone(300, .16, 'square', .04, 220), 260); setTimeout(() => tone(280, .2, 'square', .035, 200), 520); }
   else if (kind === 'door') { sfxNoise(1.1, .05, 420, 'bandpass', 3); tone(90, 1, 'sawtooth', .03, 60); }
   else if (kind === 'crow') { tone(1100, .12, 'sawtooth', .04, 700); setTimeout(() => tone(980, .14, 'sawtooth', .03, 620), 180); }
