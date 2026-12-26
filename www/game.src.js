@@ -5417,10 +5417,19 @@ function watchTick(dt) {
   const U = WATCH.userData;
   const dx = WATCH.position.x - S.pos.x, dz = WATCH.position.z - S.pos.z, d = Math.hypot(dx, dz);
   watchLastD = d;
-  // v166: الخوف بيقرا المسافة في كل الأوضاع
-  if (WATCH.visible && d < 22) {
-    const wantF = Math.min(.95, (22 - d) / 22 + .30);
-    watchFear += (wantF - watchFear) * Math.min(1, dt * 1.25);
+  // v168: الخوف بيقرا المسافة في كل الأوضاع، وبيرتفع بمعدل ثابت لكل ثانية لعب
+  if (WATCH.visible) {
+    if (d < 22) {
+      const wantF = Math.min(.98, (22 - d) / 22 + .30);
+      if (watchFear < wantF) {
+        const rate = d < 2.0 ? 2.6 : (0.05 + Math.max(0, (12 - d)) * 0.018);
+        watchFear = Math.min(wantF, watchFear + dt * rate);
+      } else {
+        watchFear += (wantF - watchFear) * Math.min(1, dt * .8);
+      }
+    } else {
+      watchFear += (0 - watchFear) * Math.min(1, dt * .5);
+    }
   }
   { const H = dbgHud(); if (H) { const nz = watchNoiseLevel(); const nl = nz < .05 ? 'ساكت' : nz < .3 ? 'منحني' : nz < .7 ? 'ماشي' : 'جاري'; const ph = watchPhase === 'quiet' ? 'هادئ' : watchPhase === 'tease' ? 'بيراقب' : 'بيصطاد'; H.textContent = 'المسافة: ' + d.toFixed(1) + ' م\nالخوف: ' + Math.round((S.danger || 0) * 100) + '%\nصوتك: ' + nl + '\nالمرحلة: ' + ph + (WATCH.visible ? '' : '\n(مش ظاهر)'); H.style.whiteSpace = 'pre'; } }
   if (watchCatch > 0) { watchCatch -= dt; if (watchCatch <= 0) { watchPhase = 'quiet'; watchPhaseT = rr(26, 40); } return; }
@@ -5510,7 +5519,7 @@ function watchTick(dt) {
   }
   if (d < 2.6 && !watchNoHide) {
     WATCH.visible = false; watchCatch = 1.6; watchMoves = 0;
-    S.scare = 1; S.shake = 1; S.danger = 1;
+    watchFear = 1; S.scare = 1; S.shake = 1; S.danger = 1;
     S.hp = Math.max(5, (S.hp == null ? 100 : S.hp) - 34);
     try { updHp(); } catch (e) {}
     if (typeof scream === 'function') scream();
