@@ -5356,7 +5356,9 @@ function campaignTick(dt) {
   // v140: نبضات وجود — الشبح يظهر بعيد ويختفي، في النهار والليل، عشان المستوى ميبقاش فاضي بين الأهداف
   if (S.run && !S.over && !S.hidden && !S.sleeping && S.gState !== 'chase' && WATCH && (!WATCH.visible || watchPhase === 'quiet')) {
     if (S.presT == null) S.presT = rr(10, 16); // v144: اللوج ورّى أول نبضة عند ٤٣.٧ ثانية — بدريها
-    S.presT -= dts;
+    // v161: الرهبة العالية بتقرّب النبضة — العدّاد يمشي أسرع لحد ٣.٢ مرة كل ما الخوف يعلى
+    const _fearK = 1 + 2.2 * Math.min(1, Math.max(0, ((S.danger || 0) - .15) / .35));
+    S.presT -= dts * _fearK;
     if (S.presT <= 0) {
       // v150: نافذة الغروب كانت ساكتة (فجوة ٤٧–٦٧ ثانية) لأن أحداث الليل لسه مقفولة — نبضات أقرب لحد ما الضلمة تقع
       const _sunset = !isNight(DN.hour) && (S.runT || 0) < 100;
