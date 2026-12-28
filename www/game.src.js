@@ -3953,13 +3953,14 @@ function startLevel(i) {
   S.presT = rr(10, 16); // v144: عدّاد أول نبضة وجود بيبدأ من أول المستوى، مش لما الشرط يتحقق
   S.bat = 100; updBat();
   talismans.forEach((t, k) => { const on = LV.ts.indexOf(k) >= 0; t.got = !on; t.m.visible = on; });
-  S.got = 0; S.nextT = 0; setupTasksForLevel(); S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
+  S.got = 0; S.nextT = 0; setupTasksForLevel();
+  farFigT = (S.level === 0) ? 6.5 : rr(presNow().f[0], presNow().f[1]); farFigShow = 0; farStare = 0; S.cans = Math.min(3, (S.cans == null ? 3 : S.cans) + (S.level > 0 ? 1 : 0)); updHud();
   if (LV.yaw != null) S.yaw = LV.yaw;
   if (S.level === TUN_LEVEL) { S.yaw = -Math.PI / 2; prepareTunnel(); }
   if (LV.end === 'tunnel') openTunnelExit();
   skelReset();
   // v172: الواقف يبدأ من جديد في كل مستوى — شرط __presMode كان بيمنع ظهوره خالص
-  try { watchPhase = 'quiet'; watchPhaseT = rr(9, 15); watchCool = 6; if (WATCH) WATCH.visible = false; } catch (e) { }
+  try { watchPhase = 'quiet'; watchPhaseT = (S.level === 0) ? 7 : rr(wpNow().t[0], wpNow().t[1]); watchCool = 6; if (WATCH) WATCH.visible = false; } catch (e) { }
   if (LV.skel) { skelState = 'chase'; skel.position.set(SKEL_HOME.x, 0, SKEL_HOME.z); if (skelReady) playSkel('Walking_A', .3); }
   S.lure = { st: 0, t: 0, cd: 5 }; S.gy = 0; S.zoneBack = null; S.san = 100; S.stareT = 0; S.sanWarn = 0; S.sanT = 4; if (mGhost) mGhost.visible = false; if (typeof lureLight !== 'undefined') lureLight.visible = false;
   showLevelCard(LV);
@@ -5169,7 +5170,14 @@ function nightTick(px, pz) {
     });
   }
 }
-let farFig = null, farFigT = 20, farFigShow = 0;
+let farFig = null, farFigT = 20, farFigShow = 0, farStare = 0;
+// v185: تصعيد الشبح البعيد — كل مستوى بيقرب ويبقى أكتر، والمستوى الأول ليه ظهور أول بدري
+const PRES = [
+  { f: [22, 40], d: [26, 38] }, { f: [20, 34], d: [24, 34] }, { f: [18, 30], d: [22, 30] },
+  { f: [16, 26], d: [20, 28] }, { f: [14, 24], d: [18, 26] }, { f: [12, 20], d: [16, 24] },
+  { f: [10, 18], d: [14, 22] }
+];
+function presNow() { return PRES[Math.min(PRES.length - 1, S.level || 0)] || PRES[0]; }
 function farFigTick(dt) {
   if (!S.run || !ghostModel) return;
   if (!farFig) {
@@ -5178,21 +5186,42 @@ function farFigTick(dt) {
     m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0x04050a, roughness: 1, metalness: 0 }); o.castShadow = false; } });
     farFig.add(m); farFig.visible = false; scene.add(farFig);
   }
+  const P = presNow();
   if (farFigShow > 0) {
     farFigShow -= dt;
-    const d = Math.hypot(farFig.position.x - S.pos.x, farFig.position.z - S.pos.z);
-    if (farFigShow <= 0 || d < 15) { farFig.visible = false; farFigShow = 0; farFigT = rr(26, 48); }
+    const dx = farFig.position.x - S.pos.x, dz = farFig.position.z - S.pos.z;
+    const d = Math.hypot(dx, dz);
+    { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+      const nd = Math.max(.001, d);
+      const looking = (fx * (dx / nd) + fz * (dz / nd)) > .88;
+      farStare = looking ? farStare + dt : Math.max(0, farStare - dt * .7);
+      if (farStare > 1.9) {
+        farStare = 0; farFigShow = 0; farFig.visible = false; farFigT = rr(P.f[0], P.f[1]) * .8;
+        S.scare = Math.max(S.scare || 0, .3); S.danger = Math.max(S.danger || 0, .25);
+        if (AC) { sfxNoise(1.1, .04, 380, 'bandpass', .8); tone(58, .8, 'sine', .05); }
+        say('شافتك وانت بتبصلها... واختفت', 2600);
+        return;
+      }
+    }
+    if (farFigShow <= 0 || d < 15) { farFig.visible = false; farFigShow = 0; farFigT = rr(P.f[0], P.f[1]); farStare = 0; }
   } else {
     farFigT -= dt;
     if (farFigT <= 0) {
-      const a = S.yaw + Math.PI + rr(-.45, .45), d = (S.presWant || rr(26, 40)); // v140: قدام اللاعب؛ v146: مسافة النبضة لو محددة
+      const a = S.yaw + Math.PI + rr(-.45, .45), d = (S.presWant || rr(P.d[0], P.d[1]));
       farFig.position.set(S.pos.x + Math.sin(a) * d, 0, S.pos.z + Math.cos(a) * d);
-      farFig.rotation.y = a + Math.PI; farFig.visible = true; farFigShow = rr(4, 7);
+      farFig.rotation.y = a + Math.PI; farFig.visible = true; farFigShow = rr(4, 7); farStare = 0;
       if (AC) { sfxNoise(2.4, .05, 240, 'bandpass', .7); tone(46, 1.8, 'sine', .05); }
     }
   }
 }
 let WATCH = null, watchCool = 20, watchShow = 0, watchNoHide = false;
+// v185: تصعيد الوحش القريب — كل مستوى بيظهر أسرع وأقرب
+const WP = [
+  { t: [15, 22], d: [18, 22] }, { t: [13, 19], d: [17, 21] }, { t: [11, 17], d: [16, 20] },
+  { t: [10, 15], d: [15, 19] }, { t: [8, 13], d: [14, 18] }, { t: [7, 11], d: [13, 17] },
+  { t: [6, 10], d: [12, 16] }
+];
+function wpNow() { return WP[Math.min(WP.length - 1, S.level || 0)] || WP[0]; }
 let watchForceNoise = -1, watchQuiet = 0, watchCatch = 0, watchLastD = 0, DBGH = null, watchFear = 0;
 function dbgHud() {
   if (DBGH) return DBGH;
@@ -5367,7 +5396,7 @@ function watchTick(dt) {
   const noise = watchNoiseLevel();
   watchPhaseT -= dt;
   if (watchPhase === 'quiet') {
-    if (watchPhaseT <= 0 && !S.hidden && !S.sleeping && (window.__presMode || 'on') !== 'off') { if (watchSpawn(rr(17, 22))) { watchPhase = 'tease'; watchPhaseT = rr(8, 14); watchSeenT = 0; } else watchPhaseT = 4; }
+    if (watchPhaseT <= 0 && !S.hidden && !S.sleeping && (window.__presMode || 'on') !== 'off') { const _w = wpNow(); if (watchSpawn(rr(_w.d[0], _w.d[1]))) { watchPhase = 'tease'; watchPhaseT = rr(8, 14); watchSeenT = 0; } else watchPhaseT = 4; }
     return;
   }
   if (!WATCH.visible) { watchPhase = 'quiet'; watchPhaseT = rr(20, 34); return; }
